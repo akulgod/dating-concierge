@@ -10,20 +10,23 @@ Covers: AT21 (LLM side), AT37, AT38, AT39, AT40, AT41, AT42 (stub), AT43, AT44, 
 ## Goal
 `matchInterests(text, catalogue, opts)` returns at most 5 active activity ids for a person's free text. It asks OpenAI once, with a strict schema, a 3 s abort and no retry. On any failure, or with no key, it falls back to `matchFreeText`. It never throws, and it never logs, returns or stores the text or any response body. A thin `server-only` wrapper reads the key from the environment.
 
-**Gate:** this is the only build task that waits for T02 (user decision U1). Don't start until T02's `Status:` is `done`. If T02 is `blocked`, or its Notes record a conditional stop the user hasn't resolved (worse data controls, AT51 failed with no option chosen), don't start; report back.
+**Gate:** this is the only build task that waits for T02 (user decision U1). Don't start until T02's `Status:` is `done`. If T02 is `blocked`, or its Notes record a conditional stop the user hasn't resolved (training sharing on, AT51 latency or quality failed with no option chosen, a model change not yet in the spec), don't start; report back.
 
 ## Context to read first
 - `CLAUDE.md`
-- `.claude/features/preferences/spec.md`: R7, R8, R21–R26, D10, D11; AT21, AT37–AT45, AT48
-- `.claude/features/preferences/tasks/T01-verify-openai.md` and `T02-user-latency-and-controls.md`, **Notes**. If they record different values for `LLM_MODEL`, `LLM_REASONING_EFFORT`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT_MS` or a parameter name ("T07 must use: …"), use those instead of the defaults below. If the endpoint or request shape must change (e.g. Responses API only), set `blocked`.
+- `.claude/features/preferences/spec.md`: R7, R8, R21–R26, D10, D11a; AT21, AT37–AT45, AT48
+- `.claude/features/preferences/tasks/T01-verify-openai.md` **Notes** (items 5–9 are the verified API facts this design is built on; already applied below) and `T02-user-latency-and-controls.md` **Notes** (final values). If T02 records different values for `LLM_MODEL`, `LLM_MAX_OUTPUT_TOKENS` or `LLM_TIMEOUT_MS`, use T02's values instead of the defaults below, and in the AT48 test. A model other than `gpt-6-luna` is only valid if the spec (D11a) has been updated to it; otherwise set `blocked`. If T02 records `status=400` request-shape errors, or the endpoint or request shape must change (e.g. Responses API only), set `blocked`.
 - `src/lib/core/free-text.ts`, `src/lib/core/model-output.ts` (T05), `src/lib/core/log-event.ts`, `src/lib/core/catalogue.fixture.ts` (T04)
 - `.env.example`
 
 ## Design (copied from plan.md)
 `src/lib/llm/interpret.ts`: **no** `import "server-only"`, no `process.env`. Everything comes in as parameters, so Vitest can test it.
 ```ts
-export const LLM_MODEL = "gpt-5-mini";
-export const LLM_REASONING_EFFORT = "minimal";
+// The ONE place the model id and its reasoning effort live (spec D11a). If OpenAI deprecates the
+// model (see https://developers.openai.com/api/docs/deprecations), change it here, update the
+// defaults in scripts/llm-latency-check.mjs, and re-run `npm run llm:latency` (AT51).
+// "none" is this model's lowest reasoning effort (T01 Notes, item 6).
+export const LLM_MODEL = { id: "gpt-6-luna", reasoningEffort: "none" } as const;
 export const LLM_MAX_OUTPUT_TOKENS = 500;
 export const LLM_TIMEOUT_MS = 3000;
 export const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
@@ -34,22 +37,27 @@ export function buildInterpretRequest(text: string, catalogue: readonly LlmCatal
 export async function interpretFreeText(text: string, catalogue: readonly LlmCatalogueEntry[], opts: InterpretOptions): Promise<InterpretResult>; // never throws
 export async function matchInterests(text: string, catalogue: readonly LlmCatalogueEntry[], opts: InterpretOptions): Promise<string[]>; // never throws
 ```
+Use `LLM_MODEL.id` and `LLM_MODEL.reasoningEffort` wherever the model or effort is needed; never repeat the literal strings in `src/` (tests may assert the literals).
+
 `fetch` is **required** in the options, so no test can reach the network by accident (R24). `catalogue` is the **active** catalogue; sort a copy by `position` before use.
 
 **Body** (exactly these keys; no `user`, `safety_identifier`, `metadata`, `temperature`, `n`):
 ```json
 {
-  "model": LLM_MODEL,
+  "model": LLM_MODEL.id,
   "messages": [ { "role": "developer", "content": PROMPT }, { "role": "user", "content": text } ],
   "response_format": { "type": "json_schema", "json_schema": { "name": "activity_choice", "strict": true,
     "schema": { "type": "object",
-      "properties": { "ids": { "type": "array", "items": { "type": "string", "enum": [active slugs, position order] } } },
+      "properties": { "ids": { "type": "array", "items": { "type": "string", "enum": [active slugs, position order] }, "maxItems": 5 } },
       "required": ["ids"], "additionalProperties": false } } },
-  "reasoning_effort": LLM_REASONING_EFFORT,
+  "reasoning_effort": LLM_MODEL.reasoningEffort,
   "max_completion_tokens": LLM_MAX_OUTPUT_TOKENS,
   "store": false
 }
 ```
+- `maxItems: 5`: T01 verified that `minItems`/`maxItems` are supported in strict mode. It is a second guard only; the server still caps at 5 through `resolveModelIds` (AT40 stubs 8 ids and expects the first 5).
+- No `temperature` (default 1, and its support on reasoning models is unverified), `user`, `safety_identifier`, `metadata` or `n`.
+- `max_completion_tokens` includes reasoning tokens (T01 item 7); `max_tokens` is deprecated and must not be used.
 **PROMPT** (lines joined with `\n`; then one line per active activity in position order, `${slug} | ${title} | ${category} | ${blurb}`):
 ```
 You choose activities for one person from a fixed catalogue.
@@ -70,9 +78,9 @@ The text goes **only** in the user message, never interpolated into PROMPT.
 | `!opts.apiKey` (undefined or `""`) | `no_key`, with **no** fetch call |
 | fetch or body read rejects and `timedOut` | `timeout` |
 | fetch rejects otherwise | `network` |
-| 429: parse the body JSON in a try. If `error.code === "insufficient_quota"` or `error.type === "insufficient_quota"` | `quota` |
-| other 429 (including an unparsable body) | `rate_limit` |
-| 401 or 403 | `auth` |
+| 429: parse the body JSON in a try. If `error.type === "insufficient_quota"`, or `error.code` is in `QUOTA_ERROR_CODES` | `quota` |
+| other 429 (including an unparsable body, `rate_limit_exceeded`, `slow_down`) | `rate_limit` |
+| 401 (invalid, deleted or deactivated key) or 403 (unsupported country/region) | `auth` |
 | ≥ 500 | `server_error` |
 | other non-2xx | `http_error` |
 | 2xx, body not JSON, or failing `z.object({ choices: z.array(z.object({ finish_reason: z.string().nullable(), message: z.object({ content: z.string().nullable(), refusal: z.string().nullable().optional() }) })).min(1) })` | `invalid_response` |
@@ -83,6 +91,13 @@ The text goes **only** in the user message, never interpolated into PROMPT.
 | otherwise | `{ ok: true, slugs: parsed.ids }` |
 
 Any unexpected exception inside `interpretFreeText` → `invalid_response` (it never throws).
+
+Quota codes (from T01 item 9, OpenAI's error-codes guide: billing failures are 429s, and "the broader error.type can still be insufficient_quota"; no 401/403 is documented for an unpaid account):
+```ts
+const QUOTA_ERROR_CODES = new Set(["insufficient_quota", "credit_balance_exhausted",
+  "organization_spend_limit_exceeded", "project_spend_limit_exceeded", "organization_usage_limit_exceeded"]);
+```
+Read `error.code` and `error.type` only if they are strings; anything else → not quota. Every category falls back, so only the logged category depends on this.
 
 **`matchInterests`:**
 - `ok` → `resolveModelIds(slugs, catalogue)`. A valid empty list returns `[]`; **no** fallback (AT38).
@@ -132,7 +147,8 @@ Request contract (AT48):
   - one call, to `OPENAI_CHAT_COMPLETIONS_URL`, method POST;
   - headers exactly `Authorization: Bearer test-key` and `Content-Type: application/json`;
   - sorted body keys are exactly `["max_completion_tokens","messages","model","reasoning_effort","response_format","store"]`;
-  - `model === "gpt-5-mini"`, `store === false`, `reasoning_effort === "minimal"`, `max_completion_tokens === 500` (or T02's values);
+  - `model === "gpt-6-luna"` and `=== LLM_MODEL.id`; `reasoning_effort === "none"` and `=== LLM_MODEL.reasoningEffort`; `store === false`; `max_completion_tokens === 500` (or T02's values);
+  - `response_format.json_schema.schema.properties.ids.maxItems === 5`;
   - `messages.length === 2`; `messages[0].role === "developer"`; `messages[1]` is `{ role: "user", content: "pottery" }`;
   - the developer content contains every catalogue line `slug | title | category | blurb` and does **not** contain "pottery";
   - `response_format.json_schema.strict === true`;
@@ -161,10 +177,16 @@ Fallback paths. Each uses text `"Bowling!!"`, expects `[byTitle("Bowling").id]` 
   - status 500 → `server_error`;
   - 503 → `server_error`;
   - 429 with body `{"error":{"code":"rate_limit_exceeded","type":"requests"}}` → `rate_limit`;
+  - 429 with `{"error":{"code":"slow_down","type":"rate_limit_error"}}` → `rate_limit`;
   - 429 with `{"error":{"code":"insufficient_quota","type":"insufficient_quota"}}` → `quota`;
+  - 429 with `{"error":{"code":"credit_balance_exhausted","type":"insufficient_quota"}}` → `quota`;
+  - 429 with `{"error":{"code":"<c>","type":"billing"}}` for each of `credit_balance_exhausted`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `organization_usage_limit_exceeded` → `quota` (`it.each`; proves the code alone is enough);
+  - 429 with `{"error":{"code":null,"type":"insufficient_quota"}}` → `quota` (type alone is enough);
+  - 429 with `{"error":{"code":123}}` → `rate_limit`;
   - 429 with a non-JSON body → `rate_limit`;
   - 401 → `auth`;
   - 403 → `auth`;
+  - 503 with `{"error":{"code":"server_is_overloaded","type":"service_unavailable_error"}}` → `server_error`;
   - 400 → `http_error`;
   - fetch rejecting with `new TypeError("fetch failed")` → `network`.
 
@@ -189,6 +211,8 @@ For each: `allLogged()` contains neither `"07700"` nor `"call me"`, and the retu
 - [ ] `npx vitest run src/lib/llm/interpret.test.ts` passes
 - [ ] `npm test` and `npm run check` pass
 - [ ] `grep -n "OPENAI_API_KEY" -r src` shows only `src/lib/llm/server.ts`
+- [ ] `grep -rn "gpt-6-luna" src --exclude='*.test.ts'` shows exactly one line, the `LLM_MODEL` constant in `src/lib/llm/interpret.ts` (D11a: one constant)
+- [ ] `grep -rn "gpt-5\|minimal" src/lib/llm` shows nothing
 - [ ] One commit on the feature branch: `T07: LLM client (fetch + Zod, timeout, fallback) and .env.example`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 

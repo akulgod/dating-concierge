@@ -1,21 +1,27 @@
 # Preferences: implementation plan
 
-Spec: ./spec.md (`Status: approved`)
+Spec: ./spec.md (`Status: building`; re-planned 2026-11-12 for D9a, D11a after T01)
 Status: building <!-- draft → approved (user only) → building → done -->
 
 ## Design summary
-New sessions are created **without a deck** (`sessions.deck` becomes nullable). Each participant first submits picks (3–6 category chips plus optional free text) through one Server Action, `submitPicks`. It validates with Zod, checks `loadSessionView` says `picks`, and then **claims** the participant's `picks` row (`insert … on conflict do nothing`) before doing any LLM work. That claim is what limits each participant to one LLM call. If there is text, the row is inserted with `matched_ids = null` ("pending"). The text then goes to OpenAI Chat Completions (`gpt-5-mini`, plain `fetch`, strict JSON schema whose enum is the active slugs, `store: false`, 3 s abort, no retry). Any failure falls back to pure word matching on titles. Only the resulting activity ids are written into the row; the text is never stored or logged, and logs carry only a fixed event name. After that, `ensureDeck` runs. Once both rows exist and neither is pending (a pending row older than 30 s is treated as "no matches"), it calls the pure `selectDeck` (5 cards, seeded by the session id) and writes the deck with `update … where deck is null`, so concurrent builds can't overwrite each other. `loadSessionView` calls the same `ensureDeck` on every page load and poll, which repairs a failed build. `resolveView` gets two boolean inputs (`deckBuilt`, `callerSubmittedPicks`) and two new views (`picks`, `waiting_picks`). Once a deck exists, every core-loop rule applies unchanged. So legacy sessions with a 25-card deck behave exactly as before, and new sessions swipe 5 cards. Rules live in pure modules (`src/lib/core/`), and the orchestration lives in dependency-injected flows (`src/lib/flows/`). Both are unit-tested with Vitest and need no database and no network. `server-only` wiring stays thin.
+New sessions are created **without a deck** (`sessions.deck` becomes nullable). Each participant first submits picks (3–6 category chips plus optional free text) through one Server Action, `submitPicks`. It validates with Zod, checks `loadSessionView` says `picks`, and then **claims** the participant's `picks` row (`insert … on conflict do nothing`) before doing any LLM work. That claim is what limits each participant to one LLM call. If there is text, the row is inserted with `matched_ids = null` ("pending"). The text then goes to OpenAI Chat Completions (`gpt-6-luna` at reasoning effort `none`, both held in one constant `LLM_MODEL`; plain `fetch`, strict JSON schema whose enum is the active slugs with `maxItems: 5`, `store: false`, 3 s abort, no retry). Any failure falls back to pure word matching on titles. Only the resulting activity ids are written into the row; the text is never stored or logged, and logs carry only a fixed event name. After that, `ensureDeck` runs. Once both rows exist and neither is pending (a pending row older than 30 s is treated as "no matches"), it calls the pure `selectDeck` (5 cards, seeded by the session id) and writes the deck with `update … where deck is null`, so concurrent builds can't overwrite each other. `loadSessionView` calls the same `ensureDeck` on every page load and poll, which repairs a failed build. `resolveView` gets two boolean inputs (`deckBuilt`, `callerSubmittedPicks`) and two new views (`picks`, `waiting_picks`). Once a deck exists, every core-loop rule applies unchanged. So legacy sessions with a 25-card deck behave exactly as before, and new sessions swipe 5 cards. Rules live in pure modules (`src/lib/core/`), and the orchestration lives in dependency-injected flows (`src/lib/flows/`). Both are unit-tested with Vitest and need no database and no network. `server-only` wiring stays thin.
 
 ## Verification gate
-**User decision U1:** the non-LLM build runs **in parallel** with the user's manual T02. This deliberately bends the spec's "Verify before building (D9, D11)" note, which puts the checks before any task; the user chose it. What still holds:
-- **T01 (agent) gates every build task.** T03–T06 depend on T01 being `done`. If T01 sets `blocked` on a stop condition, nothing starts and it goes back to the user.
-- **T02 (user) gates the LLM path only.** T07 (the LLM client) needs T02 `done`. T10–T13 depend on T07, so they are gated too. T14 needs T02 (final model and timeout).
-- **Not gated on T02:** T03 (migration), T04 (core picks input), T05 (fallback matcher and model-output check), T06 (seeded selectDeck), T08 (picks data layer, ensureDeck) and T09 (resolveView). None of them reads a value that T02 can change.
+**Re-plan 2026-11-12 (after T01 came back blocked).** T01's first run did Part A (verify OpenAI's terms and API facts) and stopped on two findings: `gpt-5-mini` and `gpt-5-nano` are removed from the API on Dec 11 2026, and the abuse-monitoring retention wording is broader than D9. The user resolved both (U7, U8; spec D11a, D9a). **The T01 docs gate is therefore satisfied.** T01 is reset to `todo` for Part B only: the latency and quality script, now `sonnet`.
 
-Conditional stops. Each one goes back to the user:
-- **Terms worse than spec review item 5** (inputs used for training by default; abuse-monitoring retention longer than 30 days; `store: false` not honoured on Chat Completions). This is found by T01 (docs) or T02 (the account's data controls). Stop; the user decides, because D9 accepted only what review item 5 describes.
-- **AT51 fails** (fewer than 18 of 20 within 3 s with a valid, uncut response). Stop and report the latencies. Options for the user: (a) `LLM_TIMEOUT_MS = 4000` (still within R23's 5 s answer); (b) model `gpt-5-nano`; (c) both. The latency script takes `--model`, `--effort`, `--max-tokens` and `--timeout-ms`, so the user can measure the alternatives in the same run.
-- **Model or API facts differ** (`gpt-5-mini` deprecated, `minimal` not the lowest effort, strict `json_schema` unsupported on Chat Completions). T07's constants or request shape change. If it's only a constant (effort name, token cap), T01's or T02's Notes record the new value and T07 uses it. If the endpoint or shape must change (e.g. Responses API only), T07 goes back to the senior-developer.
+**User decision U1:** the non-LLM build runs **in parallel** with the user's manual T02. This deliberately bends the spec's "Verify before building" note; the user chose it. What holds now:
+- **T01 Part A (docs) gated the build, and is resolved.** T03 and T04 no longer wait for T01: they depend on the gate being satisfied (Part A recorded, both stops resolved by the user), not on T01's `Status:`. They don't use the script. So T01 Part B, T03 and T04 may all start now.
+- **T01 Part B (script) gates T02 only**, because the user needs the script to run AT51.
+- **T02 (user) gates the LLM path only.** T07 (the LLM client) needs T02 `done`. T10–T13 depend on T07, so they are gated too. T14 needs T02 (final model and timeout).
+- **Not gated on T01 Part B or T02:** T03 (migration), T04 (core picks input), T05 (fallback matcher and model-output check), T06 (seeded selectDeck), T08 (picks data layer, ensureDeck) and T09 (resolveView). None of them reads a value that T02 can change.
+
+Conditional stops (all found in T02). Each one goes back to the user, and a model change is always the user's decision (D11a):
+- **Data controls:** sharing inputs/outputs for training is on and can't be turned off. Stop (review item 5). The retention wording itself is accepted (D9a); it's no longer a stop.
+- **AT51 latency fails** (fewer than 18 of 20 valid, uncut responses within 3 s). Stop and report the latencies. Options for the user: (a) a longer timeout, `LLM_TIMEOUT_MS` up to `4000` (still within R23's 5 s answer); (b) another model (candidates in T01's Notes, finding 1). There is no `gpt-5-nano` fallback any more: it shuts down on the same day as `gpt-5-mini`. The script takes `--model`, `--effort`, `--max-tokens` and `--timeout-ms`, so the user can measure the alternatives.
+- **AT51 quality fails** (the user reads the script's `ANSWERS` section against the spec's samples: "pottery", "something cosy", "bowling or karaoke", the injection text). Stop and report the outputs. Options: another model, or accept. Effort `low` can be measured for information, but using it changes R25/AT48, so it's a spec change.
+- **A model other than `gpt-6-luna` is chosen:** spec change (D11a, R27, AT48) through the product-manager before T07 starts.
+- **Request rejected (`status=400`)** for this model, e.g. on `maxItems` or `reasoning_effort: "none"`: T07 goes back to the senior-developer before it starts.
+- A token-cap change (`finish=length` or reasoning tokens near 500) is only a constant: T02's Notes record it and T07 uses it.
 
 **When a stop fires after T03–T09 have started:**
 - No new LLM-dependent task (T07, T10–T14) starts until the user decides.
@@ -222,8 +228,9 @@ Files:
 - `src/lib/llm/server.ts`: `import "server-only"`; the **only** place that reads `process.env.OPENAI_API_KEY`.
 
 ```ts
-export const LLM_MODEL = "gpt-5-mini";
-export const LLM_REASONING_EFFORT = "minimal";   // confirmed or replaced by T01/T02
+// D11a: the ONE place the model id and its effort live (not an env var). A deprecation is a
+// one-line change here plus the script defaults, then a re-run of AT51.
+export const LLM_MODEL = { id: "gpt-6-luna", reasoningEffort: "none" } as const;
 export const LLM_MAX_OUTPUT_TOKENS = 500;        // confirmed or replaced by T02 (A9)
 export const LLM_TIMEOUT_MS = 3000;              // R23; 4000 only if the user picks that in T02
 export const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
@@ -242,7 +249,7 @@ matchInterestsWithEnv(text, catalogue): Promise<string[]>  // matchInterests(tex
 **Body (exact key set, nothing else: no `user`, `safety_identifier`, `metadata`, `temperature`, `n`):**
 ```json
 {
-  "model": "gpt-5-mini",
+  "model": "gpt-6-luna",
   "messages": [
     { "role": "developer", "content": "<PROMPT>" },
     { "role": "user", "content": "<trimmed text>" }
@@ -254,18 +261,20 @@ matchInterestsWithEnv(text, catalogue): Promise<string[]>  // matchInterests(tex
       "strict": true,
       "schema": {
         "type": "object",
-        "properties": { "ids": { "type": "array", "items": { "type": "string", "enum": ["<active slugs, position order>"] } } },
+        "properties": { "ids": { "type": "array", "items": { "type": "string", "enum": ["<active slugs, position order>"] }, "maxItems": 5 } },
         "required": ["ids"],
         "additionalProperties": false
       }
     }
   },
-  "reasoning_effort": "minimal",
+  "reasoning_effort": "none",
   "max_completion_tokens": 500,
   "store": false
 }
 ```
-No `maxItems`: support in strict mode is uncertain, and the server caps the list at 5 anyway.
+`model` and `reasoning_effort` come from `LLM_MODEL.id` / `LLM_MODEL.reasoningEffort`. `maxItems: 5`: T01 verified that `minItems`/`maxItems` are supported in strict mode. It is a second guard; the server still caps the list at 5 (`resolveModelIds`, AT40), and `ModelOutputSchema` has no max. If T02 shows the model rejecting it (`status=400`), T07 is re-planned. `gpt-6-luna` doesn't accept effort `minimal`; `none` is its lowest (T01 item 6). `max_completion_tokens` includes reasoning tokens (T01 item 7).
+
+`scripts/llm-latency-check.mjs` (T01 Part B) sends the identical body. Its defaults (`--model=gpt-6-luna --effort=none`) are a deliberate copy, since a plain `.mjs` script can't import the TypeScript constant; a comment in each points to the other.
 
 **PROMPT** (lines joined with `\n`; the catalogue is one line per active activity, in position order):
 ```
@@ -286,9 +295,11 @@ Catalogue (slug | title | category | blurb):
 | `apiKey` missing or empty | `no_key` (no fetch call at all) |
 | aborted by our timer | `timeout` |
 | fetch rejects otherwise | `network` |
-| 429 and body `error.code` or `error.type` = `insufficient_quota` (body parse failure → not quota) | `quota` |
-| other 429 | `rate_limit` |
-| 401, 403 | `auth` |
+| 429 and body `error.type === "insufficient_quota"` or `error.code` ∈ {`insufficient_quota`, `credit_balance_exhausted`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `organization_usage_limit_exceeded`} (body parse failure → not quota) | `quota` |
+| other 429 (`rate_limit_exceeded`, `slow_down`, …) | `rate_limit` |
+| 401 (invalid, deleted or deactivated key), 403 (unsupported region) | `auth` |
+
+Per T01 item 9, OpenAI documents billing failures (spending limit, exhausted credit) as **429s** with those codes, and no 401/403 for an unpaid account. 401/403 still map to `auth` and fall back. Every category falls back, so only the logged category depends on this table.
 | ≥ 500 | `server_error` |
 | other non-2xx | `http_error` |
 | 2xx body not JSON, or not `{ choices: [{ finish_reason: string\|null, message: { content: string\|null, refusal?: string\|null } }, …] }` (min 1) | `invalid_response` |
@@ -328,18 +339,18 @@ All screens are mobile-first, in `src/app/s/[code]/views/`, and reuse `ui.tsx` (
 2. **Nobody sees the other's picks or swipes:** `resolveView` takes booleans only. `getSubmittedParticipantIds` returns ids only. Per-person picks are read only inside `ensureDeck`, which emits only the deck. Views get `code` and `guestJoined` only. Results are unchanged.
 3. **Results only after both finish:** unchanged. No card without a deck (`resolveView` never returns `swipe` while `!deckBuilt`).
 4. **2 people, unguessable links:** unchanged. `submitPicks` acts only for view `picks`; the one-row PK prevents a second claim.
-5. **Retention:** picks cascade with the session. OpenAI retention is the accepted exception (D9), recorded in CLAUDE.md by T14 with T01's verified period. Every request sends `store: false`.
+5. **Retention:** picks cascade with the session. OpenAI retention is the accepted exception (D9, D9a), recorded in CLAUDE.md by T14, quoting verbatim "retained for up to 30 days, unless longer retention is required by law, or is reasonably necessary to protect our services or any third party from harm." with https://developers.openai.com/api/docs/guides/your-data and the check date 2026-11-12. Every request sends `store: false`.
 6. **Server-only:** RLS deny-all on `picks`. The key is read only in `src/lib/llm/server.ts` (`server-only`). The browser never calls OpenAI. T13 greps the client bundle for `api.openai.com` and `OPENAI_API_KEY` (AT49).
 
 ## Ops & config (needs the user's OK; D2/D10/D12 already approve the service and key)
-- **Hosted service:** OpenAI API, this feature only, model `gpt-5-mini` (D2, D11).
+- **Hosted service:** OpenAI API, this feature only, model `gpt-6-luna` at effort `none` (D2, D11a). No new env var for the model: it's the code constant `LLM_MODEL`.
 - **Env var `OPENAI_API_KEY`:** server-only.
   - Added to `.env.example` with an empty value (T07).
   - Set in Vercel **Production and Preview** (user decision U5).
   - Set in the user's local `.env.local`.
   - **Never** in `ci.yml`, cloud session env vars or `NEXT_PUBLIC_*`. Without it, everything uses the fallback (R24).
   - **Consequence of U5:** every preview deployment (each pushed branch or PR) makes real OpenAI calls and can spend from the same budget. The OpenAI project's spending limit is the only cap on that spend, so it must be in place **before the key goes into either environment**.
-- **New npm script** `llm:latency` → `node --env-file-if-exists=.env.local scripts/llm-latency-check.mjs` (T01). It and `scripts/llm-latency-check.mjs` stay in the repo for re-runs (U6). No new dependency (D10).
+- **New npm script** `llm:latency` → `node --env-file-if-exists=.env.local scripts/llm-latency-check.mjs` (T01 Part B). It measures latency and prints the sample answers for the quality read (AT51). It and `scripts/llm-latency-check.mjs` stay in the repo for re-runs, e.g. after a model change (U6). No new dependency (D10).
 - **Migration:** run `npx supabase db push` against the hosted project **before merging**. Making `deck` nullable is backwards-compatible: the running code always writes a deck and never reads `picks`. If Preview deployments use the hosted database (it depends on which Supabase env vars are set for Preview in Vercel; not checked here), a preview of this branch also needs the push before it works.
 - **Deploy order:**
   1. The spending limit on the OpenAI project (D12). Required before step 3, because previews can spend too.
@@ -347,19 +358,21 @@ All screens are mobile-first, in `src/app/s/[code]/views/`, and reuse `ui.tsx` (
   3. The Vercel env var in Production and Preview.
   4. Merge.
 - **No cron change:** `db:cleanup` cascades to `picks`.
-- **User manual steps** (T02): use a dedicated OpenAI project and key; check data controls; run the latency check; set the spending limit; optionally request ZDR.
+- **User manual steps** (T02): use a dedicated OpenAI project and key; check data controls; run the latency check and read the sample answers; set the spending limit; optionally request ZDR.
 
 ## Decisions & risks
 ### User decisions (answers to the plan's questions; the plan itself is not yet approved)
-- **U1: T02 runs in parallel with the non-LLM build.** T03–T06 depend only on T01. Only T07 is gated on T02, plus T14 and, through T07, T10–T13. This deliberately bends the spec's "Verify before building" note, at the user's choice. The conditional stops still apply, and so do the "safe to keep" rules in *Verification gate*.
+- **U1: T02 runs in parallel with the non-LLM build.** Only T07 is gated on T02, plus T14 and, through T07, T10–T13. This deliberately bends the spec's "Verify before building" note, at the user's choice. The conditional stops still apply, and so do the "safe to keep" rules in *Verification gate*. (Since the re-plan, T03 and T04 depend on T01's docs gate being resolved, not on T01's status; see *Verification gate*.)
 - **U2: Endpoint is Chat Completions** (P1).
 - **U3: A stale pending pick times out after 30 s** (`PICK_STALE_MS = 30_000`, P3).
 - **U4: Legacy-session copy mismatch accepted** for up to 7 days after deploy (P7, P8). There is no `deckBuilt` prop on `ShareView` or `JoinView`.
 - **U5: `OPENAI_API_KEY` goes in Vercel Production and Preview.** Preview deployments therefore spend real budget (see *Ops & config* and the risks below).
 - **U6: The latency script stays in the repo:** `scripts/llm-latency-check.mjs` and `npm run llm:latency`.
+- **U7 (after T01, 2026-11-12; spec D11a): model `gpt-6-luna` at reasoning effort `none`.** `gpt-5-mini` and `gpt-5-nano` are removed from the API on Dec 11 2026, and `minimal` isn't offered by the new model. The id and effort live in one code constant, `LLM_MODEL` in `src/lib/llm/interpret.ts`, not an env var. The `gpt-5-nano` fallback option is gone; if AT51 fails, the options are a timeout up to 4 s or another model, and the user decides.
+- **U8 (after T01, 2026-11-12; spec D9a): OpenAI's wider retention wording is accepted** ("retained for up to 30 days, unless longer retention is required by law, or is reasonably necessary to protect our services or any third party from harm."). T01's retention stop is resolved. T14 quotes it verbatim in CLAUDE.md with the source URL and check date.
 
 ### Design decisions
-- **P1: Chat Completions over the Responses API** (confirmed by the user, U2). `store` defaults to false there, the response shape (`finish_reason`, `message.refusal`) is simpler, and strict `json_schema` is supported. T01 confirms this. If gpt-5-mini needs Responses, T07 is re-planned.
+- **P1: Chat Completions over the Responses API** (confirmed by the user, U2). `store` defaults to false there, the response shape (`finish_reason`, `message.refusal`) is simpler, and strict `json_schema` is supported. T01 confirmed this from the docs (`gpt-6-luna` is on `v1/chat/completions` with structured outputs supported); T02's real run confirms the request is accepted. If it turns out to need Responses, T07 is re-planned.
 - **P2: Slugs as enum values, stored as uuids.** Slugs are short and stable, so the prompt and schema are small. The server maps them to ids and drops unknown ones.
 - **P3: Claim, then fill, with `matched_ids = null` as "pending".** This enforces one LLM call per participant under concurrency (AT47) and keeps a pending row from feeding the deck. A crash between claim and fill would block forever, so **pending rows older than 30 s count as "no matches"** (`PICK_STALE_MS`, user decision U3). The worst case is a person waiting about 33 s once.
 - **P4: Deck repair on page load and poll** (`loadSessionView` calls `ensureSessionDeck`). That means a DB write during a Server Component render. It's idempotent (`where deck is null`) and allowed (only cookie writes are not), and it is what makes R14 hold without a job.
@@ -370,11 +383,14 @@ All screens are mobile-first, in `src/app/s/[code]/views/`, and reuse `ui.tsx` (
 - **P9: Testable code never imports `server-only`.** The package throws outside the `react-server` condition, so Vitest can't load it. Flows and `llm/interpret.ts` take their dependencies as parameters. `server-only` modules are thin wiring and get manual checks.
 - **P10: Raw text capped at 2000 characters before trimming.** This bounds the payload; the 200-character rule applies after trimming (R4).
 - **P11: Distinct chips enforced in the DB** with a small immutable SQL function, because check constraints can't contain subqueries.
-- **Risk: latency** (A13) is caught by T02 before T07 starts.
+- **P12: Model and effort in one object constant** (`LLM_MODEL = { id, reasoningEffort }`), because the effort value depends on the model (D11a). T07's done-check greps `src` for a single occurrence of the model id.
+- **P13: `maxItems: 5` in the request schema** now that T01 verified strict-mode support. It bounds output tokens and makes injection replies smaller; the server-side cap stays as the real guard.
+- **Risk: latency and quality** (A13) are unmeasured for `gpt-6-luna`; both are caught by T02 before T07 starts.
+- **Risk: the model is deprecated again.** Calls then fail and everything falls back silently (spec abuse scenario). Switching is a one-line change to `LLM_MODEL` plus the script defaults and an AT51 re-run; CLAUDE.md (T14) records where and how.
 - **Risk: rework if T02 fails (U1).** T03–T09 are built before AT51 and the account's data controls are known. The exposure is small: none of them depends on the model, the timeout or the provider (see *Verification gate*). The worst case is removing `ModelOutputSchema` / `resolveModelIds` if the LLM is dropped altogether.
 - **Risk: a scripted cost attack** is accepted (D12); the spending limit is a manual user step.
 - **Risk: preview deployments spend budget (U5).** Every preview of every branch has the key, so anyone with a preview URL, and any tester, makes real calls on the same project. Each participant still makes at most one call, but there is no per-environment cap. The OpenAI project's spending limit is therefore the main control and must be set before the key goes into Vercel at all. Vercel's Deployment Protection on previews (if enabled on the account) reduces who can reach them.
-- **Risk: unverified OpenAI facts** (effort name, parameter names, error body shape) are checked in T01. T07's constants are the only place they live.
+- **Risk: OpenAI facts still unverified after T01:** the exact JSON error body shape (`{ error: { message, type, param, code } }` is assumed) and whether the model accepts this exact request. T02's real run checks the request; the error shape only affects the logged category, since every failure falls back.
 
 ## Acceptance test mapping
 | AT | Task | Test type | Location / manual steps |
@@ -409,18 +425,18 @@ All screens are mobile-first, in `src/app/s/[code]/views/`, and reuse `ui.tsx` (
 | AT39, AT40 | T05, T07 | unit | `model-output.test.ts`, `interpret.test.ts` |
 | AT42 | T06, T07, T13 | unit + manual | `select-deck.test.ts`, `interpret.test.ts`; M10 |
 | AT46, AT47 | T03, T10 | pgTAP + unit | `submit-picks.test.ts`, `picks.test.sql` |
-| AT48 | T07, T10 | unit | `interpret.test.ts` (request body), `submit-picks.test.ts` (text only) |
+| AT48 | T07, T10 | unit + grep | `interpret.test.ts` (request body: `gpt-6-luna`, `none`, `max_completion_tokens`, from `LLM_MODEL`), `submit-picks.test.ts` (text only); T07 done-check: one `gpt-6-luna` in `src` outside tests |
 | AT49 | T13 | scripted + manual | `npm run build` then grep `.next/static`; M12 browser network tab |
-| AT51 | T01, T02 | manual (user) | `npm run llm:latency` with a real key; gates T07 (U1) |
-| AT52 | T14 | review | CLAUDE.md diff in the PR |
+| AT51 | T01 (script), T02 (run) | manual (user) | `npm run llm:latency` with a real key: latency summary line, plus the user's read of the `ANSWERS` section (pottery, something cosy, bowling or karaoke, injection); gates T07 (U1) |
+| AT52 | T14 | review + grep | CLAUDE.md diff in the PR; `grep -F` for the verbatim OpenAI quote, URL and check date |
 
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
-| T01 | Verify OpenAI terms and API facts; latency-check script | opus | none | A | todo |
-| T02 | User: data controls, latency run (AT51), spending limit | user (manual) | T01 | B (out of band, alongside B–E) | todo |
-| T03 | Migration: nullable deck, picks table, RLS, pgTAP, db types | sonnet | T01 | B | todo |
-| T04 | Core: categories, picks input schema, log events, test catalogue | sonnet | T01 | B | todo |
+| T01 | Latency and quality check script (`llm:latency`); Part A (docs) done | sonnet | none | A (alongside B) | todo (Part B only) |
+| T02 | User: data controls, latency and quality run (AT51), spending limit | user (manual) | T01 | B (out of band, alongside B–E) | todo |
+| T03 | Migration: nullable deck, picks table, RLS, pgTAP, db types | sonnet | none (T01 docs gate resolved) | B | todo |
+| T04 | Core: categories, picks input schema, log events, test catalogue | sonnet | none (T01 docs gate resolved) | B | todo |
 | T05 | Core: fallback word matcher and model-output check | sonnet | T04 | C | todo |
 | T06 | Core: seeded selectDeck | sonnet | T04 | C | todo |
 | T07 | LLM client (fetch + Zod, timeout, fallback) and `.env.example` | sonnet | **T02**, T04, T05 | LLM (as soon as T02 is done; alongside D or E) | todo |
@@ -434,7 +450,8 @@ All screens are mobile-first, in `src/app/s/[code]/views/`, and reuse `ui.tsx` (
 
 **Dependency graph:**
 ```
-T01 → T02 (user), T03, T04
+T01 (Part B script) → T02 (user)
+T03, T04: no dependency (T01's docs gate is resolved: U7, U8)
 T04 → T05, T06
 T03 + T04 + T06 → T08 → T09
 T02 + T04 + T05 → T07                  (the only direct T02 gate in the build)
@@ -445,19 +462,19 @@ T02 → T14 (recommended after T13)
 - **Not gated on T02:** T03, T04, T05, T06, T08, T09 (U1).
 
 **Parallelism:** groups run in letter order. Within a group, tasks touch disjoint files and may run concurrently, but only in separate worktrees or cloud sessions.
-- **B:** T03 ∥ T04, while the user does T02. T03 may keep running alongside group C.
+- **A + B:** T01 (Part B) ∥ T03 ∥ T04. Disjoint files: T01 touches `scripts/llm-latency-check.mjs`, `package.json` and its own task file; T03 `supabase/` and `src/lib/database.types.ts`; T04 `src/lib/core/`. The user does T02 as soon as T01 is done. T03 may keep running alongside group C.
 - **C:** T05 ∥ T06.
 - **LLM:** T07 starts as soon as T02 is `done` (and T04, T05). Its files (`src/lib/llm/*`, `.env.example`) are disjoint from T08's and T09's, so it may run alongside D or E.
 - **F onwards:** T10 waits for both T07 and T09. T09–T13 are sequential: they share `session-view.ts`, `page.tsx` and `actions.ts`.
 - T14 touches only `CLAUDE.md` and may run any time after T02. Recommended last, so it describes the final structure.
 
-**Recommended order (one checkout, one task at a time):** T01 → (the user starts T02) → T04 → T03 → T05 → T06 → T08 → T09 → T07 (once T02 is done) → T10 → T11 → T12 → T13 → T14.
+**Recommended order (one checkout, one task at a time):** T01 Part B first (small, and it unblocks the user's T02) → (the user starts T02) → T04 → T03 → T05 → T06 → T08 → T09 → T07 (once T02 is done) → T10 → T11 → T12 → T13 → T14.
 - If T02 is still open when T09 finishes, the build pauses there. T07 is the next task either way.
 - If T02 is done earlier, T07 can move up to right after T05.
 
-**Model notes:** T01 is `opus` because it reads OpenAI's legal and API docs and must judge whether the terms are "worse than stated", a conditional stop that guards a privacy decision. Everything else is fully specified here and `sonnet`. T02 is done by the user; the main session records the results in T02's Notes.
+**Model notes:** T01 was `opus` for Part A, reading OpenAI's legal and API docs and judging whether the terms were "worse than stated". That judgment is done and the user resolved its stops (U7, U8), so the remaining Part B, a fully specified script, is `sonnet`. Everything else is fully specified here and `sonnet`. T02 is done by the user; the main session records the results in T02's Notes.
 
 **Size:** 14 tasks, slightly over the usual 12. T01 and T02 are verification gates, not build tasks, so this is 12 build tasks.
 
 ## Questions for the user
-None open. The six earlier questions were answered and are recorded as U1–U6 under *Decisions & risks*. The plan still needs the user's explicit approval before any build task starts.
+None open. The earlier questions were answered and are recorded as U1–U8 under *Decisions & risks*. The plan was approved; the 2026-11-12 re-plan after T01 applies the user's decisions U7 and U8 and changes no other design decision except P12/P13 (one `LLM_MODEL` object constant; `maxItems: 5` in the request schema).

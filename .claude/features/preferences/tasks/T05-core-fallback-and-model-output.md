@@ -42,6 +42,7 @@ export const ModelOutputSchema = z.strictObject({ ids: z.array(z.string()) });
 export function resolveModelIds(slugs: readonly string[], activeCatalogue: readonly { id: string; slug: string }[]): string[];
 ```
 - Keep the model's order. Drop slugs that aren't in `activeCatalogue` (the caller passes **active** activities only, so retired ones drop out). Map each slug to its `id`, remove duplicates (first wins) and keep the first 5.
+- Model-independent: nothing here names the model (`gpt-6-luna`, D11a) or its effort; those live only in T07's `LLM_MODEL`. T07's request schema also sets `maxItems: 5`, but `ModelOutputSchema` deliberately has **no** `.max(5)`: the server must still accept a longer list and keep the first 5 (AT40), so the cap doesn't depend on the provider honouring `maxItems`.
 
 ## Files
 - Create: `src/lib/core/free-text.ts`, `src/lib/core/free-text.test.ts`, `src/lib/core/model-output.ts`, `src/lib/core/model-output.test.ts`

@@ -3,8 +3,8 @@
 Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T01
-Parallel group: B (with T04; may continue alongside C)
+Depends on: none. The T01 gate is satisfied: T01 Part A is recorded and both of its stops were resolved by the user on 2026-11-12 (spec D9a, D11a). This task doesn't need T01's script (Part B).
+Parallel group: B (with T04, and with T01's Part B, which touches only `scripts/` and `package.json`; may continue alongside C)
 Covers: AT21 (no text column), AT23 (DB constraints), AT24/AT47 (one row per participant, on-conflict claim), AT31 (deck set once), AT33 (cascade), R19 (existing decks untouched)
 
 ## Goal
