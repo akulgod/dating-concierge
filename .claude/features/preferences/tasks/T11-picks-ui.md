@@ -1,7 +1,7 @@
 # T11: Picks screen UI, share button and join copy
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T10
 Parallel group: G (sequential)
@@ -82,3 +82,6 @@ A playful, mobile-first picks screen (`PicksView`) with 6 toggle chips, an optio
 - A `deckBuilt` prop on `ShareView` or `JoinView` to keep the old labels for legacy sessions. The user accepted the copy mismatch for up to 7 days (U4); the new copy applies to every session.
 
 ## Notes / blocked reason
+
+- Touched `ui.tsx` (one line): added `disabled:opacity-50` to the shared `primaryButton` string, as the task allowed.
+- Not routed yet; T12 adds `picks` to `page.tsx`. Manual UI checks 1-6 above still need the user locally.
