@@ -1,7 +1,7 @@
 # T10: submitPicks flow and Server Action
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T04, T07, T08, T09
 Parallel group: F (sequential)
