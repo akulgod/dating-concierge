@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04, T07, T08, T09
+Parallel group: F (sequential)
 Covers: AT21 (flow side), AT22, AT23, AT24, AT25, AT26, AT27, AT46, AT47, AT48 (only the text reaches the matcher)
 
 ## Goal

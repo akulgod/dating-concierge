@@ -6,11 +6,25 @@ Status: draft <!-- draft → approved (user only) → building → done -->
 ## Design summary
 New sessions are created **without a deck** (`sessions.deck` becomes nullable). Each participant first submits picks (3–6 category chips plus optional free text) through one Server Action, `submitPicks`. It validates with Zod, checks `loadSessionView` says `picks`, and then **claims** the participant's `picks` row (`insert … on conflict do nothing`) before doing any LLM work. That claim is what limits each participant to one LLM call. If there is text, the row is inserted with `matched_ids = null` ("pending"). The text then goes to OpenAI Chat Completions (`gpt-5-mini`, plain `fetch`, strict JSON schema whose enum is the active slugs, `store: false`, 3 s abort, no retry). Any failure falls back to pure word matching on titles. Only the resulting activity ids are written into the row; the text is never stored or logged, and logs carry only a fixed event name. After that, `ensureDeck` runs. Once both rows exist and neither is pending (a pending row older than 30 s is treated as "no matches"), it calls the pure `selectDeck` (5 cards, seeded by the session id) and writes the deck with `update … where deck is null`, so concurrent builds can't overwrite each other. `loadSessionView` calls the same `ensureDeck` on every page load and poll, which repairs a failed build. `resolveView` gets two boolean inputs (`deckBuilt`, `callerSubmittedPicks`) and two new views (`picks`, `waiting_picks`). Once a deck exists, every core-loop rule applies unchanged. So legacy sessions with a 25-card deck behave exactly as before, and new sessions swipe 5 cards. Rules live in pure modules (`src/lib/core/`), and the orchestration lives in dependency-injected flows (`src/lib/flows/`). Both are unit-tested with Vitest and need no database and no network. `server-only` wiring stays thin.
 
-## Verification gate (before any build task)
-T01 (agent) and T02 (user) must both be `done` before T03+ start. Each conditional stop goes back to the user:
-- **Terms worse than spec review item 5** (inputs used for training by default; abuse-monitoring retention longer than 30 days; `store: false` not honoured on Chat Completions): stop; the user decides (D9 accepted only what review item 5 describes).
-- **AT51 fails** (fewer than 18 of 20 within 3 s with a valid, uncut response): stop and report latencies. Options for the user: (a) `LLM_TIMEOUT_MS = 4000` (still within R23's 5 s answer); (b) model `gpt-5-nano`; (c) both. The latency script takes `--model`, `--effort` and `--max-tokens` so the user can measure the alternatives in the same run.
-- **Model or API facts differ** (`gpt-5-mini` deprecated, `minimal` not the lowest effort, strict `json_schema` unsupported on Chat Completions): T07's constants or request shape change. If it's only a constant (effort name, token cap), T02's Notes record the new value and T07 uses it. If the endpoint or shape must change (e.g. Responses API only), T07 goes back to the senior-developer.
+## Verification gate
+**User decision U1:** the non-LLM build runs **in parallel** with the user's manual T02. This deliberately bends the spec's "Verify before building (D9, D11)" note, which puts the checks before any task; the user chose it. What still holds:
+- **T01 (agent) gates every build task.** T03–T06 depend on T01 being `done`. If T01 sets `blocked` on a stop condition, nothing starts and it goes back to the user.
+- **T02 (user) gates the LLM path only.** T07 (the LLM client) needs T02 `done`. T10–T13 depend on T07, so they are gated too. T14 needs T02 (final model and timeout).
+- **Not gated on T02:** T03 (migration), T04 (core picks input), T05 (fallback matcher and model-output check), T06 (seeded selectDeck), T08 (picks data layer, ensureDeck) and T09 (resolveView). None of them reads a value that T02 can change.
+
+Conditional stops. Each one goes back to the user:
+- **Terms worse than spec review item 5** (inputs used for training by default; abuse-monitoring retention longer than 30 days; `store: false` not honoured on Chat Completions). This is found by T01 (docs) or T02 (the account's data controls). Stop; the user decides, because D9 accepted only what review item 5 describes.
+- **AT51 fails** (fewer than 18 of 20 within 3 s with a valid, uncut response). Stop and report the latencies. Options for the user: (a) `LLM_TIMEOUT_MS = 4000` (still within R23's 5 s answer); (b) model `gpt-5-nano`; (c) both. The latency script takes `--model`, `--effort`, `--max-tokens` and `--timeout-ms`, so the user can measure the alternatives in the same run.
+- **Model or API facts differ** (`gpt-5-mini` deprecated, `minimal` not the lowest effort, strict `json_schema` unsupported on Chat Completions). T07's constants or request shape change. If it's only a constant (effort name, token cap), T01's or T02's Notes record the new value and T07 uses it. If the endpoint or shape must change (e.g. Responses API only), T07 goes back to the senior-developer.
+
+**When a stop fires after T03–T09 have started:**
+- No new LLM-dependent task (T07, T10–T14) starts until the user decides.
+- Any of T03–T09 that is in progress may finish.
+- What's safe to keep:
+  - **T03, T04, T06, T08, T09: keep as they are under every outcome.** They hold the picks table, chip validation, deck selection, deck build and views. A different timeout or model, or dropping the LLM call entirely, changes none of them.
+  - **T05: keep.** `matchFreeText` is the fallback and is used either way. If the user drops the LLM call altogether, `ModelOutputSchema` and `resolveModelIds` become unused and are removed in the re-plan.
+  - `LlmFailure` / `llm_fallback:*` in T04's `log-event.ts` only change if T07 changes. They are a type-only edit.
+- Nothing is lost, because nothing is merged or pushed to the hosted database before the PR (see *Ops & config*). If the user drops the LLM entirely, that is a spec change and goes to the product-manager first.
 
 ## Data model
 New migration `preferences_picks` (via `npx supabase migration new preferences_picks`):
@@ -321,28 +335,45 @@ All screens are mobile-first, in `src/app/s/[code]/views/`, and reuse `ui.tsx` (
 - **Hosted service:** OpenAI API, this feature only, model `gpt-5-mini` (D2, D11).
 - **Env var `OPENAI_API_KEY`:** server-only.
   - Added to `.env.example` with an empty value (T07).
-  - Set in Vercel Production; in Preview only if the user wants it (recommendation: Production only).
+  - Set in Vercel **Production and Preview** (user decision U5).
   - Set in the user's local `.env.local`.
   - **Never** in `ci.yml`, cloud session env vars or `NEXT_PUBLIC_*`. Without it, everything uses the fallback (R24).
-- **New npm script** `llm:latency` → `node --env-file-if-exists=.env.local scripts/llm-latency-check.mjs` (T01). No new dependency (D10).
-- **Migration:** run `npx supabase db push` against the hosted project **before merging**. Making `deck` nullable is backwards-compatible: the running code always writes a deck and never reads `picks`.
-- **Deploy order:** (1) the spending limit on the OpenAI project (D12); (2) `db push`; (3) the Vercel env var; (4) merge.
+  - **Consequence of U5:** every preview deployment (each pushed branch or PR) makes real OpenAI calls and can spend from the same budget. The OpenAI project's spending limit is the only cap on that spend, so it must be in place **before the key goes into either environment**.
+- **New npm script** `llm:latency` → `node --env-file-if-exists=.env.local scripts/llm-latency-check.mjs` (T01). It and `scripts/llm-latency-check.mjs` stay in the repo for re-runs (U6). No new dependency (D10).
+- **Migration:** run `npx supabase db push` against the hosted project **before merging**. Making `deck` nullable is backwards-compatible: the running code always writes a deck and never reads `picks`. If Preview deployments use the hosted database (it depends on which Supabase env vars are set for Preview in Vercel; not checked here), a preview of this branch also needs the push before it works.
+- **Deploy order:**
+  1. The spending limit on the OpenAI project (D12). Required before step 3, because previews can spend too.
+  2. `db push`.
+  3. The Vercel env var in Production and Preview.
+  4. Merge.
 - **No cron change:** `db:cleanup` cascades to `picks`.
 - **User manual steps** (T02): use a dedicated OpenAI project and key; check data controls; run the latency check; set the spending limit; optionally request ZDR.
 
 ## Decisions & risks
-- **P1: Chat Completions over the Responses API.** `store` defaults to false there, the response shape (`finish_reason`, `message.refusal`) is simpler, and strict `json_schema` is supported. T01 confirms this. If gpt-5-mini needs Responses, T07 is re-planned.
+### User decisions (answers to the plan's questions; the plan itself is not yet approved)
+- **U1: T02 runs in parallel with the non-LLM build.** T03–T06 depend only on T01. Only T07 is gated on T02, plus T14 and, through T07, T10–T13. This deliberately bends the spec's "Verify before building" note, at the user's choice. The conditional stops still apply, and so do the "safe to keep" rules in *Verification gate*.
+- **U2: Endpoint is Chat Completions** (P1).
+- **U3: A stale pending pick times out after 30 s** (`PICK_STALE_MS = 30_000`, P3).
+- **U4: Legacy-session copy mismatch accepted** for up to 7 days after deploy (P7, P8). There is no `deckBuilt` prop on `ShareView` or `JoinView`.
+- **U5: `OPENAI_API_KEY` goes in Vercel Production and Preview.** Preview deployments therefore spend real budget (see *Ops & config* and the risks below).
+- **U6: The latency script stays in the repo:** `scripts/llm-latency-check.mjs` and `npm run llm:latency`.
+
+### Design decisions
+- **P1: Chat Completions over the Responses API** (confirmed by the user, U2). `store` defaults to false there, the response shape (`finish_reason`, `message.refusal`) is simpler, and strict `json_schema` is supported. T01 confirms this. If gpt-5-mini needs Responses, T07 is re-planned.
 - **P2: Slugs as enum values, stored as uuids.** Slugs are short and stable, so the prompt and schema are small. The server maps them to ids and drops unknown ones.
-- **P3: Claim, then fill, with `matched_ids = null` as "pending".** This enforces one LLM call per participant under concurrency (AT47) and keeps a pending row from feeding the deck. A crash between claim and fill would block forever, so **pending rows older than 30 s count as "no matches"** (`PICK_STALE_MS`). The worst case is a person waiting about 33 s once.
+- **P3: Claim, then fill, with `matched_ids = null` as "pending".** This enforces one LLM call per participant under concurrency (AT47) and keeps a pending row from feeding the deck. A crash between claim and fill would block forever, so **pending rows older than 30 s count as "no matches"** (`PICK_STALE_MS`, user decision U3). The worst case is a person waiting about 33 s once.
 - **P4: Deck repair on page load and poll** (`loadSessionView` calls `ensureSessionDeck`). That means a DB write during a Server Component render. It's idempotent (`where deck is null`) and allowed (only cookie writes are not), and it is what makes R14 hold without a job.
 - **P5: Seed = session id → SHA-256 → mulberry32.** Deterministic per session (AT16) with no new column.
 - **P6: Fallback normalises title words the same way as text words.** "Spa" never matches; "Cook something new" doesn't match "something".
-- **P7: `?swipe=1` is kept as the skip-share flag** and not renamed, to avoid breaking open tabs. The share button reads "Pick what you're into" for legacy sessions too. Clicking it on a legacy session goes straight to swiping (R19 behaviour holds; only the label is off). This is a cosmetic gap for at most 7 days after deploy.
-- **P8: The join sub-line changes for legacy sessions too.** Same cosmetic gap.
+- **P7: `?swipe=1` is kept as the skip-share flag** and not renamed, to avoid breaking open tabs. The share button reads "Pick what you're into" for legacy sessions too. Clicking it on a legacy session goes straight to swiping (R19 behaviour holds; only the label is off). This is a cosmetic gap for at most 7 days after deploy, accepted by the user (U4).
+- **P8: The join sub-line changes for legacy sessions too.** Same cosmetic gap, also accepted (U4).
 - **P9: Testable code never imports `server-only`.** The package throws outside the `react-server` condition, so Vitest can't load it. Flows and `llm/interpret.ts` take their dependencies as parameters. `server-only` modules are thin wiring and get manual checks.
 - **P10: Raw text capped at 2000 characters before trimming.** This bounds the payload; the 200-character rule applies after trimming (R4).
 - **P11: Distinct chips enforced in the DB** with a small immutable SQL function, because check constraints can't contain subqueries.
-- **Risk: latency** (A13) is caught by T02 before T07. **Risk: a scripted cost attack** is accepted (D12); the spending limit is a manual user step.
+- **Risk: latency** (A13) is caught by T02 before T07 starts.
+- **Risk: rework if T02 fails (U1).** T03–T09 are built before AT51 and the account's data controls are known. The exposure is small: none of them depends on the model, the timeout or the provider (see *Verification gate*). The worst case is removing `ModelOutputSchema` / `resolveModelIds` if the LLM is dropped altogether.
+- **Risk: a scripted cost attack** is accepted (D12); the spending limit is a manual user step.
+- **Risk: preview deployments spend budget (U5).** Every preview of every branch has the key, so anyone with a preview URL, and any tester, makes real calls on the same project. Each participant still makes at most one call, but there is no per-environment cap. The OpenAI project's spending limit is therefore the main control and must be set before the key goes into Vercel at all. Vercel's Deployment Protection on previews (if enabled on the account) reduces who can reach them.
 - **Risk: unverified OpenAI facts** (effort name, parameter names, error body shape) are checked in T01. T07's constants are the only place they live.
 
 ## Acceptance test mapping
@@ -380,42 +411,53 @@ All screens are mobile-first, in `src/app/s/[code]/views/`, and reuse `ui.tsx` (
 | AT46, AT47 | T03, T10 | pgTAP + unit | `submit-picks.test.ts`, `picks.test.sql` |
 | AT48 | T07, T10 | unit | `interpret.test.ts` (request body), `submit-picks.test.ts` (text only) |
 | AT49 | T13 | scripted + manual | `npm run build` then grep `.next/static`; M12 browser network tab |
-| AT51 | T01, T02 | manual (user) | `npm run llm:latency` with a real key |
+| AT51 | T01, T02 | manual (user) | `npm run llm:latency` with a real key; gates T07 (U1) |
 | AT52 | T14 | review | CLAUDE.md diff in the PR |
 
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
 | T01 | Verify OpenAI terms and API facts; latency-check script | opus | none | A | todo |
-| T02 | User: data controls, latency run (AT51), spending limit | user (manual) | T01 | B | todo |
-| T03 | Migration: nullable deck, picks table, RLS, pgTAP, db types | sonnet | T02 | C | todo |
-| T04 | Core: categories, picks input schema, log events, test catalogue | sonnet | T02 | C | todo |
-| T05 | Core: fallback word matcher and model-output check | sonnet | T04 | D | todo |
-| T06 | Core: seeded selectDeck | sonnet | T04 | D | todo |
-| T07 | LLM client (fetch + Zod, timeout, fallback) and `.env.example` | sonnet | T02, T04, T05 | E | todo |
-| T08 | Picks data layer and ensureDeck flow | sonnet | T03, T04, T06 | E | todo |
-| T09 | resolveView picks states and session-view inputs | sonnet | T08 | F | todo |
-| T10 | submitPicks flow and Server Action | sonnet | T04, T07, T08, T09 | G | todo |
-| T11 | Picks screen UI, share button and join copy | sonnet | T10 | H | todo |
-| T12 | Deck-less session wiring: repair, waiting-for-picks view | sonnet | T09, T11 | I | todo |
-| T13 | createSession without deck; remove buildDeck; bundle check | sonnet | T12 | J | todo |
-| T14 | CLAUDE.md: OpenAI exception and preferences architecture (R27) | sonnet | T02 (best after T13) | K | todo |
+| T02 | User: data controls, latency run (AT51), spending limit | user (manual) | T01 | B (out of band, alongside B–E) | todo |
+| T03 | Migration: nullable deck, picks table, RLS, pgTAP, db types | sonnet | T01 | B | todo |
+| T04 | Core: categories, picks input schema, log events, test catalogue | sonnet | T01 | B | todo |
+| T05 | Core: fallback word matcher and model-output check | sonnet | T04 | C | todo |
+| T06 | Core: seeded selectDeck | sonnet | T04 | C | todo |
+| T07 | LLM client (fetch + Zod, timeout, fallback) and `.env.example` | sonnet | **T02**, T04, T05 | LLM (as soon as T02 is done; alongside D or E) | todo |
+| T08 | Picks data layer and ensureDeck flow | sonnet | T03, T04, T06 | D | todo |
+| T09 | resolveView picks states and session-view inputs | sonnet | T08 | E | todo |
+| T10 | submitPicks flow and Server Action | sonnet | T04, T07, T08, T09 | F | todo |
+| T11 | Picks screen UI, share button and join copy | sonnet | T10 | G | todo |
+| T12 | Deck-less session wiring: repair, waiting-for-picks view | sonnet | T09, T11 | H | todo |
+| T13 | createSession without deck; remove buildDeck; bundle check | sonnet | T12 | I | todo |
+| T14 | CLAUDE.md: OpenAI exception and preferences architecture (R27) | sonnet | T02 (best after T13) | J | todo |
+
+**Dependency graph:**
+```
+T01 → T02 (user), T03, T04
+T04 → T05, T06
+T03 + T04 + T06 → T08 → T09
+T02 + T04 + T05 → T07                  (the only direct T02 gate in the build)
+T07 + T08 + T09 → T10 → T11 → T12 → T13
+T02 → T14 (recommended after T13)
+```
+- **Gated on T02 (the LLM path):** T07 directly, then T10–T13 through T07, and T14.
+- **Not gated on T02:** T03, T04, T05, T06, T08, T09 (U1).
 
 **Parallelism:** groups run in letter order. Within a group, tasks touch disjoint files and may run concurrently, but only in separate worktrees or cloud sessions.
-- C: T03 ∥ T04. T03 may keep running alongside group D.
-- D: T05 ∥ T06.
-- E: T07 ∥ T08.
+- **B:** T03 ∥ T04, while the user does T02. T03 may keep running alongside group C.
+- **C:** T05 ∥ T06.
+- **LLM:** T07 starts as soon as T02 is `done` (and T04, T05). Its files (`src/lib/llm/*`, `.env.example`) are disjoint from T08's and T09's, so it may run alongside D or E.
+- **F onwards:** T10 waits for both T07 and T09. T09–T13 are sequential: they share `session-view.ts`, `page.tsx` and `actions.ts`.
 - T14 touches only `CLAUDE.md` and may run any time after T02. Recommended last, so it describes the final structure.
-- T09–T13 are sequential: they share `session-view.ts`, `page.tsx` and `actions.ts`.
+
+**Recommended order (one checkout, one task at a time):** T01 → (the user starts T02) → T04 → T03 → T05 → T06 → T08 → T09 → T07 (once T02 is done) → T10 → T11 → T12 → T13 → T14.
+- If T02 is still open when T09 finishes, the build pauses there. T07 is the next task either way.
+- If T02 is done earlier, T07 can move up to right after T05.
 
 **Model notes:** T01 is `opus` because it reads OpenAI's legal and API docs and must judge whether the terms are "worse than stated", a conditional stop that guards a privacy decision. Everything else is fully specified here and `sonnet`. T02 is done by the user; the main session records the results in T02's Notes.
 
 **Size:** 14 tasks, slightly over the usual 12. T01 and T02 are verification gates, not build tasks, so this is 12 build tasks.
 
 ## Questions for the user
-1. **T02 needs you:** a dedicated OpenAI project and key in your local `.env.local`, a look at the project's data controls, and `npm run llm:latency` (20 short fixed requests, well under $0.05). Can you run it locally? Options: (a) you run it before T03 starts (recommended, as the spec requires); (b) start T03–T06 right after T01 and gate only T07 on the latency run. That bends the spec's "verify before any build task", so only choose it if you want to.
-2. **Endpoint:** Chat Completions (recommended: `store` defaults off, simpler refusal and truncation fields) vs the Responses API (OpenAI's newer default; `store` defaults to **on**, so forgetting `store: false` would retain responses). T01 confirms Chat Completions supports everything needed.
-3. **Stale pending picks:** if a submission crashes mid-LLM-call, after 30 s that person's text counts as "no matches" so the deck still builds. Options: 30 s (recommended), or 10 s (faster recovery, with a small risk of dropping a slow but successful fill).
-4. **Legacy sessions' copy:** for up to 7 days after deploy, a legacy session's share button reads "Pick what you're into" but goes straight to swiping, and its join sub-line mentions picking. Accept (recommended) or keep the old labels for legacy sessions (adds a `deckBuilt` prop to two views)?
-5. **Vercel Preview:** set `OPENAI_API_KEY` in Production only (recommended; previews use the fallback and spend nothing), or in Preview too?
-6. **Latency script committed:** `scripts/llm-latency-check.mjs` plus the `llm:latency` npm script stay in the repo for re-runs (recommended), or are deleted after T02?
+None open. The six earlier questions were answered and are recorded as U1–U6 under *Decisions & risks*. The plan still needs the user's explicit approval before any build task starts.

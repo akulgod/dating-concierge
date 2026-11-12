@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09, T11
+Parallel group: H (sequential)
 Covers: AT4 (copy), AT30 (copy), AT32 (repair on load or poll), R9, R10, R14; prepares AT5
 
 ## Goal

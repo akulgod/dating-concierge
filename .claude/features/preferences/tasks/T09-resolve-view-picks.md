@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T08
+Parallel group: E (may run alongside T07)
 Covers: AT1, AT2, AT4, AT25, AT26, AT27, AT28, AT29 (booleans only), AT30, AT33, AT34 (view rules)
 
 ## Goal

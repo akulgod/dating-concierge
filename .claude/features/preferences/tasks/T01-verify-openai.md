@@ -4,14 +4,17 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- judges whether OpenAI's current terms are "worse than stated" in the spec, a conditional stop guarding a privacy decision (D9) -->
 Depends on: none
+Parallel group: A (first; gates every build task)
 Covers: AT51 (script only; the run is T02), prerequisite for D9/D11 checks
 
 ## Goal
 This task produces two things:
 - a written record (in this file's *Notes*) of OpenAI's current terms and API facts, each checked against the spec;
-- a committed script `scripts/llm-latency-check.mjs`, plus the npm script `llm:latency`, that the user runs with a real key in T02.
+- a committed script `scripts/llm-latency-check.mjs`, plus the npm script `llm:latency`, that the user runs with a real key in T02. Both stay in the repo for later re-runs (user decision U6).
 
 No application code changes.
+
+**This task gates every build task** (T03–T06 depend on it directly; user decision U1). T02, the user's run, proceeds in parallel with T03–T06, T08 and T09. Your stop conditions below therefore halt the whole build, not just the LLM path. "T07 must use" values only affect T07, which waits for T02 anyway.
 
 ## Context to read first
 - `CLAUDE.md`

@@ -4,10 +4,13 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02, T04, T05
+Parallel group: LLM (starts once T02 is done; may run alongside T08 or T09, disjoint files)
 Covers: AT21 (LLM side), AT37, AT38, AT39, AT40, AT41, AT42 (stub), AT43, AT44, AT45, AT48 (request body)
 
 ## Goal
 `matchInterests(text, catalogue, opts)` returns at most 5 active activity ids for a person's free text. It asks OpenAI once, with a strict schema, a 3 s abort and no retry. On any failure, or with no key, it falls back to `matchFreeText`. It never throws, and it never logs, returns or stores the text or any response body. A thin `server-only` wrapper reads the key from the environment.
+
+**Gate:** this is the only build task that waits for T02 (user decision U1). Don't start until T02's `Status:` is `done`. If T02 is `blocked`, or its Notes record a conditional stop the user hasn't resolved (worse data controls, AT51 failed with no option chosen), don't start; report back.
 
 ## Context to read first
 - `CLAUDE.md`
@@ -98,8 +101,9 @@ This is the **only** place that reads `OPENAI_API_KEY`. Add a comment: "Server-o
 `.env.example`: append
 ```
 # Server only. OpenAI key for interpreting free text (preferences feature). Optional:
-# when empty, word matching is used instead. Set in Vercel and your local .env.local only;
-# never in CI, claude.ai/code environment variables or NEXT_PUBLIC_*.
+# when empty, word matching is used instead. Set in Vercel (Production and Preview) and
+# your local .env.local only; never in CI, claude.ai/code environment variables or
+# NEXT_PUBLIC_*. Preview deploys spend real budget: the OpenAI project's limit caps it.
 OPENAI_API_KEY=
 ```
 

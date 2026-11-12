@@ -3,7 +3,8 @@
 Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T02
+Depends on: T01
+Parallel group: B (with T04; may continue alongside C)
 Covers: AT21 (no text column), AT23 (DB constraints), AT24/AT47 (one row per participant, on-conflict claim), AT31 (deck set once), AT33 (cascade), R19 (existing decks untouched)
 
 ## Goal

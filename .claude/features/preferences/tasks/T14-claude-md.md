@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02 (needs T01's verified retention period). Recommended to run after T13 so it describes the final code.
+Parallel group: J (any time after T02; recommended last)
 Covers: AT52
 
 ## Goal
@@ -41,14 +42,14 @@ Edit CLAUDE.md in place: keep its style and brevity, and add rather than rewrite
    - `resolveView`: new views `picks` and `waiting_picks`.
 5. **Hosted service / key** (new short subsection under Stack, or in *Conventions*):
    - "OpenAI API: approved for the preferences feature only (model `<final>`)."
-   - "`OPENAI_API_KEY` is server-only: set in Vercel (Production) and your local `.env.local` only. Never in claude.ai/code environment variables, CI (`ci.yml`) or `NEXT_PUBLIC_*`. Without it, the app silently uses word matching."
-   - "Spending is capped only by the OpenAI project's budget limit (set by hand)."
+   - "`OPENAI_API_KEY` is server-only: set in Vercel (Production and Preview) and your local `.env.local` only. Never in claude.ai/code environment variables, CI (`ci.yml`) or `NEXT_PUBLIC_*`. Without it, the app silently uses word matching."
+   - "Spending is capped only by the OpenAI project's budget limit (set by hand). Preview deployments have the key too, so every branch preview spends from the same budget."
    - "`npm run llm:latency` re-checks latency with a real key."
 6. **Next 16 gotchas / Conventions:** add these lessons:
    - "`server-only` throws outside React Server, so Vitest can't import modules that use it. Keep testable logic in `src/lib/core/`, `src/lib/flows/` or `src/lib/llm/interpret.ts` and inject dependencies."
    - "Never `console.error(err)` in preferences code: errors and responses can carry the user's text. Log only through `logEvent` (`src/lib/core/log-event.ts`), whose type allows only fixed event names."
    - "`loadSessionView` may write: it builds a missing deck once both picks exist (idempotent `where deck is null`). That's allowed in a Server Component render; cookie writes are not."
-   - "Deploy order for schema plus env changes: OpenAI spending limit → `npx supabase db push` → Vercel env var → merge."
+   - "Deploy order for schema plus env changes: OpenAI spending limit (before the key is in any Vercel environment, since previews spend too) → `npx supabase db push` → Vercel env var (Production and Preview) → merge."
 7. **Commands:** add `npm run llm:latency`.
 
 ## Files
@@ -62,7 +63,7 @@ Edit CLAUDE.md in place: keep its style and brevity, and add rather than rewrite
 ## Tests
 - **AT52 (review check; list it in the PR).** Reading the CLAUDE.md diff:
   - (a) OpenAI and the model are named as approved for the preferences feature only;
-  - (b) the key's location is stated, and it says never cloud env vars, CI or `NEXT_PUBLIC_*`;
+  - (b) the key's location is stated (Vercel Production and Preview, local `.env.local`), with the preview-spend note, and it says never cloud env vars, CI or `NEXT_PUBLIC_*`;
   - (c) provider retention is recorded as a known exception to principle 5, with T01's verified period;
   - (d) the "live APIs" out-of-scope item excepts this one call;
   - (e) principles 2, 3, 4 and 6 are unchanged (`git diff` shows no edits to those lines).

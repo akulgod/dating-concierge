@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T12
+Parallel group: I (sequential)
 Covers: AT49 (scripted bundle check); end-to-end manual checks for AT1, AT2, AT5, AT6, AT7, AT14, AT21, AT27, AT29, AT34, AT37, AT42, AT44 (optional)
 
 ## Goal

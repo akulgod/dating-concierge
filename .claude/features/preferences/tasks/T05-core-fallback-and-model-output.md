@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04
+Parallel group: C (with T06)
 Covers: AT18, AT19, AT20, AT50 (fallback); AT37, AT39, AT40 (model output → ids)
 
 ## Goal

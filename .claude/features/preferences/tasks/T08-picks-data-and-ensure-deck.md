@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03, T04, T06
+Parallel group: D (may run alongside T07)
 Covers: AT5 (deck built once both are ready), AT31 (concurrent builds → one deck), AT32 (build repaired on a later call)
 
 ## Goal

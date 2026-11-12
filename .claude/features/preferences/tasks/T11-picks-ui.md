@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T10
+Parallel group: G (sequential)
 Covers: AT3, AT22 (UI paste), AT35, AT36; AT1 (screen contents, verified end-to-end in T13)
 
 ## Goal
@@ -78,5 +79,6 @@ A playful, mobile-first picks screen (`PicksView`) with 6 toggle chips, an optio
 ## Out of scope
 - Adding `picks`/`waiting_picks` to `page.tsx`, and the waiting-for-picks view (T12).
 - Any change to swipe or results screens. Any new dependency (no component or animation library).
+- A `deckBuilt` prop on `ShareView` or `JoinView` to keep the old labels for legacy sessions. The user accepted the copy mismatch for up to 7 days (U4); the new copy applies to every session.
 
 ## Notes / blocked reason

@@ -3,7 +3,8 @@
 Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T02
+Depends on: T01
+Parallel group: B (with T03)
 Covers: AT22 (server-side length rules), AT23 (chip validation), AT46 (whitespace → no text)
 
 ## Goal

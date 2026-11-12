@@ -4,6 +4,7 @@ Feature: preferences
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04
+Parallel group: C (with T05)
 Covers: AT8, AT9, AT10, AT11, AT12, AT13, AT14, AT15, AT16, AT17; AT42 (the deck stays 5 and the other person's interests are unaffected)
 
 ## Goal
