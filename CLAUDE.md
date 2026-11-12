@@ -31,7 +31,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
 ## Current status & build order
-T01–T04 are done: the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, and `resolveView` with `/s/[code]` (join, full, expired and not-found screens; share, swipe, waiting and results are placeholders for T05–T07). Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
+T01–T05 are done: the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, `resolveView` with `/s/[code]` (join, full, expired and not-found screens), and the landing page with `createSession` and the share screen. Swipe, waiting and results are placeholders for T06–T07. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
 1. **core-loop** (milestone 1): fixed deck of ~25 generic hand-curated activities; reveal after both finish; near-misses + "Swipe again" on zero matches; polling, not realtime.
 2. Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
@@ -57,7 +57,8 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **Page and actions share one gate:** `loadSessionView(code)` in `src/lib/session-view.ts` loads state and calls `resolveView`. Server Actions call it and act only on the view it returns, rather than trusting the client.
 - **Views live in `src/app/s/[code]/views/<view>.tsx`.** Build a screen in its own file; `page.tsx` only switches on the view, so tasks rarely conflict there.
 - **The view streams in after the first HTML.** curl and Playwright initially see the `Loading…` fallback, so wait for the real content before asserting.
-- Manual testing before T05: insert a session and creator with psql (`token_hash = encode(sha256(convert_to('<43-char token>','UTF8')),'hex')`) and set the cookie `p_<sessionId>=<token>` in the browser.
+- **Navigated-away pages stay in the DOM.** Next hides them with React `<Activity>` (`display: none`) instead of unmounting them, so after a client navigation there can be two `<main>` elements. In Playwright, use `locator('main:visible')`. Effects that should stop when a page is hidden need a cleanup (see `docs/01-app/02-guides/preserving-ui-state.md`); this matters for T07's polling.
+- Manual testing without the UI: insert a session and creator with psql (`token_hash = encode(sha256(convert_to('<43-char token>','UTF8')),'hex')`) and set the cookie `p_<sessionId>=<token>` in the browser.
 
 ## Commands
 Node 26 (`.nvmrc`).

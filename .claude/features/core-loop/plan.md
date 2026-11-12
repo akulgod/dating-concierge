@@ -120,7 +120,7 @@ Most development will run in Claude cloud sessions (claude.ai/code): a fresh Ubu
 | T02 | Cloud tooling + CI + guardrails (port the Vouch scripts, hooks, `settings.json`, `ci.yml`) | sonnet | T01 | B | done |
 | T03 | Supabase init: schema + RLS deny-all + seed 25 activities + pgTAP + `db:types`; `generateCode` | sonnet | T01 | B | done |
 | T04 | `resolveView` + `/s/[code]` routing: join, full, expired, not found; cookie participant | opus | T03 | C | done |
-| T05 | Landing + `createSession` + share screen (copy / native share) | sonnet | T04 | D | todo |
+| T05 | Landing + `createSession` + share screen (copy / native share) | sonnet | T04 | D | done |
 | T06 | Swipe deck UI + `recordSwipe` + finish | sonnet | T04 | D | todo |
 | T07 | Waiting (polling) + results (matches / near-misses / swipe again) + `db:cleanup` | sonnet | T05, T06 | E | todo |
 | T08 | Deploy: hosted Supabase + Vercel, two-phone smoke test | sonnet (with user) | T07 | F | todo |
