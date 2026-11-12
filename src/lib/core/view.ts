@@ -26,14 +26,13 @@ export type ViewInput = {
   participants: readonly ViewParticipant[];
   /** The participant whose cookie token matched, scoped to this session; null for visitors. */
   caller: ViewParticipant | null;
-  /** How many cards the caller has swiped. Ignored for visitors. */
+  /** How many deck cards the caller has swiped. Ignored for visitors. */
   callerSwipeCount: number;
-  deckLength: number;
   now: Date;
 };
 
 export function resolveView(input: ViewInput): View {
-  const { session, participants, caller, callerSwipeCount, deckLength, now } = input;
+  const { session, participants, caller, callerSwipeCount, now } = input;
 
   if (!session) return "not_found";
   // Before any participant check: an expired link shows nothing else, even to its participants.
@@ -43,11 +42,10 @@ export function resolveView(input: ViewInput): View {
 
   if (!caller) return guest ? "full" : "join";
 
-  // R10: finished = swiped every card. finished_at is the stored flag; the count
-  // covers a crash between the last swipe and setting it, for the caller only.
-  const callerFinished = caller.finishedAt !== null || callerSwipeCount >= deckLength;
-
-  if (!callerFinished) {
+  // R10: finished_at is the single source of truth for "finished", for both
+  // people alike, so the two always agree on waiting vs results. recordSwipe
+  // (T06) sets it when the last deck card is swiped.
+  if (caller.finishedAt === null) {
     if (caller.role === "creator" && !guest && callerSwipeCount === 0) return "share";
     return "swipe";
   }

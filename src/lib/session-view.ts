@@ -1,11 +1,11 @@
 import "server-only";
 import { isValidCode } from "@/lib/core/code";
+import { nextCardIndex } from "@/lib/core/deck";
 import { resolveView, type View } from "@/lib/core/view";
 import {
-  countSwipes,
-  getParticipantByTokenHash,
-  getParticipants,
+  getParticipantsAndCaller,
   getSessionByCode,
+  getSwipedActivityIds,
   type ParticipantRow,
   type SessionRow,
 } from "@/lib/db/sessions";
@@ -13,7 +13,14 @@ import { readCallerTokenHash } from "@/lib/participant";
 
 export type SessionView =
   | { view: "not_found"; session: null; caller: null }
-  | { view: Exclude<View, "not_found">; session: SessionRow; caller: ParticipantRow | null; callerSwipeCount: number };
+  | {
+      view: Exclude<View, "not_found">;
+      session: SessionRow;
+      caller: ParticipantRow | null;
+      /** Caller's next card (deck.length when all are swiped); 0 for visitors. Only the caller's own swipes are read. */
+      cardIndex: number;
+      callerSwipeCount: number;
+    };
 
 /**
  * Load what resolveView needs for this link and the caller's cookie, and return
@@ -28,20 +35,12 @@ export async function loadSessionView(code: string): Promise<SessionView> {
   if (!session) return notFound;
 
   const tokenHash = await readCallerTokenHash(session.id);
-  const [participants, caller] = await Promise.all([
-    getParticipants(session.id),
-    tokenHash ? getParticipantByTokenHash(session.id, tokenHash) : Promise.resolve(null),
-  ]);
-  const callerSwipeCount = caller ? await countSwipes(caller.id) : 0;
+  const { participants, caller } = await getParticipantsAndCaller(session.id, tokenHash);
+  const swipedIds = caller ? await getSwipedActivityIds(caller.id) : [];
+  const deckIds = new Set(session.deck);
+  const callerSwipeCount = swipedIds.filter((id) => deckIds.has(id)).length;
 
-  const view = resolveView({
-    session,
-    participants,
-    caller,
-    callerSwipeCount,
-    deckLength: session.deck.length,
-    now: new Date(),
-  });
+  const view = resolveView({ session, participants, caller, callerSwipeCount, now: new Date() });
   if (view === "not_found") return notFound;
-  return { view, session, caller, callerSwipeCount };
+  return { view, session, caller, cardIndex: nextCardIndex(session.deck, swipedIds), callerSwipeCount };
 }

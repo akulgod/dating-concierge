@@ -18,7 +18,6 @@ function view(overrides: Partial<ViewInput>) {
     participants: [creator()],
     caller: null,
     callerSwipeCount: 0,
-    deckLength: DECK,
     now: later,
     ...overrides,
   });
@@ -157,16 +156,18 @@ describe("resolveView: finishing rules", () => {
   });
 
   it("the other person's swipe progress can't unlock results; only their finished_at", () => {
-    // The caller swiped everything; the other has not finished.
+    // The caller has finished; the other hasn't, however far they've got (their swipes aren't an input).
     expect(
-      view({ participants: [creator(), guest()], caller: guest(), callerSwipeCount: DECK }),
+      view({ participants: [creator(), guest(done)], caller: guest(done), callerSwipeCount: DECK }),
     ).toBe("waiting");
   });
 
-  it("caller who swiped every card counts as finished even before finished_at is set (R10)", () => {
+  it("finished is finished_at alone: all cards swiped without it is still swiping (symmetric with the other person)", () => {
+    // Otherwise the caller could see results while the other person, who judges
+    // the caller by finished_at, keeps waiting.
     expect(
       view({ participants: [creator(done), guest()], caller: guest(), callerSwipeCount: DECK }),
-    ).toBe("results");
+    ).toBe("swipe");
   });
 
   it("caller with finished_at set is finished whatever the count", () => {

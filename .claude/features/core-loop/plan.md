@@ -41,6 +41,7 @@ Privileged writes and finish checks run in Server Actions after the server resol
 - `generateCode(): string`: 12 chars, base62, using `crypto.getRandomValues` with rejection sampling (R3).
 - `resolveView(input) → 'not_found' | 'expired' | 'join' | 'full' | 'share' | 'swipe' | 'waiting' | 'results'`. The input is the session, its participants, the caller's participant (or none), the caller's swipe count and the current time. This is the single place that decides what a link shows (R4–R6, R11, R12, R16, R17).
 - `nextCardIndex(deck, swipes)`: the first deck item without a swipe (R6, R9).
+- **"Finished" is `participants.finished_at` alone**, for both people, so they always agree on waiting vs results (T04 review). `recordSwipe` (T06) must set `finished_at` once every deck card is swiped, and must be idempotent, so retrying the last swipe repairs a missed write. Until then, the swipe view gets `cardIndex === deck.length`: T06 should handle it, for example with a finish call instead of a card.
 - `checkSwipe(participant, deck, activityId) → ok | 'finished' | 'not_in_deck'`: the guard `recordSwipe` uses (R10, AT11).
 - `computeResults(deck, swipesA, swipesB) → { matches, nearMisses }`: both in deck order. Near-misses are filled only when there are no matches and carry no information about who liked them (R13, R14).
 

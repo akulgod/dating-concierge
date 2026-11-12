@@ -26,38 +26,32 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
   return { id: data.id, code: data.code, deck: data.deck, expiresAt: new Date(data.expires_at) };
 }
 
-export async function getParticipants(sessionId: string): Promise<ParticipantRow[]> {
+/**
+ * Everyone in the session, plus which of them (if any) holds this token. One
+ * query: token hashes are compared here and never leave this module.
+ */
+export async function getParticipantsAndCaller(
+  sessionId: string,
+  tokenHash: string | null,
+): Promise<{ participants: ParticipantRow[]; caller: ParticipantRow | null }> {
   const { data, error } = await db()
     .from("participants")
-    .select("id, role, finished_at")
+    .select("id, role, finished_at, token_hash")
     .eq("session_id", sessionId);
   if (error) throw error;
-  return data.map(toParticipant);
+  const participants = data.map(toParticipant);
+  const index = tokenHash === null ? -1 : data.findIndex((row) => row.token_hash === tokenHash);
+  return { participants, caller: index === -1 ? null : participants[index] };
 }
 
-/** The participant holding this token in this session, or null. */
-export async function getParticipantByTokenHash(
-  sessionId: string,
-  tokenHash: string,
-): Promise<ParticipantRow | null> {
+/** Activity ids this participant has swiped. Only ever called for the caller. */
+export async function getSwipedActivityIds(participantId: string): Promise<string[]> {
   const { data, error } = await db()
-    .from("participants")
-    .select("id, role, finished_at")
-    .eq("session_id", sessionId)
-    .eq("token_hash", tokenHash)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? toParticipant(data) : null;
-}
-
-/** Number of cards this participant has swiped. Only ever called for the caller. */
-export async function countSwipes(participantId: string): Promise<number> {
-  const { count, error } = await db()
     .from("swipes")
-    .select("*", { count: "exact", head: true })
+    .select("activity_id")
     .eq("participant_id", participantId);
   if (error) throw error;
-  return count ?? 0;
+  return data.map((row) => row.activity_id);
 }
 
 /**
@@ -69,6 +63,8 @@ export async function insertGuest(sessionId: string, tokenHash: string): Promise
     .from("participants")
     .insert({ session_id: sessionId, role: "guest", token_hash: tokenHash });
   if (!error) return "ok";
-  if (error.code === "23505") return "taken";
+  // Only the one-guest-per-session constraint means "someone joined first";
+  // any other violation (e.g. token_hash) is a real error.
+  if (error.code === "23505" && error.message.includes("participants_session_id_role_key")) return "taken";
   throw error;
 }
