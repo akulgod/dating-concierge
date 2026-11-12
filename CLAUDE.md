@@ -31,7 +31,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
 ## Current status & build order
-There's no application code yet. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
+T01 (Next.js scaffold) is done; the app is still a placeholder page. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
 1. **core-loop** (milestone 1): fixed deck of ~25 generic hand-curated activities; reveal after both finish; near-misses + "Swipe again" on zero matches; polling, not realtime.
 2. Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
@@ -51,10 +51,12 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **Schema:** `activities`, `sessions` (with a `deck uuid[]` snapshot), `participants` (`unique(session_id, role)`), `swipes`. RLS is on with no policies and no grants for `anon`/`authenticated`.
 
 ## Commands
-These are set up by T01 to T03 and don't exist yet. Update this section when they land.
-- `npm run dev` / `npm run build`
-- `npm run check`: lint + typecheck
-- `npm test`: Vitest. Run a single file with `npx vitest run src/lib/core/view.test.ts`, or a single test with `-t "<name>"`.
+Node 26 (`.nvmrc`).
+- `npm run dev` (http://localhost:3000) / `npm run build`
+- `npm run check`: lint (`eslint`) + typecheck (`next typegen && tsc --noEmit`)
+- `npm test`: Vitest, files matching `src/**/*.test.ts`. Run a single file with `npx vitest run src/lib/core/view.test.ts`, or a single test with `-t "<name>"`. Use `npm run test:watch` while iterating.
+
+Database commands (added in T03):
 - `npx supabase start` (needs Docker), `npx supabase migration up`, `npx supabase test db` (pgTAP), `npm run db:types`
 - `npm run db:cleanup`: deletes expired sessions.
 - Never run `npx supabase db reset` against someone's local data without asking.
