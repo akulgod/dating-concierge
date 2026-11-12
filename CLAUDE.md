@@ -30,14 +30,16 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 5. **Short retention.** Sessions expire after 7 days and are then deleted.
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
-## Current status & build order
-T01–T08 are done (milestone 1 is live at https://dating-concierge-psi.vercel.app/ on Vercel Hobby + Supabase Free): the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, `resolveView` with `/s/[code]` (join, full, expired and not-found screens), the landing page with `createSession` and the share screen, the swipe deck with `recordSwipe`, and waiting (polling) plus results with "Swipe again" and `db:cleanup`. A daily GitHub Actions workflow (`.github/workflows/cleanup.yml`, needs repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`) runs `db:cleanup` against the hosted database. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `shipped`).
-1. **core-loop** (milestone 1): fixed deck of ~25 generic hand-curated activities; reveal after both finish; near-misses + "Swipe again" on zero matches; polling, not realtime.
-2. Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
+## Current status
+Milestone 1 (**core-loop**) is shipped and live at https://dating-concierge-psi.vercel.app/ (Vercel Hobby + Supabase Free; Vercel auto-deploys on push to `main`). Its spec and plan are in `.claude/features/core-loop/`. It's a fixed deck of 25 hand-curated activities, with a reveal after both finish, near-misses and "Swipe again" on zero matches, and polling instead of realtime.
+
+A daily GitHub Actions workflow (`.github/workflows/cleanup.yml`, repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`) runs `db:cleanup` on the hosted database. Schema changes don't deploy with Vercel: run `npx supabase db push` against the hosted project first.
+
+Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
 Out of scope until a spec says otherwise: accounts, >2 people, chat, notifications, booking, live APIs, location.
 
-## Stack & architecture (planned; see `core-loop/plan.md`)
+## Stack & architecture
 - **Next.js 16** (App Router, TypeScript, Tailwind) on Vercel, with **Supabase Postgres** (no Supabase Auth). Next.js 16 is newer than your training data: read `node_modules/next/dist/docs/` before using an API you're unsure of.
 - **`src/lib/core/`**: pure functions holding all the product rules. They're unit-tested with Vitest and need no database:
   - `resolveView`: decides what a link shows. It's the security boundary.
@@ -50,7 +52,7 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **One route** `/s/[code]` renders whichever view `resolveView` returns. `/` is the landing page.
 - **Schema:** `activities`, `sessions` (with a `deck uuid[]` snapshot), `participants` (`unique(session_id, role)`), `swipes`. RLS is on with no policies and no grants for `anon`/`authenticated`.
 
-## Next 16 gotchas (learned in T04)
+## Next 16 gotchas
 - **`cacheComponents: true`**: reading `cookies()` or `params` outside `<Suspense>` is a build error. `/s/[code]/page.tsx` is a static shell, and an async component inside `<Suspense>` does the cookie, DB and `resolveView` work at request time.
 - **Never `'use cache'` or `'use cache: private'` on per-person views.** Private caching keeps a result in the browser for about 5 minutes, which would show stale views. `next.config.ts` sets `Cache-Control: private, no-store` on `/s/:code` explicitly, on top of Next's default for request-time routes.
 - **The participant cookie `p_<sessionId>` has path `/s/<code>`.** Any Server Action that must know the caller has to be posted from that page (forms on `/s/[code]` do this), or the cookie isn't sent. Codes are case-sensitive, and so are cookie paths.
@@ -60,7 +62,7 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **Page and actions share one gate:** `loadSessionView(code)` in `src/lib/session-view.ts` loads state and calls `resolveView`. Server Actions call it and act only on the view it returns, rather than trusting the client.
 - **Views live in `src/app/s/[code]/views/<view>.tsx`.** Build a screen in its own file; `page.tsx` only switches on the view, so tasks rarely conflict there.
 - **The view streams in after the first HTML.** curl and Playwright initially see the `Loading…` fallback, so wait for the real content before asserting.
-- **Navigated-away pages stay in the DOM.** Next hides them with React `<Activity>` (`display: none`) instead of unmounting them, so after a client navigation there can be two `<main>` elements. In Playwright, use `locator('main:visible')`. Effects that should stop when a page is hidden need a cleanup (see `docs/01-app/02-guides/preserving-ui-state.md`); this matters for T07's polling.
+- **Navigated-away pages stay in the DOM.** Next hides them with React `<Activity>` (`display: none`) instead of unmounting them, so after a client navigation there can be two `<main>` elements. In Playwright, use `locator('main:visible')`. Effects that should stop when a page is hidden need a cleanup (see `docs/01-app/02-guides/preserving-ui-state.md`); this matters for the waiting view's polling.
 - Manual testing without the UI: insert a session and creator with psql (`token_hash = encode(sha256(convert_to('<43-char token>','UTF8')),'hex')`) and set the cookie `p_<sessionId>=<token>` in the browser.
 
 ## Commands
@@ -85,7 +87,7 @@ Database (local Supabase, needs Docker). This project uses ports **553xx** (API 
 - No new dependencies, env vars or hosted services without the user's OK.
 
 ## Cloud sessions (most AI work runs here)
-Many Claude sessions run in parallel in the cloud (claude.ai/code): a fresh Ubuntu VM per session, cloned from GitHub, with `CLAUDE_CODE_REMOTE=true`. The setup below was ported in T02 from the user's Vouch project, where it's proven to work.
+Many Claude sessions run in parallel in the cloud (claude.ai/code): a fresh Ubuntu VM per session, cloned from GitHub, with `CLAUDE_CODE_REMOTE=true`. The setup below is ported from the user's Vouch project, where it's proven to work.
 - **Everything a session needs must be in the repo.** That means this file plus `.claude/features/`. Local Claude memory and untracked files don't reach cloud VMs, so record decisions here or in specs.
 - **Setup:**
   - `scripts/cloud-setup.sh` is the environment's setup script. It installs Node from `.nvmrc`, because the VM ships Node 20–22. If you change it, the user re-pastes it at claude.ai/code.
