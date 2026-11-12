@@ -29,10 +29,12 @@ export type ViewInput = {
   /** How many deck cards the caller has swiped. Ignored for visitors. */
   callerSwipeCount: number;
   now: Date;
+  /** "Start swiping" on the share screen (?swipe=1). Only turns share into swipe, for the creator. */
+  skipShare: boolean;
 };
 
 export function resolveView(input: ViewInput): View {
-  const { session, participants, caller, callerSwipeCount, now } = input;
+  const { session, participants, caller, callerSwipeCount, now, skipShare } = input;
 
   if (!session) return "not_found";
   // Before any participant check: an expired link shows nothing else, even to its participants.
@@ -46,7 +48,9 @@ export function resolveView(input: ViewInput): View {
   // people alike, so the two always agree on waiting vs results. recordSwipe
   // (T06) sets it when the last deck card is swiped.
   if (caller.finishedAt === null) {
-    if (caller.role === "creator" && !guest && callerSwipeCount === 0) return "share";
+    if (caller.role === "creator" && !guest && callerSwipeCount === 0 && !skipShare) {
+      return "share";
+    }
     return "swipe";
   }
 

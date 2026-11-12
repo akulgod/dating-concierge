@@ -27,7 +27,10 @@ export type SessionView =
  * its verdict. Shared by the /s/[code] page and Server Actions so both enforce
  * the same rules. Reads cookies, so call it only at request time.
  */
-export async function loadSessionView(code: string): Promise<SessionView> {
+export async function loadSessionView(
+  code: string,
+  { skipShare }: { skipShare: boolean },
+): Promise<SessionView> {
   const notFound = { view: "not_found", session: null, caller: null } as const;
   if (!isValidCode(code)) return notFound;
 
@@ -40,7 +43,7 @@ export async function loadSessionView(code: string): Promise<SessionView> {
   const deckIds = new Set(session.deck);
   const callerSwipeCount = swipedIds.filter((id) => deckIds.has(id)).length;
 
-  const view = resolveView({ session, participants, caller, callerSwipeCount, now: new Date() });
+  const view = resolveView({ session, participants, caller, callerSwipeCount, now: new Date(), skipShare });
   if (view === "not_found") return notFound;
   return { view, session, caller, cardIndex: nextCardIndex(session.deck, swipedIds), callerSwipeCount };
 }

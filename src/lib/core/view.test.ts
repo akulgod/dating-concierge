@@ -19,6 +19,7 @@ function view(overrides: Partial<ViewInput>) {
     caller: null,
     callerSwipeCount: 0,
     now: later,
+    skipShare: false,
     ...overrides,
   });
 }
@@ -180,5 +181,29 @@ describe("resolveView: finishing rules", () => {
     expect(
       view({ participants: [creator(done), guest()], caller: guest(), callerSwipeCount: DECK - 1 }),
     ).toBe("swipe");
+  });
+});
+
+describe("resolveView: skipShare (Start swiping)", () => {
+  it("creator, no guest, 0 swipes, skipShare → swipe", () => {
+    expect(view({ participants: [creator()], caller: creator(), skipShare: true })).toBe("swipe");
+  });
+
+  it("changes nothing for visitors", () => {
+    expect(view({ participants: [creator()], skipShare: true })).toBe("join");
+    expect(view({ participants: [creator(), guest()], skipShare: true })).toBe("full");
+  });
+
+  it("changes nothing for a guest or a finished creator", () => {
+    expect(view({ participants: [creator(), guest()], caller: guest(), skipShare: true })).toBe("swipe");
+    expect(
+      view({ participants: [creator(done)], caller: creator(done), callerSwipeCount: DECK, skipShare: true }),
+    ).toBe("waiting");
+  });
+
+  it("changes nothing for expired or not_found", () => {
+    const now = new Date(created.getTime() + 8 * DAY);
+    expect(view({ now, caller: creator(), skipShare: true })).toBe("expired");
+    expect(view({ session: null, participants: [], skipShare: true })).toBe("not_found");
   });
 });

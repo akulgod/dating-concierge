@@ -16,21 +16,28 @@ import { WaitingView } from "./views/waiting";
 // 'use cache' / 'use cache: private' on this route: each view is per-person
 // and must never be cached or shared. next.config.ts also sets no-store.
 
-export default function SessionPage({ params }: PageProps<"/s/[code]">) {
+export default function SessionPage({ params, searchParams }: PageProps<"/s/[code]">) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
         <Suspense fallback={<p className="text-foreground/60">Loading…</p>}>
-          <SessionScreen params={params} />
+          <SessionScreen params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </main>
   );
 }
 
-async function SessionScreen({ params }: { params: PageProps<"/s/[code]">["params"] }) {
+async function SessionScreen({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/s/[code]">["params"];
+  searchParams: PageProps<"/s/[code]">["searchParams"];
+}) {
   const { code } = await params;
-  const state = await loadSessionView(code);
+  const { swipe } = await searchParams;
+  const state = await loadSessionView(code, { skipShare: swipe === "1" });
 
   switch (state.view) {
     case "not_found":
@@ -42,7 +49,7 @@ async function SessionScreen({ params }: { params: PageProps<"/s/[code]">["param
     case "join":
       return <JoinView code={code} />;
     case "share":
-      return <ShareView />;
+      return <ShareView code={code} />;
     case "swipe":
       return <SwipeView cardIndex={state.cardIndex} deckLength={state.session.deck.length} />;
     case "waiting":

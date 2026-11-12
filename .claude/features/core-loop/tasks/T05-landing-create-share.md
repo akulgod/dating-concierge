@@ -1,7 +1,7 @@
 # T05: Landing + createSession + share screen
 
 Feature: core-loop
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04
 Covers: AT1, AT2 (manual), R1, R2, R7 (deck snapshot at creation)
@@ -74,3 +74,6 @@ A visitor taps **Start** on `/`, becomes the creator of a new session, and lands
 - Changing cookie options, `resolveView` rules other than `skipShare`, or the dead-end/join screens.
 
 ## Notes / blocked reason
+- Deviations: none from the design. `createSession` wraps the DB work in one try/catch (redirect is outside it) and ignores its args via `void`.
+- Only listed files touched.
+- Manual checks NOT run (need a browser; for the main session with Playwright): AT1 (Start -> share screen with link + "Start swiping", no sign-up); AT2 (Copy link shows "Copied!" ~2 s; clipboard failure message); Start swiping -> swipe placeholder; second browser opening the link sees Join; Share button appears only where navigator.share exists; no hydration warning on the share screen.

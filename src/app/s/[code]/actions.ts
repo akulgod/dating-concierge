@@ -18,7 +18,7 @@ export async function joinSession(code: unknown): Promise<never> {
   const parsed = CodeSchema.safeParse(code);
   if (!parsed.success) redirect("/");
 
-  const state = await loadSessionView(parsed.data);
+  const state = await loadSessionView(parsed.data, { skipShare: false });
   if (state.view === "join") {
     const { token, tokenHash } = newParticipantToken();
     // A unique(session_id, role) violation means someone joined first: the page shows 'full'.
