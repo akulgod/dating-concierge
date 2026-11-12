@@ -1,7 +1,7 @@
 # T08: Picks data layer and ensureDeck flow
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03, T04, T06
 Parallel group: D (may run alongside T07)
