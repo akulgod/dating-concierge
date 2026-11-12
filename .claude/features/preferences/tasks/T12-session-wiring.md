@@ -1,7 +1,7 @@
 # T12: Deck-less session wiring: repair, waiting-for-picks view
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T09, T11
 Parallel group: H (sequential)
@@ -88,3 +88,5 @@ All existing unit tests must stay green. The rules here are covered by `view.tes
 - `createSession` (T13). Changes to `resolveView` rules (T09). Any new polling mechanism.
 
 ## Notes / blocked reason
+Implemented as designed. `npm run check`, `npm test`, `npm run build` pass. The `grep "session.deck" src/app` only matches the `ensureSessionDeck` import (regex dot), no real uses remain.
+Manual checks 1-6 NOT run (cloud session, no UI/local Supabase): listed for the user to verify.

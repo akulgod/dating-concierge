@@ -9,6 +9,7 @@ import {
   type SessionRow,
 } from "@/lib/db/sessions";
 import { getSubmittedParticipantIds } from "@/lib/db/picks";
+import { ensureSessionDeck } from "@/lib/ensure-session-deck";
 import { readCallerTokenHash } from "@/lib/participant";
 
 export type SessionView =
@@ -19,6 +20,8 @@ export type SessionView =
       caller: ParticipantRow | null;
       /** Deck ids the caller hasn't swiped yet, in deck order (whole deck for visitors). Only the caller's own swipes are read. */
       remaining: string[];
+      /** The session's deck, or [] while it isn't built (views other than swipe, waiting and results). */
+      deck: string[];
       /** Activity ids the caller has swiped. Server-side only. */
       swipedIds: string[];
       callerSwipeCount: number;
@@ -38,14 +41,28 @@ export async function loadSessionView(
   const notFound = { view: "not_found", session: null, caller: null } as const;
   if (!isValidCode(code)) return notFound;
 
-  const session = await getSessionByCode(code);
+  let session = await getSessionByCode(code);
   if (!session) return notFound;
 
   const tokenHash = await readCallerTokenHash(session.id);
   const { participants, caller } = await getParticipantsAndCaller(session.id, tokenHash);
   const submitted = await getSubmittedParticipantIds(participants.map((p) => p.id));
+
+  // Repair (R14): both picks are in but the deck was never built (e.g. a failed build).
+  if (
+    session.deck === null &&
+    new Date() < session.expiresAt &&
+    participants.length === 2 &&
+    submitted.size === 2
+  ) {
+    await ensureSessionDeck(session.id);
+    session = await getSessionByCode(code);
+    if (!session) return notFound;
+  }
+
+  const deck = session.deck ?? [];
   const swipedIds = caller ? await getSwipedActivityIds(caller.id) : [];
-  const deckIds = new Set(session.deck);
+  const deckIds = new Set(deck);
   const callerSwipeCount = swipedIds.filter((id) => deckIds.has(id)).length;
 
   const view = resolveView({
@@ -60,6 +77,6 @@ export async function loadSessionView(
   });
   if (view === "not_found") return notFound;
   const swiped = new Set(swipedIds);
-  const remaining = session.deck.filter((id) => !swiped.has(id));
-  return { view, session, caller, remaining, swipedIds, callerSwipeCount, participants };
+  const remaining = deck.filter((id) => !swiped.has(id));
+  return { view, session, caller, remaining, deck, swipedIds, callerSwipeCount, participants };
 }

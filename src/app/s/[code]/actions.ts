@@ -52,11 +52,11 @@ export async function recordSwipe(input: unknown): Promise<SwipeResult> {
   const state = await loadSessionView(code, { skipShare: true });
   if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
 
-  const check = checkSwipe(state.caller, state.session.deck, activityId);
+  const check = checkSwipe(state.caller, state.deck, activityId);
   if (check !== "ok") return { ok: false, reason: check };
 
   await insertSwipe(state.caller.id, activityId, liked);
-  const finished = isComplete(state.session.deck, [...state.swipedIds, activityId]);
+  const finished = isComplete(state.deck, [...state.swipedIds, activityId]);
   if (finished) await markFinished(state.caller.id);
   return { ok: true, finished };
 }
@@ -68,7 +68,7 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
 
   const state = await loadSessionView(parsed.data, { skipShare: true });
   if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
-  if (!isComplete(state.session.deck, state.swipedIds)) {
+  if (!isComplete(state.deck, state.swipedIds)) {
     return { ok: false, reason: "not_allowed" };
   }
   await markFinished(state.caller.id);

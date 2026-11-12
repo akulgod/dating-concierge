@@ -5,7 +5,7 @@ import { db } from "./client";
 // Query functions for /s/[code]. They return narrow rows: token hashes never
 // leave this module, and nothing here reads another participant's swipes.
 
-export type SessionRow = { id: string; code: string; deck: string[]; expiresAt: Date };
+export type SessionRow = { id: string; code: string; deck: string[] | null; expiresAt: Date };
 export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null };
 
 const toDate = (s: string | null) => (s === null ? null : new Date(s));
@@ -23,8 +23,6 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  // Temporary until T12 (preferences): no code path creates deck-less sessions yet.
-  if (data.deck === null) throw new Error("session deck not built");
   return { id: data.id, code: data.code, deck: data.deck, expiresAt: new Date(data.expires_at) };
 }
 
