@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Placeholders only: build needs the vars to exist, never real secrets.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_SECRET_KEY: sb_secret_ci_placeholder
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Skip until the database exists, and on PRs that don't touch it (the Postgres container is slow).
+      - id: changed
+        run: |
+          if [ ! -f supabase/config.toml ]; then
+            echo "No supabase/ yet; skipping."
+          elif [ "${{ github.event_name }}" != "pull_request" ] || \
+             git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(supabase/|src/lib/database\.types\.ts$|package-lock\.json$)'; then
+            echo "db=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No database changes; skipping."
+          fi
+      - if: steps.changed.outputs.db == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.changed.outputs.db == 'true'
+        run: npm ci
+      - if: steps.changed.outputs.db == 'true'
+        run: npx supabase db start
+      - name: Database tests (pgTAP)
+        if: steps.changed.outputs.db == 'true'
+        run: npx supabase test db
+      - name: Generated types are up to date
+        if: steps.changed.outputs.db == 'true'
+        run: |
+          npm run db:types
+          git diff --exit-code src/lib/database.types.ts || {
+            echo "::error::src/lib/database.types.ts is stale. Run npm run db:types and commit."; exit 1; }

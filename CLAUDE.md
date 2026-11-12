@@ -68,14 +68,15 @@ Database commands (added in T03):
 - No new dependencies, env vars or hosted services without the user's OK.
 
 ## Cloud sessions (most AI work runs here)
-Many Claude sessions run in parallel in the cloud (claude.ai/code): a fresh Ubuntu VM per session, cloned from GitHub, with `CLAUDE_CODE_REMOTE=true`. The setup below is ported from the user's Vouch project (`~/Projects/vouch-poc`) in T02.
+Many Claude sessions run in parallel in the cloud (claude.ai/code): a fresh Ubuntu VM per session, cloned from GitHub, with `CLAUDE_CODE_REMOTE=true`. The setup below was ported in T02 from the user's Vouch project, where it's proven to work.
 - **Everything a session needs must be in the repo.** That means this file plus `.claude/features/`. Local Claude memory and untracked files don't reach cloud VMs, so record decisions here or in specs.
 - **Setup:**
   - `scripts/cloud-setup.sh` is the environment's setup script. It installs Node from `.nvmrc`, because the VM ships Node 20–22. If you change it, the user re-pastes it at claude.ai/code.
   - The SessionStart hook `scripts/cloud-session-start.sh` puts that Node on PATH, runs `npm ci` when the lockfile changes, and writes a placeholder `.env.local`. It does nothing locally.
+  - **Node on PATH:** your Bash commands get Node 26 through the hook. Hooks themselves don't: `/opt/node22/bin` comes before `/usr/local/bin`, so the hooks run on Node 22, which is fine for them. A session started from a branch without the hook needs `bash scripts/cloud-session-start.sh` once, then `export PATH=/opt/node26/bin:$PATH` before each command.
 - **Database:** each VM starts with an empty database. Run `scripts/cloud-supabase.sh --db-only` for pgTAP and `db:types`, or `scripts/cloud-supabase.sh` for dev-server work. It starts dockerd and local Supabase, with local-only keys. The first start takes ~2 min.
 - **Secrets:** never put hosted Supabase keys in the cloud environment's variables, and don't set `NEXT_PUBLIC_*` there (process env overrides `.env.local`).
-- **GitHub:** the proxy blocks GraphQL, so `gh pr …` fails. Use `gh api` REST.
+- **GitHub:** the proxy blocks GraphQL, so `gh pr …` fails. Use `gh api` REST; the `/ship` skill has the exact commands. `gh auth status` may report the token as invalid; ignore it, REST still works.
 - **Parallelism:** separate cloud sessions only for independent tasks or features, never two writers on one branch. Push a branch before starting a session from it.
 - **UI checks:** a cloud session can't show the app to the user. List UI checks as manual in the PR, for the user to verify locally.
 
@@ -85,5 +86,14 @@ Many Claude sessions run in parallel in the cloud (claude.ai/code): a fresh Ubun
 3. **Plan & break down.** For a spec'd feature, hand the slug to the `senior-developer` agent. It writes `plan.md` and `tasks/T##-*.md`: atomic, self-contained tasks, each with a `Model:` (`sonnet` by default, `opus` only where judgment is still needed). Put its questions to the user; on explicit approval set the plan and spec to `building`. No code before an approved plan.
 4. **Build with tests.** The main session orchestrates. For each task in dependency order, spawn the `implementer` agent with the task file and `model` from its `Model:` line. Check that it produced one commit `T##: title`, task `Status: done`, and a green `npm run check`. Run tasks one at a time per checkout; tasks in the same parallel group may run concurrently only in separate worktrees or cloud sessions. A `blocked` task goes back to the `senior-developer`. Every `AT#` becomes an automated test or a manual check listed in the PR. If the spec turns out wrong, stop and send it back.
 5. **Gates before PR:** `npm run check`, `npm test`, `npm run build`, and `npx supabase test db` if `supabase/` changed. Run `/code-review` and `/security-review` on the diff.
-6. **PR, don't merge.** Push the branch, open a PR (REST in cloud), link the spec, map each `AT#` to its test, and tick only what you verified. The user reviews and merges.
+6. **PR, don't merge.** Push the branch, open a PR with `.github/pull_request_template.md` (REST in cloud), link the spec, map each `AT#` to its test, and tick only what you verified. The user reviews and merges. The `/ship` skill runs steps 5–6.
 7. **Learn.** When something bites, add it to this file in the same PR.
+
+**Guardrails** (`.claude/settings.json`):
+- The `guard-git` hook blocks commits and merges on `main`, pushes to `main`, force pushes, `--no-verify`, `gh pr merge`, and `gh api` merge, auto-merge and ref routes.
+- A Stop hook runs lint and typecheck when code is uncommitted.
+- `.env` and `.env.local` can't be read or edited.
+
+**CI** (`.github/workflows/ci.yml`) runs lint, typecheck, `npm test` and build on every PR. Once `supabase/` exists, it also runs pgTAP and a stale-types check on PRs that touch the database.
+
+If a hook blocks you, fix the cause; don't work around it.

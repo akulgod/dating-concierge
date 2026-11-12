@@ -116,7 +116,7 @@ Most development will run in Claude cloud sessions (claude.ai/code): a fresh Ubu
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
 | T01 | Scaffold Next.js 16 + TS + Tailwind + Vitest, scripts (`check`, `test`, `build`), `.nvmrc` | sonnet | none | A | done |
-| T02 | Cloud tooling + CI + guardrails (port the Vouch scripts, hooks, `settings.json`, `ci.yml`) | sonnet | T01 | B | todo |
+| T02 | Cloud tooling + CI + guardrails (port the Vouch scripts, hooks, `settings.json`, `ci.yml`) | sonnet | T01 | B | done |
 | T03 | Supabase init: schema + RLS deny-all + seed 25 activities + pgTAP + `db:types`; `generateCode` | sonnet | T01 | B | todo |
 | T04 | `resolveView` + `/s/[code]` routing: join, full, expired, not found; cookie participant | opus | T03 | C | todo |
 | T05 | Landing + `createSession` + share screen (copy / native share) | sonnet | T04 | D | todo |
