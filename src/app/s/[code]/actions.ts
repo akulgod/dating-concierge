@@ -3,7 +3,10 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isValidCode } from "@/lib/core/code";
-import { insertGuest } from "@/lib/db/sessions";
+import { checkSwipe, isComplete } from "@/lib/core/swipe";
+import { SwipeInputSchema, type SwipeResult } from "@/lib/core/swipe-input";
+import { getSwipedActivityIds, insertGuest } from "@/lib/db/sessions";
+import { insertSwipe, markFinished } from "@/lib/db/swipes";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
 import { loadSessionView } from "@/lib/session-view";
 
@@ -27,4 +30,40 @@ export async function joinSession(code: unknown): Promise<never> {
     }
   }
   redirect(`/s/${parsed.data}`);
+}
+
+/**
+ * Save one swipe (R8–R10). Acts only when resolveView says 'swipe' for this
+ * caller (skipShare: a creator's first swipe may come from the share screen).
+ * Returns nothing about the other person.
+ */
+export async function recordSwipe(input: unknown): Promise<SwipeResult> {
+  const parsed = SwipeInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+  const { code, activityId, liked } = parsed.data;
+
+  const state = await loadSessionView(code, { skipShare: true });
+  if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
+
+  const check = checkSwipe(state.caller, state.session.deck, activityId);
+  if (check !== "ok") return { ok: false, reason: check };
+
+  await insertSwipe(state.caller.id, activityId, liked);
+  const finished = isComplete(state.session.deck, await getSwipedActivityIds(state.caller.id));
+  if (finished) await markFinished(state.caller.id);
+  return { ok: true, finished };
+}
+
+/** Repair path: all cards swiped but finished_at never got set (e.g. the last call failed). */
+export async function finishSwiping(code: unknown): Promise<SwipeResult> {
+  const parsed = CodeSchema.safeParse(code);
+  if (!parsed.success) return { ok: false, reason: "invalid" };
+
+  const state = await loadSessionView(parsed.data, { skipShare: true });
+  if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
+  if (!isComplete(state.session.deck, await getSwipedActivityIds(state.caller.id))) {
+    return { ok: false, reason: "not_allowed" };
+  }
+  await markFinished(state.caller.id);
+  return { ok: true, finished: true };
 }

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getDeckActivities } from "@/lib/db/swipes";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
 import { JoinView } from "./views/join";
@@ -50,8 +51,11 @@ async function SessionScreen({
       return <JoinView code={code} />;
     case "share":
       return <ShareView code={code} />;
-    case "swipe":
-      return <SwipeView cardIndex={state.cardIndex} deckLength={state.session.deck.length} />;
+    case "swipe": {
+      const { deck } = state.session;
+      const cards = await getDeckActivities(deck.slice(state.cardIndex));
+      return <SwipeView code={code} cards={cards} total={deck.length} startIndex={state.cardIndex} />;
+    }
     case "waiting":
       return <WaitingView />;
     case "results":

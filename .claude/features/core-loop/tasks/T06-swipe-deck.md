@@ -1,7 +1,7 @@
 # T06: Swipe deck UI + recordSwipe + finish
 
 Feature: core-loop
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04, T05
 Covers: AT6, AT9, AT10, AT11 (AT6/AT9/AT10 also manual), R8, R9, R10
@@ -78,3 +78,8 @@ A participant on the `swipe` view sees their next card (emoji on a category grad
 - Live "It's a match!" (later milestone).
 
 ## Notes / blocked reason
+Implemented as designed; no deviations, no files outside the list.
+- Mutation check: removing the `finished` line in `checkSwipe` fails 2 tests (AT11, finished-wins).
+- Swipe card marks `data-testid="swipe-card"`; buttons are `aria-label` Pass / Like.
+- Cards advance after a 220 ms fly-off (instant with prefers-reduced-motion); the save is enqueued immediately.
+- Manual checks NOT run (need Playwright, for the main session): AT9 (drag/button/key, both directions record like/pass); AT10/AT6 (reload after card 5 shows card 6); finishing all 25 reaches the waiting placeholder; AT11 direct `recordSwipe` after finishing returns `finished`/`not_allowed`; retry UI on network failure; reduced-motion; 390x844 layout.
