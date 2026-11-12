@@ -7,7 +7,7 @@ const subscribe = () => () => {};
 const secondary =
   "w-full rounded-full border-2 border-foreground/15 px-8 py-3 font-semibold transition active:scale-95";
 
-export function ShareControls({ code }: { code: string }) {
+export function ShareControls({ code, showStart = true }: { code: string; showStart?: boolean }) {
   // Browser-only values, read after hydration so server and client HTML match.
   const origin = useSyncExternalStore(subscribe, () => window.location.origin, () => null);
   const canShare = useSyncExternalStore(
@@ -64,7 +64,7 @@ export function ShareControls({ code }: { code: string }) {
           Share
         </button>
       )}
-      <PrimaryLink href={`/s/${code}?swipe=1`}>Start swiping</PrimaryLink>
+      {showStart && <PrimaryLink href={`/s/${code}?swipe=1`}>Start swiping</PrimaryLink>}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { computeResults } from "@/lib/core/results";
+import { getLikedIds } from "@/lib/db/results";
 import { getDeckActivities } from "@/lib/db/swipes";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
@@ -57,8 +59,21 @@ async function SessionScreen({
       return <SwipeView code={code} cards={cards} total={deck.length} startIndex={state.cardIndex} />;
     }
     case "waiting":
-      return <WaitingView />;
-    case "results":
-      return <ResultsView />;
+      return <WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />;
+    case "results": {
+      // Per-person likes go straight into computeResults; only the overlap reaches the view.
+      const [p1, p2] = state.participants;
+      const liked = await getLikedIds(state.participants.map((p) => p.id));
+      const { matches, nearMisses } = computeResults(
+        state.session.deck,
+        liked.get(p1.id) ?? [],
+        liked.get(p2.id) ?? [],
+      );
+      const [matchCards, nearMissCards] = await Promise.all([
+        getDeckActivities(matches),
+        getDeckActivities(nearMisses),
+      ]);
+      return <ResultsView matches={matchCards} nearMisses={nearMissCards} />;
+    }
   }
 }

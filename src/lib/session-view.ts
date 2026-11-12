@@ -20,6 +20,8 @@ export type SessionView =
       /** Caller's next card (deck.length when all are swiped); 0 for visitors. Only the caller's own swipes are read. */
       cardIndex: number;
       callerSwipeCount: number;
+      /** Both participants. Server-side only: never pass to a client component. */
+      participants: ParticipantRow[];
     };
 
 /**
@@ -45,5 +47,5 @@ export async function loadSessionView(
 
   const view = resolveView({ session, participants, caller, callerSwipeCount, now: new Date(), skipShare });
   if (view === "not_found") return notFound;
-  return { view, session, caller, cardIndex: nextCardIndex(session.deck, swipedIds), callerSwipeCount };
+  return { view, session, caller, cardIndex: nextCardIndex(session.deck, swipedIds), callerSwipeCount, participants };
 }

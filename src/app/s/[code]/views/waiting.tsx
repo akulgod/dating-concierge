@@ -1,6 +1,19 @@
-import { Placeholder } from "./ui";
+import { RefreshPoller } from "./refresh-poller";
+import { ShareControls } from "./share-controls";
+import { Emoji } from "./ui";
 
-// Placeholder: T07 builds the waiting screen (polling; share link if no guest yet).
-export function WaitingView() {
-  return <Placeholder task="T07" view="waiting" />;
+export function WaitingView({ code, guestJoined }: { code: string; guestJoined: boolean }) {
+  return (
+    <>
+      <Emoji>⏳</Emoji>
+      <h1 className="text-2xl font-bold">Nice. Waiting for the other person to finish…</h1>
+      {!guestJoined && (
+        <>
+          <p className="text-foreground/70">They haven&apos;t joined yet. Send them the link:</p>
+          <ShareControls code={code} showStart={false} />
+        </>
+      )}
+      <RefreshPoller />
+    </>
+  );
 }

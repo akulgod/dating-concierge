@@ -1,6 +1,6 @@
 import type { DeckActivity } from "@/lib/db/swipes";
 
-const GRADIENTS: Record<string, string> = {
+export const GRADIENTS: Record<string, string> = {
   "food-drink": "from-orange-400 to-pink-500",
   entertainment: "from-violet-500 to-fuchsia-500",
   active: "from-lime-400 to-emerald-500",

@@ -1,7 +1,7 @@
 # T07: Waiting (polling) + results + Swipe again + db:cleanup
 
 Feature: core-loop
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T05, T06
 Covers: AT12, AT13, AT14 (end to end), AT15, AT16, AT17, AT18; A3 (cleanup)
@@ -95,3 +95,5 @@ Show that at least the AT16 test fails if the `matches.length === 0` condition i
 - Any migration or new dependency.
 
 ## Notes / blocked reason
+Done. No deviations. results.test.ts was written alongside the implementation (the first run was already green); the mutation check (removing the `matches.length > 0` early return) made 2 tests fail (AT15 shared-likes and "hidden once any match"). The "no matches" AT16 case still passed under that mutation because with zero matches the early return is a no-op; the "near-misses hidden" test is the one that guards the condition.
+Near-miss caption reads "One of you liked each of these." (below the list). Manual checks 1-7 not run (cloud session, no browser); only `db:cleanup` was run (deleted 0 on an empty DB).

@@ -74,7 +74,7 @@ Database (local Supabase, needs Docker). This project uses ports **553xx** (API 
 - `npx supabase migration up` applies new migrations. `npm run db:test` (`supabase test db`) runs the pgTAP tests in `supabase/tests/`.
 - `npm run db:types` regenerates `src/lib/database.types.ts`. Run it after any schema change and commit the result; CI fails if it's stale.
 - Never run `npx supabase db reset` against someone's local data without asking.
-- `npm run db:cleanup` (deletes expired sessions) arrives in T07.
+- `npm run db:cleanup` (deletes sessions expired for over a day).
 
 ## Conventions
 - New migrations with `npx supabase migration new <name>`; never edit an applied migration. Every table gets RLS and a pgTAP test in `supabase/tests/`. Tests scope counts to their own fixture ids.
