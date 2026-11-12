@@ -53,7 +53,7 @@ Privileged writes and finish checks run in Server Actions after the server resol
 | `recordSwipe(code, activityId, liked)` | code, uuid, bool | upsert swipe if caller is a participant, not finished, activity ∈ deck; if all cards swiped, set `finished_at` | not participant / finished (AT11) / not in deck → reject |
 | `GET /s/[code]` (Server Component) | code | load state, `resolveView`, render that screen | — |
 
-The cookie is httpOnly, `SameSite=Lax`, `Secure` in production, path `/`, max-age 7 days.
+The cookie is httpOnly, `SameSite=Lax`, `Secure` in production, path `/s/<code>` (so it is only sent to its own session link; changed after the T04 review), max-age 7 days.
 
 ## UI
 Mobile-first, one route `/s/[code]` that renders one of the views, plus the landing page `/`.

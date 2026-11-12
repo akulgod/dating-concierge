@@ -54,7 +54,7 @@ export async function createSession(_prev: CreateState, _formData: FormData): Pr
     sessionId = created.id;
     code = created.code;
     token = participant.token;
-    await setParticipantCookie(sessionId, token);
+    await setParticipantCookie({ id: sessionId, code }, token);
   } catch (err) {
     console.error("createSession failed", err);
     return FAILED;

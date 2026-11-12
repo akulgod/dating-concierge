@@ -21,13 +21,20 @@ export function newParticipantToken(): { token: string; tokenHash: string } {
   return { token, tokenHash: hashToken(token) };
 }
 
-/** Server Functions only: cookies can't be set while a Server Component renders. */
-export async function setParticipantCookie(sessionId: string, token: string): Promise<void> {
-  (await cookies()).set(participantCookieName(sessionId), token, {
+/**
+ * Server Functions only: cookies can't be set while a Server Component renders.
+ * Scoped to path /s/<code>, so the browser sends it only to its own session link
+ * (and the Server Actions posted there), not to every page on the site.
+ */
+export async function setParticipantCookie(
+  session: { id: string; code: string },
+  token: string,
+): Promise<void> {
+  (await cookies()).set(participantCookieName(session.id), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    path: "/",
+    path: `/s/${session.code}`,
     maxAge: MAX_AGE_SECONDS,
   });
 }

@@ -23,7 +23,7 @@ export async function joinSession(code: unknown): Promise<never> {
     const { token, tokenHash } = newParticipantToken();
     // A unique(session_id, role) violation means someone joined first: the page shows 'full'.
     if ((await insertGuest(state.session.id, tokenHash)) === "ok") {
-      await setParticipantCookie(state.session.id, token);
+      await setParticipantCookie(state.session, token);
     }
   }
   redirect(`/s/${parsed.data}`);
