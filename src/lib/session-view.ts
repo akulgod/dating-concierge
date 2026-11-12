@@ -8,6 +8,7 @@ import {
   type ParticipantRow,
   type SessionRow,
 } from "@/lib/db/sessions";
+import { getSubmittedParticipantIds } from "@/lib/db/picks";
 import { readCallerTokenHash } from "@/lib/participant";
 
 export type SessionView =
@@ -42,11 +43,21 @@ export async function loadSessionView(
 
   const tokenHash = await readCallerTokenHash(session.id);
   const { participants, caller } = await getParticipantsAndCaller(session.id, tokenHash);
+  const submitted = await getSubmittedParticipantIds(participants.map((p) => p.id));
   const swipedIds = caller ? await getSwipedActivityIds(caller.id) : [];
   const deckIds = new Set(session.deck);
   const callerSwipeCount = swipedIds.filter((id) => deckIds.has(id)).length;
 
-  const view = resolveView({ session, participants, caller, callerSwipeCount, now: new Date(), skipShare });
+  const view = resolveView({
+    session,
+    participants,
+    caller,
+    callerSwipeCount,
+    now: new Date(),
+    skipShare,
+    deckBuilt: session.deck !== null,
+    callerSubmittedPicks: caller ? submitted.has(caller.id) : false,
+  });
   if (view === "not_found") return notFound;
   const swiped = new Set(swipedIds);
   const remaining = session.deck.filter((id) => !swiped.has(id));

@@ -1,7 +1,7 @@
 # T09: resolveView picks states and session-view inputs
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08
 Parallel group: E (may run alongside T07)

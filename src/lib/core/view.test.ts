@@ -20,6 +20,8 @@ function view(overrides: Partial<ViewInput>) {
     callerSwipeCount: 0,
     now: later,
     skipShare: false,
+    deckBuilt: true,
+    callerSubmittedPicks: false,
     ...overrides,
   });
 }
@@ -205,5 +207,111 @@ describe("resolveView: skipShare (Start swiping)", () => {
     const now = new Date(created.getTime() + 8 * DAY);
     expect(view({ now, caller: creator(), skipShare: true })).toBe("expired");
     expect(view({ session: null, participants: [], skipShare: true })).toBe("not_found");
+  });
+});
+
+describe("resolveView: picks (preferences)", () => {
+  const nodeck = { deckBuilt: false };
+  const at = (ms: number) => new Date(created.getTime() + ms);
+
+  it("AT1: creator on share, no guest, taps 'Pick what you're into' (skipShare) -> picks", () => {
+    expect(view({ ...nodeck, participants: [creator()], caller: creator(), skipShare: true })).toBe("picks");
+  });
+  it("creator, no guest, no skipShare, not submitted -> share", () => {
+    expect(view({ ...nodeck, participants: [creator()], caller: creator() })).toBe("share");
+  });
+  it("AT2: guest who just joined -> picks, not a card", () => {
+    expect(view({ ...nodeck, participants: [creator(), guest()], caller: guest() })).toBe("picks");
+  });
+  it("creator after guest joined, not submitted -> picks (no share)", () => {
+    expect(view({ ...nodeck, participants: [creator(), guest()], caller: creator() })).toBe("picks");
+  });
+  it("AT4a: creator submitted, no guest -> waiting_picks", () => {
+    const base = { ...nodeck, participants: [creator()], caller: creator(), callerSubmittedPicks: true };
+    expect(view(base)).toBe("waiting_picks");
+    expect(view({ ...base, skipShare: true })).toBe("waiting_picks");
+  });
+  it("AT4b: creator submitted, guest joined but not submitted -> waiting_picks", () => {
+    expect(
+      view({ ...nodeck, participants: [creator(), guest()], caller: creator(), callerSubmittedPicks: true }),
+    ).toBe("waiting_picks");
+  });
+  it("AT30: guest submitted, creator not -> waiting_picks", () => {
+    expect(
+      view({ ...nodeck, participants: [creator(), guest()], caller: guest(), callerSubmittedPicks: true }),
+    ).toBe("waiting_picks");
+  });
+  it("both submitted, deck not built yet -> waiting_picks (poll repairs)", () => {
+    expect(
+      view({ ...nodeck, participants: [creator(), guest()], caller: creator(), callerSubmittedPicks: true }),
+    ).toBe("waiting_picks");
+  });
+  it("AT28: without a deck a caller never gets swipe, whatever their swipe count or finished_at", () => {
+    for (const callerSwipeCount of [0, 3, 25]) {
+      for (const finishedAt of [null, done]) {
+        for (const callerSubmittedPicks of [false, true]) {
+          const result = view({
+            ...nodeck,
+            participants: [creator(finishedAt), guest()],
+            caller: creator(finishedAt),
+            callerSwipeCount,
+            callerSubmittedPicks,
+          });
+          expect(["picks", "waiting_picks"]).toContain(result);
+        }
+      }
+    }
+  });
+  it("AT25: visitor on a full deck-less session -> full; no guest -> join (picks flag ignored)", () => {
+    expect(view({ ...nodeck, participants: [creator(), guest()], callerSubmittedPicks: true })).toBe("full");
+    expect(view({ ...nodeck, participants: [creator()], callerSubmittedPicks: true })).toBe("join");
+  });
+  it("AT27: a participant of another session is a visitor here", () => {
+    expect(view({ ...nodeck, participants: [creator(), guest()], caller: null })).toBe("full");
+    expect(view({ ...nodeck, participants: [creator()], caller: null })).toBe("join");
+  });
+  it("AT26/AT33: expired wins over picks and waiting_picks", () => {
+    const now = at(7 * DAY + MIN);
+    for (const callerSubmittedPicks of [true, false]) {
+      expect(view({ ...nodeck, now, participants: [creator()], caller: creator(), callerSubmittedPicks })).toBe(
+        "expired",
+      );
+    }
+  });
+  it("AT33: at 6 days 23 hours a submitted creator still waits", () => {
+    expect(
+      view({
+        ...nodeck,
+        now: at(6 * DAY + 23 * 60 * MIN),
+        participants: [creator()],
+        caller: creator(),
+        callerSubmittedPicks: true,
+      }),
+    ).toBe("waiting_picks");
+  });
+  it("deck built: picks inputs are ignored (core-loop rules)", () => {
+    expect(
+      view({ deckBuilt: true, callerSubmittedPicks: true, participants: [creator(), guest()], caller: guest() }),
+    ).toBe("swipe");
+  });
+  it("AT34: legacy session (deck built, no picks rows): creator on card 11 -> swipe; new guest -> swipe", () => {
+    const base = { deckBuilt: true, callerSubmittedPicks: false, participants: [creator(), guest()] };
+    expect(view({ ...base, caller: creator(), callerSwipeCount: 10 })).toBe("swipe");
+    expect(view({ ...base, caller: guest(), callerSwipeCount: 0 })).toBe("swipe");
+  });
+  it("AT29: ViewInput carries only booleans about picks", () => {
+    const input: ViewInput = {
+      session,
+      participants: [],
+      caller: null,
+      callerSwipeCount: 0,
+      now: later,
+      skipShare: false,
+      deckBuilt: true,
+      callerSubmittedPicks: false,
+      // @ts-expect-error the other person's picks can't be an input
+      otherPicks: ["a"],
+    };
+    expect(typeof input.callerSubmittedPicks).toBe("boolean");
   });
 });
