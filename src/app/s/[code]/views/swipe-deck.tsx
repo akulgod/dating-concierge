@@ -41,6 +41,10 @@ export function SwipeDeck({
   const unmounted = useRef(false);
   const drag = useRef<{ startX: number; startT: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Refs, not state, guard commit(): two key presses or taps can land before a
+  // re-render, and must not record one card twice and skip the next.
+  const indexRef = useRef(0);
+  const busy = useRef(false);
 
   useEffect(() => {
     unmounted.current = false;
@@ -84,11 +88,16 @@ export function SwipeDeck({
       }
     }
     running.current = false;
-    if (lastFinished.current && !unmounted.current) {
+    if (unmounted.current) return;
+    if (lastFinished.current) {
       setDone(true);
       router.refresh();
+    } else if (indexRef.current >= cards.length) {
+      // Out of cards but the server didn't say finished: let it pick the view
+      // (remaining cards, or the finishSwiping repair).
+      router.refresh();
     }
-  }, [code, router]);
+  }, [code, router, cards.length]);
 
   const retry = useCallback(() => {
     setSaveFailed(false);
@@ -97,14 +106,17 @@ export function SwipeDeck({
 
   const commit = useCallback(
     (liked: boolean) => {
-      const card = cards[index];
-      if (!card || flying) return;
+      const card = cards[indexRef.current];
+      if (!card || busy.current) return;
+      busy.current = true;
+      indexRef.current += 1;
       queue.current.push({ activityId: card.id, liked });
       void drain();
       const advance = () => {
-        setIndex((i) => i + 1);
+        setIndex(indexRef.current);
         setFlying(null);
         setDx(0);
+        busy.current = false;
       };
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         advance();
@@ -113,7 +125,7 @@ export function SwipeDeck({
         timer.current = setTimeout(advance, FLY_MS);
       }
     },
-    [cards, index, flying, drain],
+    [cards, drain],
   );
 
   useEffect(() => {
@@ -126,7 +138,7 @@ export function SwipeDeck({
   }, [commit]);
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (flying) return;
+    if (busy.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { startX: e.clientX, startT: e.timeStamp };
     setDragging(true);

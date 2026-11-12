@@ -31,7 +31,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
 ## Current status & build order
-T01–T05 are done: the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, `resolveView` with `/s/[code]` (join, full, expired and not-found screens), and the landing page with `createSession` and the share screen. Swipe, waiting and results are placeholders for T06–T07. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
+T01–T06 are done: the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, `resolveView` with `/s/[code]` (join, full, expired and not-found screens), the landing page with `createSession` and the share screen, and the swipe deck with `recordSwipe`. Waiting and results are placeholders for T07. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
 1. **core-loop** (milestone 1): fixed deck of ~25 generic hand-curated activities; reveal after both finish; near-misses + "Swipe again" on zero matches; polling, not realtime.
 2. Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
@@ -54,6 +54,8 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **`cacheComponents: true`**: reading `cookies()` or `params` outside `<Suspense>` is a build error. `/s/[code]/page.tsx` is a static shell, and an async component inside `<Suspense>` does the cookie, DB and `resolveView` work at request time.
 - **Never `'use cache'` or `'use cache: private'` on per-person views.** Private caching keeps a result in the browser for about 5 minutes, which would show stale views. `next.config.ts` sets `Cache-Control: private, no-store` on `/s/:code` explicitly, on top of Next's default for request-time routes.
 - **The participant cookie `p_<sessionId>` has path `/s/<code>`.** Any Server Action that must know the caller has to be posted from that page (forms on `/s/[code]` do this), or the cookie isn't sent. Codes are case-sensitive, and so are cookie paths.
+- **`"use server"` files may only export async functions.** Put Zod schemas and shared types in a separate module (e.g. `src/lib/core/swipe-input.ts`).
+- **Guard rapid client input with refs, not state.** Two taps or key presses can land before a re-render. `SwipeDeck` uses `indexRef` and `busy` so one card can't be recorded twice and the next skipped.
 - **Cookies can only be set in Server Actions or Route Handlers**, never while a Server Component renders. Call `redirect()` outside try/catch, because it works by throwing.
 - **Page and actions share one gate:** `loadSessionView(code)` in `src/lib/session-view.ts` loads state and calls `resolveView`. Server Actions call it and act only on the view it returns, rather than trusting the client.
 - **Views live in `src/app/s/[code]/views/<view>.tsx`.** Build a screen in its own file; `page.tsx` only switches on the view, so tasks rarely conflict there.
