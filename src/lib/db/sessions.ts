@@ -23,6 +23,8 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
+  // Temporary until T12 (preferences): no code path creates deck-less sessions yet.
+  if (data.deck === null) throw new Error("session deck not built");
   return { id: data.id, code: data.code, deck: data.deck, expiresAt: new Date(data.expires_at) };
 }
 

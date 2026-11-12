@@ -1,7 +1,7 @@
 # T03: Migration: nullable deck, picks table, RLS, pgTAP, db types
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none. The T01 gate is satisfied: T01 Part A is recorded and both of its stops were resolved by the user on 2026-11-12 (spec D9a, D11a). This task doesn't need T01's script (Part B).
 Parallel group: B (with T04, and with T01's Part B, which touches only `scripts/` and `package.json`; may continue alongside C)
@@ -132,3 +132,6 @@ Set `plan(N)` to the exact number of assertions.
 - `npx supabase db reset` against anyone's local data.
 
 ## Notes / blocked reason
+
+- Done as designed. Assertions: 28 (plan(28)). Steps 9 and 20 use a top-level data-modifying CTE (`with u as (...) select is(...)`), since Postgres rejects one inside a subselect.
+- Migration file: `20261112134847_preferences_picks.sql`. `npx supabase migration new` hangs if its output is piped, so run it with stdin from /dev/null.
