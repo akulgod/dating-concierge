@@ -31,7 +31,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
 ## Current status & build order
-T01–T03 are done: the Next.js scaffold, cloud tooling and CI, and the database schema with 25 seeded activities and `generateCode`. The app is still a placeholder page. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
+T01–T04 are done: the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, and `resolveView` with `/s/[code]` (join, full, expired and not-found screens; share, swipe, waiting and results are placeholders for T05–T07). Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
 1. **core-loop** (milestone 1): fixed deck of ~25 generic hand-curated activities; reveal after both finish; near-misses + "Swipe again" on zero matches; polling, not realtime.
 2. Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
@@ -49,6 +49,14 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **Server Actions** (`createSession`, `joinSession`, `recordSwipe`) resolve the caller's participant from the cookie, call the core functions, then read or write through `src/lib/db/`.
 - **One route** `/s/[code]` renders whichever view `resolveView` returns. `/` is the landing page.
 - **Schema:** `activities`, `sessions` (with a `deck uuid[]` snapshot), `participants` (`unique(session_id, role)`), `swipes`. RLS is on with no policies and no grants for `anon`/`authenticated`.
+
+## Next 16 gotchas (learned in T04)
+- **`cacheComponents: true`**: reading `cookies()` or `params` outside `<Suspense>` is a build error. `/s/[code]/page.tsx` is a static shell, and an async component inside `<Suspense>` does the cookie, DB and `resolveView` work at request time.
+- **Never `'use cache'` or `'use cache: private'` on per-person views.** Private caching keeps a result in the browser for about 5 minutes, which would show stale views. The route's response is `Cache-Control: private, no-store`.
+- **Cookies can only be set in Server Actions or Route Handlers**, never while a Server Component renders. Call `redirect()` outside try/catch, because it works by throwing.
+- **Page and actions share one gate:** `loadSessionView(code)` in `src/lib/session-view.ts` loads state and calls `resolveView`. Server Actions call it and act only on the view it returns, rather than trusting the client.
+- **The view streams in after the first HTML.** curl and Playwright initially see the `Loading…` fallback, so wait for the real content before asserting.
+- Manual testing before T05: insert a session and creator with psql (`token_hash = encode(sha256(convert_to('<43-char token>','UTF8')),'hex')`) and set the cookie `p_<sessionId>=<token>` in the browser.
 
 ## Commands
 Node 26 (`.nvmrc`).
