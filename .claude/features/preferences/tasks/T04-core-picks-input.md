@@ -1,7 +1,7 @@
 # T04: Core: categories, picks input schema, log events, test catalogue
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none. The T01 gate is satisfied: T01 Part A is recorded and both of its stops were resolved by the user on 2026-11-12 (spec D9a, D11a). This task doesn't need T01's script (Part B).
 Parallel group: B (with T03, and with T01's Part B, which touches only `scripts/` and `package.json`)
