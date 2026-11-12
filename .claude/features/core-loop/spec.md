@@ -1,6 +1,6 @@
 # Core loop: create, share, swipe, match
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: core-loop
 Build order: #1
 Depends on: nothing (first feature)
@@ -81,7 +81,8 @@ There are no accounts. A person is identified only as a participant in one sessi
 2. **No one sees another's individual swipes:** results show only the overlap (R13). Near-misses don't say who liked what (R14). The point is that you can say "no" without social pressure.
 3. **Unguessable links, no third person:** R3, R5. A leaked link can't be used once both people have joined.
 4. **Retention:** sessions expire after 7 days (R16), and their data is deleted (A3).
-5. **Safety:** the activities are generic and contain no locations, so the feature can't be used to locate or track anyone.
+5. **Near-misses are deducible (accepted 2026-11-12).** With exactly two people, an unattributed near-miss list still tells each person what the other liked: everything on it that you didn't like. The user reviewed this at ship time and chose to keep R14 as written.
+6. **Safety:** the activities are generic and contain no locations, so the feature can't be used to locate or track anyone.
 
 Abuse scenarios considered:
 - A third person gets the link → sees "full" once the guest has joined. **Assumption A4** covers the window before that.
@@ -159,3 +160,4 @@ None open. Resolved 2026-11-12:
 ## History
 - 2026-11-12 draft written
 - 2026-11-12 approved by user with recommended answers; status set to building
+- 2026-11-12 T04–T07 built; near-miss deducibility reviewed and accepted; status shipped (PR). Deploy is T08.
