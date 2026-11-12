@@ -1,0 +1,70 @@
+import "server-only";
+import type { Role } from "@/lib/core/view";
+import { db } from "./client";
+
+// Query functions for /s/[code]. They return narrow rows: token hashes never
+// leave this module, and nothing here reads another participant's swipes.
+
+export type SessionRow = { id: string; code: string; deck: string[]; expiresAt: Date };
+export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null };
+
+const toDate = (s: string | null) => (s === null ? null : new Date(s));
+
+function toParticipant(row: { id: string; role: string; finished_at: string | null }): ParticipantRow {
+  if (row.role !== "creator" && row.role !== "guest") throw new Error(`unknown role ${row.role}`);
+  return { id: row.id, role: row.role, finishedAt: toDate(row.finished_at) };
+}
+
+export async function getSessionByCode(code: string): Promise<SessionRow | null> {
+  const { data, error } = await db()
+    .from("sessions")
+    .select("id, code, deck, expires_at")
+    .eq("code", code)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return { id: data.id, code: data.code, deck: data.deck, expiresAt: new Date(data.expires_at) };
+}
+
+/**
+ * Everyone in the session, plus which of them (if any) holds this token. One
+ * query: token hashes are compared here and never leave this module.
+ */
+export async function getParticipantsAndCaller(
+  sessionId: string,
+  tokenHash: string | null,
+): Promise<{ participants: ParticipantRow[]; caller: ParticipantRow | null }> {
+  const { data, error } = await db()
+    .from("participants")
+    .select("id, role, finished_at, token_hash")
+    .eq("session_id", sessionId);
+  if (error) throw error;
+  const participants = data.map(toParticipant);
+  const index = tokenHash === null ? -1 : data.findIndex((row) => row.token_hash === tokenHash);
+  return { participants, caller: index === -1 ? null : participants[index] };
+}
+
+/** Activity ids this participant has swiped. Only ever called for the caller. */
+export async function getSwipedActivityIds(participantId: string): Promise<string[]> {
+  const { data, error } = await db()
+    .from("swipes")
+    .select("activity_id")
+    .eq("participant_id", participantId);
+  if (error) throw error;
+  return data.map((row) => row.activity_id);
+}
+
+/**
+ * Claim the guest spot. 'taken' when unique(session_id, role) rejects it, i.e.
+ * someone else joined first (R5 race).
+ */
+export async function insertGuest(sessionId: string, tokenHash: string): Promise<"ok" | "taken"> {
+  const { error } = await db()
+    .from("participants")
+    .insert({ session_id: sessionId, role: "guest", token_hash: tokenHash });
+  if (!error) return "ok";
+  // Only the one-guest-per-session constraint means "someone joined first";
+  // any other violation (e.g. token_hash) is a real error.
+  if (error.code === "23505" && error.message.includes("participants_session_id_role_key")) return "taken";
+  throw error;
+}
