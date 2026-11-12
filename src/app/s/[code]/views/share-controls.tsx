@@ -5,7 +5,15 @@ import { PrimaryLink, secondaryButton } from "./ui";
 
 const subscribe = () => () => {};
 
-export function ShareControls({ code, showStart = true }: { code: string; showStart?: boolean }) {
+export function ShareControls({
+  code,
+  showStart = true,
+  startLabel = "Start swiping",
+}: {
+  code: string;
+  showStart?: boolean;
+  startLabel?: string;
+}) {
   // Browser-only values, read after hydration so server and client HTML match.
   const origin = useSyncExternalStore(subscribe, () => window.location.origin, () => null);
   const canShare = useSyncExternalStore(
@@ -62,7 +70,7 @@ export function ShareControls({ code, showStart = true }: { code: string; showSt
           Share
         </button>
       )}
-      {showStart && <PrimaryLink href={`/s/${code}?swipe=1`}>Start swiping</PrimaryLink>}
+      {showStart && <PrimaryLink href={`/s/${code}?swipe=1`}>{startLabel}</PrimaryLink>}
     </div>
   );
 }

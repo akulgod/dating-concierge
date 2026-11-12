@@ -5,7 +5,7 @@ import { db } from "./client";
 // Query functions for /s/[code]. They return narrow rows: token hashes never
 // leave this module, and nothing here reads another participant's swipes.
 
-export type SessionRow = { id: string; code: string; deck: string[]; expiresAt: Date };
+export type SessionRow = { id: string; code: string; deck: string[] | null; expiresAt: Date };
 export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null };
 
 const toDate = (s: string | null) => (s === null ? null : new Date(s));

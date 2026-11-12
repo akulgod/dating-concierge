@@ -3,10 +3,17 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isValidCode } from "@/lib/core/code";
+import { logEvent } from "@/lib/core/log-event";
+import type { PicksState } from "@/lib/core/picks-input";
 import { checkSwipe, isComplete } from "@/lib/core/swipe";
 import { SwipeInputSchema, type SwipeResult } from "@/lib/core/swipe-input";
+import { listActiveCatalogue } from "@/lib/db/catalogue";
+import { claimPicks, fillMatchedIds } from "@/lib/db/picks";
 import { insertGuest } from "@/lib/db/sessions";
 import { insertSwipe, markFinished } from "@/lib/db/swipes";
+import { ensureSessionDeck } from "@/lib/ensure-session-deck";
+import { handlePicksSubmission, type SubmitPicksDeps } from "@/lib/flows/submit-picks";
+import { matchInterestsWithEnv } from "@/lib/llm/server";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
 import { loadSessionView } from "@/lib/session-view";
 
@@ -45,11 +52,11 @@ export async function recordSwipe(input: unknown): Promise<SwipeResult> {
   const state = await loadSessionView(code, { skipShare: true });
   if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
 
-  const check = checkSwipe(state.caller, state.session.deck, activityId);
+  const check = checkSwipe(state.caller, state.deck, activityId);
   if (check !== "ok") return { ok: false, reason: check };
 
   await insertSwipe(state.caller.id, activityId, liked);
-  const finished = isComplete(state.session.deck, [...state.swipedIds, activityId]);
+  const finished = isComplete(state.deck, [...state.swipedIds, activityId]);
   if (finished) await markFinished(state.caller.id);
   return { ok: true, finished };
 }
@@ -61,9 +68,40 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
 
   const state = await loadSessionView(parsed.data, { skipShare: true });
   if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
-  if (!isComplete(state.session.deck, state.swipedIds)) {
+  if (!isComplete(state.deck, state.swipedIds)) {
     return { ok: false, reason: "not_allowed" };
   }
   await markFinished(state.caller.id);
   return { ok: true, finished: true };
+}
+
+const picksDeps: SubmitPicksDeps = {
+  // skipShare: a creator with no guest is in 'picks', not 'share'.
+  loadView: async (c) => {
+    const s = await loadSessionView(c, { skipShare: true });
+    return { view: s.view, sessionId: s.session?.id ?? null, participantId: s.caller?.id ?? null };
+  },
+  claim: claimPicks,
+  matchInterests: async (text) => matchInterestsWithEnv(text, await listActiveCatalogue()),
+  fill: fillMatchedIds,
+  ensureDeck: ensureSessionDeck,
+  log: logEvent,
+};
+
+/**
+ * Save picks once (preferences R3–R8, R25). Acts only when resolveView says
+ * 'picks'. Never logs errors or text.
+ */
+export async function submitPicks(
+  code: string,
+  _prev: PicksState,
+  formData: FormData,
+): Promise<PicksState> {
+  const outcome = await handlePicksSubmission(picksDeps, {
+    code,
+    categories: formData.getAll("category"),
+    text: formData.get("text"),
+  });
+  if (outcome === "done") redirect(`/s/${code}`);
+  return { error: "Something went wrong. Try again?" };
 }

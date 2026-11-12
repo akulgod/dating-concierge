@@ -96,11 +96,41 @@ export type Database = {
           },
         ];
       };
+      picks: {
+        Row: {
+          categories: string[];
+          created_at: string;
+          matched_ids: string[] | null;
+          participant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          categories: string[];
+          created_at?: string;
+          matched_ids?: string[] | null;
+          participant_id: string;
+        };
+        Update: {
+          categories?: string[];
+          created_at?: string;
+          matched_ids?: string[] | null;
+          participant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "picks_participant_id_fkey";
+            columns: ["participant_id"];
+            isOneToOne: true;
+            referencedRelation: "participants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sessions: {
         Row: {
           code: string;
           created_at: string;
-          deck: string[];
+          deck: string[] | null;
           expires_at: string;
           id: string;
         };
@@ -108,14 +138,14 @@ export type Database = {
         Insert: {
           code: string;
           created_at?: string;
-          deck: string[];
+          deck?: string[] | null;
           expires_at?: string;
           id?: string;
         };
         Update: {
           code?: string;
           created_at?: string;
-          deck?: string[];
+          deck?: string[] | null;
           expires_at?: string;
           id?: string;
         };
@@ -163,7 +193,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

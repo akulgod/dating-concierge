@@ -1,0 +1,209 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LogEvent } from "@/lib/core/log-event";
+import type { View } from "@/lib/core/view";
+import { handlePicksSubmission, type SubmitPicksDeps } from "./submit-picks";
+
+const spies = (["log", "info", "warn", "error"] as const).map((m) =>
+  vi.spyOn(console, m).mockImplementation(() => {}),
+);
+afterEach(() => spies.forEach((s) => s.mockClear()));
+const allLogged = () =>
+  spies.flatMap((s) => s.mock.calls.flat()).map((a) => String(a)).join(" ");
+
+type Opts = { view?: View; participantId?: string | null };
+
+function fake({ view = "picks", participantId = "p1" }: Opts = {}) {
+  const claimed = new Map<string, { categories: string[]; pending: boolean }>();
+  const calls = { loadView: [] as unknown[][], claim: [] as unknown[][], match: [] as unknown[][], fill: [] as unknown[][], ensureDeck: [] as unknown[][] };
+  const events: LogEvent[] = [];
+  const o: { claimErr?: Error; loadErr?: Error; fillErr?: Error; matchErr?: Error; deckErr?: Error; pid: string | null } = { pid: participantId };
+  const deps: SubmitPicksDeps = {
+    async loadView(...a) {
+      calls.loadView.push(a);
+      if (o.loadErr) throw o.loadErr;
+      return { view, sessionId: "s1", participantId: o.pid };
+    },
+    async claim(pid, categories, pending) {
+      calls.claim.push([pid, categories, pending]);
+      await Promise.resolve();
+      if (o.claimErr) throw o.claimErr;
+      if (claimed.has(pid)) return "exists";
+      claimed.set(pid, { categories, pending });
+      return "claimed";
+    },
+    async matchInterests(...a) {
+      calls.match.push(a);
+      if (o.matchErr) throw o.matchErr;
+      return ["id-bowling"];
+    },
+    async fill(...a) {
+      calls.fill.push(a);
+      if (o.fillErr) throw o.fillErr;
+    },
+    async ensureDeck(...a) {
+      calls.ensureDeck.push(a);
+      if (o.deckErr) throw o.deckErr;
+    },
+    log: (e) => void events.push(e),
+  };
+  return { deps, calls, claimed, events, o };
+}
+
+const raw = { code: "abcdefghij12", categories: ["food-drink", "outdoors", "chill"], text: "Bowling!!" };
+
+function expectNothing(f: ReturnType<typeof fake>) {
+  expect(f.calls.claim).toHaveLength(0);
+  expect(f.calls.match).toHaveLength(0);
+  expect(f.calls.fill).toHaveLength(0);
+  expect(f.calls.ensureDeck).toHaveLength(0);
+}
+
+describe("handlePicksSubmission", () => {
+  beforeEach(() => spies.forEach((s) => s.mockClear()));
+
+  it("happy path with text", async () => {
+    const f = fake();
+    expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
+    expect(f.calls.claim).toEqual([["p1", raw.categories, true]]);
+    expect(f.calls.match).toEqual([["Bowling!!"]]);
+    expect(f.calls.fill).toEqual([["p1", ["id-bowling"]]]);
+    expect(f.calls.ensureDeck).toEqual([["s1"]]);
+  });
+
+  it("AT46: no text -> claim with pending=false, no LLM", async () => {
+    const f = fake();
+    expect(await handlePicksSubmission(f.deps, { ...raw, text: "   " })).toBe("done");
+    expect(f.calls.claim[0][2]).toBe(false);
+    expect(f.calls.match).toHaveLength(0);
+    expect(f.calls.fill).toHaveLength(0);
+    expect(f.calls.ensureDeck).toHaveLength(1);
+  });
+
+  it("AT22: 201 chars after trim -> invalid, no deps called", async () => {
+    const f = fake();
+    expect(await handlePicksSubmission(f.deps, { ...raw, text: ` ${"a".repeat(201)} ` })).toBe("invalid");
+    expect(f.calls.loadView).toHaveLength(0);
+    expectNothing(f);
+  });
+
+  it("AT22: exactly 200 chars -> done", async () => {
+    const f = fake();
+    const text = "a".repeat(200);
+    expect(await handlePicksSubmission(f.deps, { ...raw, text })).toBe("done");
+    expect(f.calls.match).toEqual([[text]]);
+  });
+
+  it.each([
+    ["2 chips", ["food-drink", "outdoors"]],
+    ["7 values", ["food-drink", "outdoors", "chill", "culture", "active", "games", "music"]],
+    ["duplicate", ["food-drink", "food-drink", "chill"]],
+    ["nightlife", ["food-drink", "outdoors", "nightlife"]],
+  ])("AT23: %s -> invalid, no deps called", async (_n, categories) => {
+    const f = fake();
+    expect(await handlePicksSubmission(f.deps, { ...raw, categories })).toBe("invalid");
+    expect(f.calls.loadView).toHaveLength(0);
+    expectNothing(f);
+  });
+
+  it("AT24: second submission is ignored", async () => {
+    const f = fake();
+    await handlePicksSubmission(f.deps, raw);
+    const second = await handlePicksSubmission(f.deps, { ...raw, categories: ["culture", "chill", "active"], text: "karaoke" });
+    expect(second).toBe("done");
+    expect(f.claimed.get("p1")?.categories).toEqual(raw.categories);
+    expect(f.calls.match).toHaveLength(1);
+    expect(f.calls.fill).toHaveLength(1);
+  });
+
+  it("AT47: 5 concurrent submissions from one participant -> 1 LLM call", async () => {
+    const f = fake();
+    const out = await Promise.all(Array.from({ length: 5 }, () => handlePicksSubmission(f.deps, raw)));
+    expect(f.calls.match).toHaveLength(1);
+    expect(out.every((o) => o === "done")).toBe(true);
+  });
+
+  it("AT47: both participants concurrently -> 2 LLM calls", async () => {
+    const a = fake();
+    // One fake (shared claimed map) whose loadView alternates between two participants.
+    let n = 0;
+    const deps: SubmitPicksDeps = {
+      ...a.deps,
+      loadView: async () => ({ view: "picks", sessionId: "s1", participantId: n++ % 2 === 0 ? "p1" : "p2" }),
+    };
+    await Promise.all(Array.from({ length: 10 }, () => handlePicksSubmission(deps, raw)));
+    expect(a.calls.match).toHaveLength(2);
+  });
+
+  it.each([
+    ["AT25: full", "full", null],
+    ["AT26: expired", "expired", null],
+    ["AT27: other session's participant is a visitor", "join", null],
+    ["waiting_picks", "waiting_picks", "p1"],
+    ["swipe", "swipe", "p1"],
+  ] as const)("%s -> done, nothing stored", async (_n, view, participantId) => {
+    const f = fake({ view, participantId });
+    expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
+    expectNothing(f);
+  });
+
+  it("claim throws -> failed, logs picks_failed only", async () => {
+    const f = fake();
+    f.o.claimErr = new Error("db down: Bowling!!");
+    expect(await handlePicksSubmission(f.deps, raw)).toBe("failed");
+    expect(f.events).toEqual(["picks_failed"]);
+    expect(allLogged()).not.toContain("Bowling");
+  });
+
+  it("loadView throws -> failed", async () => {
+    const f = fake();
+    f.o.loadErr = new Error("x");
+    expect(await handlePicksSubmission(f.deps, raw)).toBe("failed");
+    expect(f.events).toEqual(["picks_failed"]);
+  });
+
+  it("fill throws -> still done; logs picks_fill_failed; ensureDeck still called", async () => {
+    const f = fake();
+    f.o.fillErr = new Error("x");
+    expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
+    expect(f.events).toEqual(["picks_fill_failed"]);
+    expect(f.calls.ensureDeck).toHaveLength(1);
+  });
+
+  it("matchInterests throws -> done; fill gets []; logs picks_match_failed", async () => {
+    const f = fake();
+    f.o.matchErr = new Error("x");
+    expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
+    expect(f.calls.fill).toEqual([["p1", []]]);
+    expect(f.events).toEqual(["picks_match_failed"]);
+  });
+
+  it("ensureDeck throws -> still done; logs deck_build_failed", async () => {
+    const f = fake();
+    f.o.deckErr = new Error("x");
+    expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
+    expect(f.events).toEqual(["deck_build_failed"]);
+  });
+
+  it("AT21: the text never reaches logs or any dep except matchInterests", async () => {
+    const text = "call me on 07700 900123";
+    const err = new Error(`boom ${text}`);
+    const setups: ((f: ReturnType<typeof fake>) => void)[] = [
+      () => {},
+      (f) => (f.o.claimErr = err),
+      (f) => (f.o.loadErr = err),
+      (f) => (f.o.fillErr = err),
+      (f) => (f.o.matchErr = err),
+      (f) => (f.o.deckErr = err),
+    ];
+    for (const setup of setups) {
+      const f = fake();
+      setup(f);
+      await handlePicksSubmission(f.deps, { ...raw, text });
+      expect(f.events.join(" ")).not.toContain("07700");
+      for (const k of ["claim", "fill", "ensureDeck", "loadView"] as const) {
+        expect(JSON.stringify(f.calls[k])).not.toContain("07700");
+      }
+    }
+    expect(allLogged()).not.toContain("07700");
+  });
+});

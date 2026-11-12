@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "db:test": "supabase test db",
     "db:cleanup": "node --env-file-if-exists=.env.local scripts/db-cleanup.mjs",
+    "llm:latency": "node --env-file-if-exists=.env.local scripts/llm-latency-check.mjs",
     "db:types": "supabase gen types typescript > src/lib/database.types.ts && oxfmt src/lib/database.types.ts"
   },
   "dependencies": {

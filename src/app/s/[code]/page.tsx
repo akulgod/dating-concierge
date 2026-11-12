@@ -6,8 +6,10 @@ import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
 import { JoinView } from "./views/join";
 import { ResultsView } from "./views/results";
+import { PicksView } from "./views/picks";
 import { ShareView } from "./views/share";
 import { SwipeView } from "./views/swipe";
+import { WaitingPicksView } from "./views/waiting-picks";
 import { WaitingView } from "./views/waiting";
 
 // /s/[code]: every link state renders here. resolveView (via loadSessionView)
@@ -53,8 +55,12 @@ async function SessionScreen({
       return <JoinView code={code} />;
     case "share":
       return <ShareView code={code} />;
+    case "picks":
+      return <PicksView code={code} />;
+    case "waiting_picks":
+      return <WaitingPicksView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />;
     case "swipe": {
-      const { deck } = state.session;
+      const { deck } = state;
       const cards = await getDeckActivities(state.remaining);
       const startIndex = deck.length - state.remaining.length;
       return <SwipeView code={code} cards={cards} total={deck.length} startIndex={startIndex} />;
@@ -66,7 +72,7 @@ async function SessionScreen({
       const [p1, p2] = state.participants;
       const liked = await getLikedIds(state.participants.map((p) => p.id));
       const { matches, nearMisses } = computeResults(
-        state.session.deck,
+        state.deck,
         liked.get(p1.id) ?? [],
         liked.get(p2.id) ?? [],
       );

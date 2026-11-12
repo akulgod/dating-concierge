@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 // Shared building blocks for the /s/[code] screens.
 
 const primaryButton =
-  "w-full rounded-full bg-gradient-to-r from-pink-500 to-orange-400 px-8 py-4 text-lg font-semibold text-white shadow-lg transition active:scale-95";
+  "w-full rounded-full bg-gradient-to-r from-pink-500 to-orange-400 px-8 py-4 text-lg font-semibold text-white shadow-lg transition active:scale-95 disabled:opacity-50";
 
 /** Outlined button style for secondary actions. */
 export const secondaryButton =
