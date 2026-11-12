@@ -55,8 +55,9 @@ async function SessionScreen({
       return <ShareView code={code} />;
     case "swipe": {
       const { deck } = state.session;
-      const cards = await getDeckActivities(deck.slice(state.cardIndex));
-      return <SwipeView code={code} cards={cards} total={deck.length} startIndex={state.cardIndex} />;
+      const cards = await getDeckActivities(state.remaining);
+      const startIndex = deck.length - state.remaining.length;
+      return <SwipeView code={code} cards={cards} total={deck.length} startIndex={startIndex} />;
     }
     case "waiting":
       return <WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />;

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isValidCode } from "@/lib/core/code";
 import { checkSwipe, isComplete } from "@/lib/core/swipe";
 import { SwipeInputSchema, type SwipeResult } from "@/lib/core/swipe-input";
-import { getSwipedActivityIds, insertGuest } from "@/lib/db/sessions";
+import { insertGuest } from "@/lib/db/sessions";
 import { insertSwipe, markFinished } from "@/lib/db/swipes";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
 import { loadSessionView } from "@/lib/session-view";
@@ -49,7 +49,7 @@ export async function recordSwipe(input: unknown): Promise<SwipeResult> {
   if (check !== "ok") return { ok: false, reason: check };
 
   await insertSwipe(state.caller.id, activityId, liked);
-  const finished = isComplete(state.session.deck, await getSwipedActivityIds(state.caller.id));
+  const finished = isComplete(state.session.deck, [...state.swipedIds, activityId]);
   if (finished) await markFinished(state.caller.id);
   return { ok: true, finished };
 }
@@ -61,7 +61,7 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
 
   const state = await loadSessionView(parsed.data, { skipShare: true });
   if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
-  if (!isComplete(state.session.deck, await getSwipedActivityIds(state.caller.id))) {
+  if (!isComplete(state.session.deck, state.swipedIds)) {
     return { ok: false, reason: "not_allowed" };
   }
   await markFinished(state.caller.id);

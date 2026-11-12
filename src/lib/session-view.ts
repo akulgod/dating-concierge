@@ -1,6 +1,5 @@
 import "server-only";
 import { isValidCode } from "@/lib/core/code";
-import { nextCardIndex } from "@/lib/core/deck";
 import { resolveView, type View } from "@/lib/core/view";
 import {
   getParticipantsAndCaller,
@@ -17,8 +16,10 @@ export type SessionView =
       view: Exclude<View, "not_found">;
       session: SessionRow;
       caller: ParticipantRow | null;
-      /** Caller's next card (deck.length when all are swiped); 0 for visitors. Only the caller's own swipes are read. */
-      cardIndex: number;
+      /** Deck ids the caller hasn't swiped yet, in deck order (whole deck for visitors). Only the caller's own swipes are read. */
+      remaining: string[];
+      /** Activity ids the caller has swiped. Server-side only. */
+      swipedIds: string[];
       callerSwipeCount: number;
       /** Both participants. Server-side only: never pass to a client component. */
       participants: ParticipantRow[];
@@ -47,5 +48,7 @@ export async function loadSessionView(
 
   const view = resolveView({ session, participants, caller, callerSwipeCount, now: new Date(), skipShare });
   if (view === "not_found") return notFound;
-  return { view, session, caller, cardIndex: nextCardIndex(session.deck, swipedIds), callerSwipeCount, participants };
+  const swiped = new Set(swipedIds);
+  const remaining = session.deck.filter((id) => !swiped.has(id));
+  return { view, session, caller, remaining, swipedIds, callerSwipeCount, participants };
 }

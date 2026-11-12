@@ -16,5 +16,15 @@ export function SwipeView({
   startIndex: number;
 }) {
   if (cards.length === 0) return <FinishSwiping code={code} />;
-  return <SwipeDeck code={code} cards={cards} total={total} startIndex={startIndex} />;
+  // Keyed on the cards: router.refresh() keeps client state, so a new set of
+  // remaining cards must remount the deck rather than reuse a stale index.
+  return (
+    <SwipeDeck
+      key={cards.map((c) => c.id).join(",")}
+      code={code}
+      cards={cards}
+      total={total}
+      startIndex={startIndex}
+    />
+  );
 }

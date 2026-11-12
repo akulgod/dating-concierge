@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { createSession, type CreateState } from "./actions";
-import { PrimaryButton } from "./s/[code]/views/ui";
+import { PrimaryButton, secondaryButton } from "./s/[code]/views/ui";
 
 export function StartButton({
   label = "Start",
@@ -24,7 +24,7 @@ export function StartButton({
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-full border-2 border-foreground/15 px-8 py-3 font-semibold transition active:scale-95"
+          className={secondaryButton}
         >
           {pending ? "Starting…" : label}
         </button>

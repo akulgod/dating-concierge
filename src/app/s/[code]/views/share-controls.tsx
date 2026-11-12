@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PrimaryLink } from "./ui";
+import { PrimaryLink, secondaryButton } from "./ui";
 
 const subscribe = () => () => {};
-const secondary =
-  "w-full rounded-full border-2 border-foreground/15 px-8 py-3 font-semibold transition active:scale-95";
 
 export function ShareControls({ code, showStart = true }: { code: string; showStart?: boolean }) {
   // Browser-only values, read after hydration so server and client HTML match.
@@ -51,7 +49,7 @@ export function ShareControls({ code, showStart = true }: { code: string; showSt
       >
         {url ?? " "}
       </p>
-      <button type="button" onClick={copy} disabled={!url} className={secondary}>
+      <button type="button" onClick={copy} disabled={!url} className={secondaryButton}>
         {status === "copied" ? "Copied!" : "Copy link"}
       </button>
       {status === "failed" && (
@@ -60,7 +58,7 @@ export function ShareControls({ code, showStart = true }: { code: string; showSt
         </p>
       )}
       {canShare && (
-        <button type="button" onClick={share} className={secondary}>
+        <button type="button" onClick={share} className={secondaryButton}>
           Share
         </button>
       )}

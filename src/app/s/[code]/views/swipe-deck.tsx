@@ -74,6 +74,7 @@ export function SwipeDeck({
         return;
       }
       queue.current.shift();
+      setSaveFailed(false);
       if (!result.ok) {
         if (result.reason === "not_allowed" || result.reason === "finished") {
           // The server knows which view this person should see now.

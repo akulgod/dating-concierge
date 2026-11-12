@@ -1,19 +1,42 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { finishSwiping } from "../actions";
+import { secondaryButton } from "./ui";
 
-// Every card is swiped but finished_at isn't set (the last save was interrupted): repair it once.
+// Every card is swiped but finished_at isn't set (the last save was interrupted): repair it.
+// router.refresh() keeps this component's state, so a failure offers a retry (which bumps
+// `attempt` and re-runs the effect) rather than relying on a remount.
 export function FinishSwiping({ code }: { code: string }) {
   const router = useRouter();
-  const started = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+  const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
+
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
+    let current = true;
     finishSwiping(code)
-      .catch((err) => console.error(err))
-      .finally(() => router.refresh());
-  }, [code, router]);
-  return <p className="text-foreground/60">Wrapping up…</p>;
+      .then((result) => {
+        if (!result.ok && result.reason !== "not_allowed") throw new Error(result.reason);
+        // ok, or not_allowed (the server already shows another view): let it pick.
+        router.refresh();
+      })
+      .catch((err) => {
+        console.error(err);
+        if (current) setFailedAttempt(attempt);
+      });
+    return () => {
+      current = false;
+    };
+  }, [code, router, attempt]);
+
+  if (failedAttempt !== attempt) return <p className="text-foreground/60">Wrapping up…</p>;
+  return (
+    <div role="alert" className="flex w-full flex-col items-center gap-3">
+      <p>Couldn&apos;t finish up.</p>
+      <button type="button" onClick={() => setAttempt((n) => n + 1)} className={secondaryButton}>
+        Try again
+      </button>
+    </div>
+  );
 }
