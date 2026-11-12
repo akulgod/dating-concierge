@@ -1,0 +1,28 @@
+name: Cleanup expired sessions
+
+# Enforces the 7-day retention rule on the hosted database. Needs two repo
+# secrets (Settings > Secrets and variables > Actions): SUPABASE_URL and
+# SUPABASE_SECRET_KEY. The daily database call also keeps the free-tier
+# Supabase project from pausing for inactivity.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run db:cleanup
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

@@ -161,3 +161,4 @@ None open. Resolved 2026-11-12:
 - 2026-11-12 draft written
 - 2026-11-12 approved by user with recommended answers; status set to building
 - 2026-11-12 T04–T07 built; near-miss deducibility reviewed and accepted; status shipped (PR). Deploy is T08.
+- 2026-11-12 T08 done: deployed to https://dating-concierge-psi.vercel.app/ (Vercel Hobby + Supabase Free); two-phone smoke test passed. Daily `db:cleanup` runs via .github/workflows/cleanup.yml.
