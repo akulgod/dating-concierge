@@ -123,7 +123,7 @@ Most development will run in Claude cloud sessions (claude.ai/code): a fresh Ubu
 | T05 | Landing + `createSession` + share screen (copy / native share) | sonnet | T04 | D | done |
 | T06 | Swipe deck UI + `recordSwipe` + finish | sonnet | T04 | D | done |
 | T07 | Waiting (polling) + results (matches / near-misses / swipe again) + `db:cleanup` | sonnet | T05, T06 | E | done |
-| T08 | Deploy: hosted Supabase + Vercel, two-phone smoke test | sonnet (with user) | T07 | F | todo |
+| T08 | Deploy: hosted Supabase + Vercel, two-phone smoke test | sonnet (with user) | T07 | F | done |
 
 T02 and T03 can run in parallel in separate sessions. They touch different files, except `package.json` scripts, which is a trivial merge. T05 and T06 can also run in parallel.
 T04 is `opus` because `resolveView` is the security boundary: it decides who sees what.
