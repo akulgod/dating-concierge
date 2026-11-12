@@ -1,7 +1,7 @@
 # T05: Core: fallback word matcher and model-output check
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T04
 Parallel group: C (with T06)
