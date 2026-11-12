@@ -31,7 +31,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
 ## Current status & build order
-T01–T06 are done: the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, `resolveView` with `/s/[code]` (join, full, expired and not-found screens), the landing page with `createSession` and the share screen, and the swipe deck with `recordSwipe`. Waiting and results are placeholders for T07. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
+T01–T07 are done: the Next.js scaffold, cloud tooling and CI, the database schema with 25 seeded activities and `generateCode`, `resolveView` with `/s/[code]` (join, full, expired and not-found screens), the landing page with `createSession` and the share screen, the swipe deck with `recordSwipe`, and waiting (polling) plus results with "Swipe again" and `db:cleanup`. Only T08 (deploy) remains. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
 1. **core-loop** (milestone 1): fixed deck of ~25 generic hand-curated activities; reveal after both finish; near-misses + "Swipe again" on zero matches; polling, not realtime.
 2. Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
