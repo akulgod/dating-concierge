@@ -1,7 +1,7 @@
 # T07: LLM client (fetch + Zod, timeout, fallback) and `.env.example`
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02, T04, T05
 Parallel group: LLM (starts once T02 is done; may run alongside T08 or T09, disjoint files)
@@ -222,3 +222,4 @@ For each: `allLogged()` contains neither `"07700"` nor `"call me"`, and the retu
 - Wiring into a Server Action (T10). Loading the catalogue from the DB (T08).
 
 ## Notes / blocked reason
+Built as designed with T02's values (gpt-6-luna, effort none, 500 tokens, 3000 ms). No deviations, no files outside the list. Tests stub fetch; mutation check (dropping the timeout classification) failed both AT43 tests. server.ts is not unit-tested (T13 covers it). In interpret.ts, the fetch and the body read share one try, so a body-read failure after abort is classified as timeout/network.
