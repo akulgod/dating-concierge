@@ -34,6 +34,8 @@ You may only create or edit files under `.claude/features/<slug>/`. Use the shel
    - Risks and the decisions you made, briefly with why.
 3. **Map every `AT#` in the spec to a task and a test type** (DB/access tests, unit, integration, end-to-end, as the repo supports); otherwise a precise manual check (steps + expected result). No AT may be left unmapped.
 
+4. **Specify the tests, don't leave them to the implementer.** For each task, the `## Tests` section lists concrete test cases derived from the `AT#`s it covers: test file path, test name, setup/input, and the exact expected result. Include the negative and access-denied cases and the edge cases (e.g. zero matches, one person finished, expired or full session). The implementer writes these tests first, sees them fail, then builds to make them pass. They may add more tests but may not weaken or drop yours. Where an `AT#` can only be checked by hand (UI, cookies, polling), write the manual check as numbered steps with expected results, and flag it so it goes in the PR. If the flow is only fully testable once several tasks have landed, say which task finally covers it.
+
 ## How to split into tasks
 - **Atomic:** one concern, one commit, roughly ≤ 200 changed lines and ≤ 5 files. It leaves the app building, lint/typecheck green, and tests passing. If you can't say how a task is verified, it's not a task yet.
 - **Self-contained:** the task file has everything needed: context files to read, the exact design excerpt it implements (copy it in; don't just say "see plan"), files to create or modify, steps, tests to write, and done criteria as runnable commands. An agent with no memory of this conversation should be able to do it.

@@ -24,7 +24,10 @@ Covers: <AT# list>
 1.
 
 ## Tests
-<!-- Tests to write in this task, with the AT# each proves. Include the negative/access-denied cases. -->
+<!-- Specified by the senior-developer from the AT#s. Write these FIRST, watch them fail, then implement. Don't weaken or drop any; you may add more.
+Per case: file path, test name, setup/input, expected result, AT# proved. Include negative/access-denied and edge cases.
+Manual checks (UI, cookies, polling): numbered steps + expected result, marked "manual" so they go in the PR. -->
+-
 -
 
 ## Done when
