@@ -14,4 +14,9 @@ npm run dev      # http://localhost:3000
 npm run check    # lint + typecheck
 npm test         # unit tests (Vitest)
 npm run build
+
+npx supabase start   # local database (Docker), ports 553xx
+npm run db:test      # database tests (pgTAP)
 ```
+
+Copy `.env.example` to `.env.local` and fill it from `npx supabase status -o env`.

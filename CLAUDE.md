@@ -31,7 +31,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
 ## Current status & build order
-T01 (Next.js scaffold) is done; the app is still a placeholder page. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
+T01–T03 are done: the Next.js scaffold, cloud tooling and CI, and the database schema with 25 seeded activities and `generateCode`. The app is still a placeholder page. Milestone 1 is planned in `.claude/features/core-loop/` (`spec.md`, `plan.md`; approved 2026-11-12, status `building`).
 1. **core-loop** (milestone 1): fixed deck of ~25 generic hand-curated activities; reveal after both finish; near-misses + "Swipe again" on zero matches; polling, not realtime.
 2. Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
@@ -56,13 +56,17 @@ Node 26 (`.nvmrc`).
 - `npm run check`: lint (`eslint`) + typecheck (`next typegen && tsc --noEmit`)
 - `npm test`: Vitest, files matching `src/**/*.test.ts`. Run a single file with `npx vitest run src/lib/core/view.test.ts`, or a single test with `-t "<name>"`. Use `npm run test:watch` while iterating.
 
-Database commands (added in T03):
-- `npx supabase start` (needs Docker), `npx supabase migration up`, `npx supabase test db` (pgTAP), `npm run db:types`
-- `npm run db:cleanup`: deletes expired sessions.
+Database (local Supabase, needs Docker). This project uses ports **553xx** (API `127.0.0.1:55321`, DB `55322`) so it can run alongside other local Supabase projects on the default 543xx ports.
+- `npx supabase start`, then copy `API_URL` and `SECRET_KEY` from `npx supabase status -o env` into `.env.local` (see `.env.example`).
+- `npx supabase migration up` applies new migrations. `npm run db:test` (`supabase test db`) runs the pgTAP tests in `supabase/tests/`.
+- `npm run db:types` regenerates `src/lib/database.types.ts`. Run it after any schema change and commit the result; CI fails if it's stale.
 - Never run `npx supabase db reset` against someone's local data without asking.
+- `npm run db:cleanup` (deletes expired sessions) arrives in T07.
 
 ## Conventions
 - New migrations with `npx supabase migration new <name>`; never edit an applied migration. Every table gets RLS and a pgTAP test in `supabase/tests/`. Tests scope counts to their own fixture ids.
+- Default privileges for `anon`/`authenticated` are revoked (migration `harden_default_privileges`), so new tables and functions are unreachable from the browser unless a migration grants access, which milestone 1 never does.
+- The activity catalogue is seeded by migration, not `seed.sql`, so hosted databases get it too. Change it with a new migration, and retire rows with `active = false` rather than deleting them: session decks reference activity ids.
 - `import 'server-only'` in anything that touches the secret key. Validate Server Action input with Zod.
 - Avoid central files that every task edits (registries, giant constants); parallel sessions should rarely conflict.
 - No new dependencies, env vars or hosted services without the user's OK.

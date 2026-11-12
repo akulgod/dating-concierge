@@ -27,7 +27,7 @@ fi
 # replaces this with the local Supabase stack's keys when DB work needs them.
 if [ ! -f .env.local ]; then
   cat > .env.local <<'ENV'
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55321
 SUPABASE_SECRET_KEY=sb_secret_ci_placeholder
 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
 ENV
