@@ -46,7 +46,9 @@ export async function loadSessionView(
 
   const tokenHash = await readCallerTokenHash(session.id);
   const { participants, caller } = await getParticipantsAndCaller(session.id, tokenHash);
-  const submitted = await getSubmittedParticipantIds(participants.map((p) => p.id));
+  // Picks only matter until the deck exists; skip the query for built-deck sessions (every swipe and poll).
+  const submitted =
+    session.deck === null ? await getSubmittedParticipantIds(participants.map((p) => p.id)) : new Set<string>();
 
   // Repair (R14): both picks are in but the deck was never built (e.g. a failed build).
   if (

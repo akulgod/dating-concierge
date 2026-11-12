@@ -1,6 +1,6 @@
 # Preferences: pick what you're into, swipe 5 cards
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: preferences
 Build order: #2 (new; first feature after milestone 1 core-loop)
 Depends on: core-loop (shipped). Reuses its session, participant, swipe, waiting, results and expiry behaviour.

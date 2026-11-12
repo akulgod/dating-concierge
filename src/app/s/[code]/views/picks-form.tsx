@@ -22,6 +22,8 @@ const chipOn = "border-transparent bg-gradient-to-r from-pink-500 to-orange-400 
 
 export function PicksForm({ code }: { code: string }) {
   const [selected, setSelected] = useState<Set<Category>>(new Set());
+  // Controlled, so React's post-action form reset doesn't wipe the text after an error.
+  const [text, setText] = useState("");
   const [state, formAction, pending] = useActionState<PicksState, FormData>(
     submitPicks.bind(null, code),
     { error: null },
@@ -66,6 +68,8 @@ export function PicksForm({ code }: { code: string }) {
         <textarea
           id="picks-text"
           name="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
           maxLength={MAX_TEXT_LENGTH}
           rows={2}
           placeholder="e.g. bowling, pottery, something cosy"
