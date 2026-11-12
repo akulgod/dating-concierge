@@ -1,7 +1,7 @@
 # T13: createSession without deck; remove buildDeck; bundle check
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T12
 Parallel group: I (sequential)
@@ -83,3 +83,6 @@ Automated:
 - Running `npx supabase db push` against the hosted project (the user does that before merging, per plan.md *Ops & config*).
 
 ## Notes / blocked reason
+
+Implemented as designed. npm test 225 passed, check, build, db:test green; AT49 grep empty (exit 1); no buildDeck/listActivitiesForDeck left in src.
+Manual checks M1-M14 NOT run (cloud VM, no UI/real key): left for the user.
