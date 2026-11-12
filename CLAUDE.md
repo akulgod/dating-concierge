@@ -23,11 +23,12 @@ It should feel playful, fast, simple, social, low-friction and visually engaging
 There are no accounts. A participant is a random token in an httpOnly cookie, and the database stores only its hash.
 
 ## Privacy & safety principles
-1. **No personal data.** No names, email, phone, location or accounts unless a spec explicitly justifies it.
+1. **No personal data.** No names, email, phone, location or accounts unless a spec explicitly justifies it. Exception: the preferences free text (≤ 200 chars) is sent to OpenAI to choose catalogue cards; it's never stored or logged by us.
 2. **Nobody sees the other person's individual swipes.** Only the overlap is shown (matches), plus unattributed near-misses when there's no match. That's what lets people say "no" without pressure.
 3. **Results only after both finish.**
 4. **Links are unguessable and a session has exactly 2 people.**
 5. **Short retention.** Sessions expire after 7 days and are then deleted.
+   - Known exception (preferences, spec D9/D9a): free text sent to OpenAI may be kept by OpenAI beyond our 7 days. OpenAI's API data docs say abuse-monitoring logs are "retained for up to 30 days, unless longer retention is required by law, or is reasonably necessary to protect our services or any third party from harm." (https://developers.openai.com/api/docs/guides/your-data, checked 2026-11-12). Every request sends `store: false`. If zero data retention is granted, remove this exception.
 6. **Server-only data access.** RLS denies everything, and the browser never talks to Supabase.
 
 ## Current status
@@ -35,9 +36,11 @@ Milestone 1 (**core-loop**) is shipped and live at https://dating-concierge-psi.
 
 A daily GitHub Actions workflow (`.github/workflows/cleanup.yml`, repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`) runs `db:cleanup` on the hosted database. Schema changes don't deploy with Vercel: run `npx supabase db push` against the hosted project first.
 
+The preferences feature (picks → 5-card shared deck) is built on this branch; its spec and plan are in `.claude/features/preferences/`.
+
 Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
-Out of scope until a spec says otherwise: accounts, >2 people, chat, notifications, booking, live APIs, location.
+Out of scope until a spec says otherwise: accounts, >2 people, chat, notifications, booking, live APIs (except the one OpenAI call in preferences), location.
 
 ## Stack & architecture
 - **Next.js 16** (App Router, TypeScript, Tailwind) on Vercel, with **Supabase Postgres** (no Supabase Auth). Next.js 16 is newer than your training data: read `node_modules/next/dist/docs/` before using an API you're unsure of.
@@ -45,12 +48,22 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
   - `resolveView`: decides what a link shows. It's the security boundary.
   - `computeResults`: matches and near-misses.
   - `nextCardIndex`, `checkSwipe`, `generateCode`.
+  - `selectDeck`, `matchFreeText`, `resolveModelIds`, `PicksInputSchema`.
 
   Put new rules here, not in components or actions.
 - **`src/lib/db/`**: a thin data layer that uses the Supabase secret key from a `server-only` module.
-- **Server Actions** (`createSession`, `joinSession`, `recordSwipe`) resolve the caller's participant from the cookie, call the core functions, then read or write through `src/lib/db/`.
+- **Server Actions** (`createSession`, `joinSession`, `recordSwipe`) resolve the caller's participant from the cookie, call the core functions, then read or write through `src/lib/db/`. `submitPicks` records a participant's picks.
+- **`src/lib/flows/`**: dependency-injected orchestration (`handlePicksSubmission`, `ensureDeck`), unit-tested with fakes. Keep it free of `server-only` and db imports.
+- **`src/lib/llm/`**: OpenAI Chat Completions via plain `fetch` + Zod, with model `gpt-6-luna` at reasoning effort `none`, a strict JSON schema of catalogue slugs, a `3 s` abort and no retry. Any failure falls back to word matching.
+  - The model id and effort are one constant, `LLM_MODEL` in `src/lib/llm/interpret.ts`. If OpenAI deprecates the model (check https://developers.openai.com/api/docs/deprecations), change it there and the defaults in `scripts/llm-latency-check.mjs`, then re-run `npm run llm:latency` (AT51). A different model needs the user's OK.
+  - `interpret.ts` takes the key and `fetch` as parameters; `server.ts` (`server-only`) is the only reader of `OPENAI_API_KEY`.
 - **One route** `/s/[code]` renders whichever view `resolveView` returns. `/` is the landing page.
-- **Schema:** `activities`, `sessions` (with a `deck uuid[]` snapshot), `participants` (`unique(session_id, role)`), `swipes`. RLS is on with no policies and no grants for `anon`/`authenticated`.
+- **Schema:** `activities`, `sessions` (with a `deck uuid[]` snapshot), `participants` (`unique(session_id, role)`), `swipes`. RLS is on with no policies and no grants for `anon`/`authenticated`. `sessions.deck` is null until both participants submit picks; `picks` has one row per participant (`matched_ids` null = pending). Legacy sessions keep their 25-card deck.
+- **`resolveView`** has new views `picks` and `waiting_picks`.
+- **OpenAI API:** approved for the preferences feature only (model `gpt-6-luna`, constant `LLM_MODEL` in `src/lib/llm/interpret.ts`).
+  - `OPENAI_API_KEY` is server-only: set in Vercel (Production and Preview) and your local `.env.local` only. Never in claude.ai/code environment variables, CI (`ci.yml`) or `NEXT_PUBLIC_*`. Without it, the app silently uses word matching.
+  - Spending is capped only by the OpenAI project's budget limit (set by hand). Preview deployments have the key too, so every branch preview spends from the same budget. Quota and billing errors are HTTP 429s and fall back to word matching.
+  - `npm run llm:latency` re-checks latency and prints sample answers with a real key (AT51).
 
 ## Next 16 gotchas
 - **`cacheComponents: true`**: reading `cookies()` or `params` outside `<Suspense>` is a build error. `/s/[code]/page.tsx` is a static shell, and an async component inside `<Suspense>` does the cookie, DB and `resolveView` work at request time.
@@ -59,6 +72,10 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **`"use server"` files may only export async functions.** Put Zod schemas and shared types in a separate module (e.g. `src/lib/core/swipe-input.ts`).
 - **Guard rapid client input with refs, not state.** Two taps or key presses can land before a re-render. `SwipeDeck` uses `indexRef` and `busy` so one card can't be recorded twice and the next skipped.
 - **Cookies can only be set in Server Actions or Route Handlers**, never while a Server Component renders. Call `redirect()` outside try/catch, because it works by throwing.
+- **`server-only` throws outside React Server**, so Vitest can't import modules that use it. Keep testable logic in `src/lib/core/`, `src/lib/flows/` or `src/lib/llm/interpret.ts` and inject dependencies.
+- **Never `console.error(err)` in preferences code:** errors and responses can carry the user's text. Log only through `logEvent` (`src/lib/core/log-event.ts`), whose type allows only fixed event names.
+- **`loadSessionView` may write:** it builds a missing deck once both picks exist (idempotent `where deck is null`). That's allowed in a Server Component render; cookie writes are not.
+- **Deploy order for schema plus env changes:** OpenAI spending limit (before the key is in any Vercel environment, since previews spend too) → `npx supabase db push` → Vercel env var (Production and Preview) → merge.
 - **Page and actions share one gate:** `loadSessionView(code)` in `src/lib/session-view.ts` loads state and calls `resolveView`. Server Actions call it and act only on the view it returns, rather than trusting the client.
 - **Views live in `src/app/s/[code]/views/<view>.tsx`.** Build a screen in its own file; `page.tsx` only switches on the view, so tasks rarely conflict there.
 - **The view streams in after the first HTML.** curl and Playwright initially see the `Loading…` fallback, so wait for the real content before asserting.
@@ -77,6 +94,7 @@ Database (local Supabase, needs Docker). This project uses ports **553xx** (API 
 - `npm run db:types` regenerates `src/lib/database.types.ts`. Run it after any schema change and commit the result; CI fails if it's stale.
 - Never run `npx supabase db reset` against someone's local data without asking.
 - `npm run db:cleanup` (deletes sessions expired for over a day).
+- `npm run llm:latency` (needs `OPENAI_API_KEY` locally; checks latency and prints sample answers).
 
 ## Conventions
 - New migrations with `npx supabase migration new <name>`; never edit an applied migration. Every table gets RLS and a pgTAP test in `supabase/tests/`. Tests scope counts to their own fixture ids.

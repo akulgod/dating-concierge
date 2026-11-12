@@ -1,7 +1,7 @@
 # T14: CLAUDE.md: OpenAI exception and preferences architecture (R27)
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02 (final model, timeout). Recommended to run after T13 so it describes the final code.
 Parallel group: J (any time after T02; recommended last)
@@ -87,3 +87,4 @@ Edit CLAUDE.md in place: keep its style and brevity, and add rather than rewrite
 - Any code. Spec or plan status changes. Changing `.claude/settings.json` or hooks.
 
 ## Notes / blocked reason
+Used T02 final values: gpt-6-luna, effort none, timeout 3 s. Only CLAUDE.md edited. The spending limit is still unconfirmed in T02 (pre-deploy blocker); CLAUDE.md states the deploy order.
