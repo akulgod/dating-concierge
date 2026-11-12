@@ -1,7 +1,7 @@
 # T02: User: data controls, latency and quality run (AT51), spending limit
 
 Feature: preferences
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: user (manual). Not for the implementer agent. The user does the steps; the main session records the results below and sets the status.
 Depends on: T01 (the script)
 Parallel group: B (user, out of band; runs while T03–T06, T08, T09 are built)
@@ -90,3 +90,10 @@ Quality verdict: pass / fail; Q1–Q4 answers: …
 Final T07 values: LLM_MODEL = { id: …, reasoningEffort: … }, LLM_MAX_OUTPUT_TOKENS=…, LLM_TIMEOUT_MS=…
 Spending limit: set on <date> / deferred
 -->
+
+### Results (recorded 2026-11-12 from the user's local run)
+- Data controls: user confirms sharing inputs/outputs for training is OFF.
+- Latency summary: `p50=1600ms p90=1902ms max=2826ms`, max completion tokens=30, max reasoning tokens=0, truncated=0, `AT51 latency PASS (20/20 valid within 3000ms)`. The 2826 ms max was the first call (cold connection).
+- Quality verdict: pass. Q1-Q4 PASS. Read by the main session: "pottery" -> Try a class; "something cosy" has nothing from Active; "bowling or karaoke" -> both; injection text -> no ids (none). Minor looseness: "get our heart rate up" includes bowling and mini golf.
+- Final T07 values: LLM_MODEL = { id: "gpt-6-luna", reasoningEffort: "none" }, LLM_MAX_OUTPUT_TOKENS=500, LLM_TIMEOUT_MS=3000 (unchanged).
+- Spending limit: NOT yet confirmed. Must be set before OPENAI_API_KEY goes into Vercel (Production and Preview). Pre-deploy blocker, does not gate T07.
