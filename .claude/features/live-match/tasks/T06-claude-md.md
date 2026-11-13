@@ -1,7 +1,7 @@
 # T06: CLAUDE.md principle 3 exception and final checks
 
 Feature: live-match
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T05
 Covers: AT25, AT22 (review), AT20 (results tests unchanged)
@@ -50,3 +50,11 @@ Review checks (commands; all must hold). Set `BASE=$(git merge-base HEAD origin/
 - Any code change. Setting the spec or plan to `shipped`/`done` (the main session does that).
 
 ## Notes / blocked reason
+
+Review check outputs (BASE=db4fb11):
+- AT25: principle 3 line printed by grep -F; `grep -n live-match CLAUDE.md` shows lines 28, 43 (Current status paragraph), 45, 105.
+- AT22 file list (supabase/, .env.example, database.types.ts, next.config.ts, package*.json): empty.
+- AT22 grep of added lines: only `306:+        onError: (err) => console.error(err),`.
+- AT20 results files diff: empty.
+- Gates: npm run check, npm test, npm run build all pass.
+- Extra (user-approved): reworded "preferences ... built on this branch" to "is shipped", and design-system to "is shipped (merged)".

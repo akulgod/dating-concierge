@@ -25,7 +25,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 ## Privacy & safety principles
 1. **No personal data.** No names, email, phone, location or accounts unless a spec explicitly justifies it. Exception: the preferences free text (≤ 200 chars) is sent to OpenAI to choose catalogue cards; it's never stored or logged by us.
 2. **Nobody sees the other person's individual swipes.** Only the overlap is shown (matches), plus unattributed near-misses when there's no match. That's what lets people say "no" without pressure.
-3. **Results only after both finish.**
+3. **Results only after both finish.** One exception: when you like a card the other person has already liked, you're told it's a match for that card at that moment (live-match spec). Nothing else is shown before both finish, and the person who liked first sees nothing until results.
 4. **Links are unguessable and a session has exactly 2 people.**
 5. **Short retention.** Sessions expire after 7 days and are then deleted.
    - Known exception (preferences, spec D9/D9a): free text sent to OpenAI may be kept by OpenAI beyond our 7 days. OpenAI's API data docs say abuse-monitoring logs are "retained for up to 30 days, unless longer retention is required by law, or is reasonably necessary to protect our services or any third party from harm." (https://developers.openai.com/api/docs/guides/your-data, checked 2026-11-12). Every request sends `store: false`. If zero data retention is granted, remove this exception.
@@ -36,11 +36,13 @@ Milestone 1 (**core-loop**) is shipped and live at https://dating-concierge-psi.
 
 A daily GitHub Actions workflow (`.github/workflows/cleanup.yml`, repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`) runs `db:cleanup` on the hosted database. Schema changes don't deploy with Vercel: run `npx supabase db push` against the hosted project first.
 
-The preferences feature (picks → 5-card shared deck) is built on this branch; its spec and plan are in `.claude/features/preferences/`.
+The preferences feature (picks → 5-card shared deck) is shipped; its spec and plan are in `.claude/features/preferences/`.
 
-The design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) is built on this branch; its spec and plan are in `.claude/features/design-system/`.
+The design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) is shipped (merged); its spec and plan are in `.claude/features/design-system/`.
 
-Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
+The live match ("It's a match!" pop-up for whoever likes a card second, as the reply to their own swipe; no polling or storage) is built on this branch; its spec and plan are in `.claude/features/live-match/`.
+
+Later candidates: a celebratory results reveal (live-match D3), real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
 Out of scope until a spec says otherwise: accounts, >2 people, chat, notifications, booking, live APIs (except the one OpenAI call in preferences), location.
 
@@ -51,11 +53,12 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
   - `computeResults`: matches and near-misses.
   - `nextCardIndex`, `checkSwipe`, `generateCode`.
   - `selectDeck`, `matchFreeText`, `resolveModelIds`, `PicksInputSchema`.
+  - `isLiveMatch` (match only when both saved answers are likes and the other's was saved strictly first) and the client `match-queue` reducer.
 
   Put new rules here, not in components or actions.
 - **`src/lib/db/`**: a thin data layer that uses the Supabase secret key from a `server-only` module.
-- **Server Actions** (`createSession`, `joinSession`, `recordSwipe`) resolve the caller's participant from the cookie, call the core functions, then read or write through `src/lib/db/`. `submitPicks` records a participant's picks.
-- **`src/lib/flows/`**: dependency-injected orchestration (`handlePicksSubmission`, `ensureDeck`), unit-tested with fakes. Keep it free of `server-only` and db imports.
+- **Server Actions** (`createSession`, `joinSession`, `recordSwipe`) resolve the caller's participant from the cookie, call the core functions, then read or write through `src/lib/db/`. `submitPicks` records a participant's picks. `recordSwipe` delegates to `handleSwipe` (`src/lib/flows/record-swipe.ts`) and its reply carries `match`.
+- **`src/lib/flows/`**: dependency-injected orchestration (`handlePicksSubmission`, `ensureDeck`, `handleSwipe`, `saveWithRetry`), unit-tested with fakes. Keep it free of `server-only` and db imports.
 - **`src/lib/llm/`**: OpenAI Chat Completions via plain `fetch` + Zod, with model `gpt-6-luna` at reasoning effort `none`, a strict JSON schema of catalogue slugs, a `3 s` abort and no retry. Any failure falls back to word matching.
   - The model id and effort are one constant, `LLM_MODEL` in `src/lib/llm/interpret.ts`. If OpenAI deprecates the model (check https://developers.openai.com/api/docs/deprecations), change it there and the defaults in `scripts/llm-latency-check.mjs`, then re-run `npm run llm:latency` (AT51). A different model needs the user's OK.
   - `interpret.ts` takes the key and `fetch` as parameters; `server.ts` (`server-only`) is the only reader of `OPENAI_API_KEY`.
@@ -99,6 +102,7 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **Cookies can only be set in Server Actions or Route Handlers**, never while a Server Component renders. Call `redirect()` outside try/catch, because it works by throwing.
 - **`server-only` throws outside React Server**, so Vitest can't import modules that use it. Keep testable logic in `src/lib/core/`, `src/lib/flows/` or `src/lib/llm/interpret.ts` and inject dependencies.
 - **Never `console.error(err)` in preferences code:** errors and responses can carry the user's text. Log only through `logEvent` (`src/lib/core/log-event.ts`), whose type allows only fixed event names.
+- **Live match reads one card of the other person.** Only `handleSwipe` may read the other participant's swipe, for the one activity in the request, only for a like and only in the `swipe` view; it never logs. Pass replies must stay identical whatever the other did (live-match R4).
 - **`loadSessionView` may write:** it builds a missing deck once both picks exist (idempotent `where deck is null`). That's allowed in a Server Component render; cookie writes are not.
 - **Deploy order for schema plus env changes:** OpenAI spending limit (before the key is in any Vercel environment, since previews spend too) → `npx supabase db push` → Vercel env var (Production and Preview) → merge.
 - **Page and actions share one gate:** `loadSessionView(code)` in `src/lib/session-view.ts` loads state and calls `resolveView`. Server Actions call it and act only on the view it returns, rather than trusting the client.
