@@ -1,7 +1,7 @@
 # T01: Tokens, dark theme, focus ring and Bricolage font
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none (Step 0 in plan.md must have committed the spec, reference, plan and tasks; otherwise the tree is dirty and you stop)
 Parallel group: A
@@ -222,3 +222,9 @@ Test cases:
 - Any `dark:` variant, `<meta name="theme-color">`, toggle, or edit to `reference/`, `src/lib/`, `next.config.ts` or `package.json`.
 
 ## Notes / blocked reason
+
+- Built as designed; no deviations. Files touched: only the three listed plus this task file.
+- Bricolage `.woff2` total in `.next/static/media/` (with `opsz`): 120,564 bytes (3 files: 76,868 + 30,636 + 13,060; the only fonts in the build). For plan question 1.
+- Built CSS: 4 Bricolage `@font-face` rules, 0 Geist, dark block present.
+- `npm run check` reports 2 pre-existing lint warnings in `reference/components/bundle.js` (0 errors); unrelated.
+- Manual checks 1-5 (AT9, AT10, AT14) NOT run: cloud session cannot open a browser. Left for the PR as manual checks.
