@@ -1,7 +1,7 @@
 # T03: ActivityCard, Chip and category art
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Parallel group: B (alongside T02)
@@ -72,3 +72,5 @@ Checks with `npm run build`:
 - Any change under `src/lib/`.
 
 ## Notes / blocked reason
+
+No deviations. Only activity-card.tsx changed. Manual UI checks (AT8, R7 by code reading, AT11 art) left for the PR.
