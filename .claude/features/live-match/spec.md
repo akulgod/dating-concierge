@@ -6,7 +6,7 @@ Build order: new (milestone 2 candidate; CLAUDE.md "Later candidates": live "It'
 Depends on: core-loop (shipped), preferences (5-card deck, built on this branch), design-system ("Swipe it out", built on this branch)
 
 ## Summary
-Today both people swipe alone, and the only payoff is the results screen after both finish, which arrives through the waiting screen's 3 s poll. This feature adds one playful moment. When you like a card the other person has **already** liked, an "It's a match!" pop-up names that card straight away. The pop-up goes only to the person who liked second, as the reply to their own swipe. The first person's screen never changes, nothing is pushed to anyone, and nothing new is stored. This is a small, explicit exception to principle 3 ("Results only after both finish"), so it needs the user's approval (Open question 1).
+Today both people swipe alone, and the only payoff is the results screen after both finish, which arrives through the waiting screen's 3 s poll. This feature adds one playful moment. When you like a card the other person has **already** liked, an "It's a match!" pop-up names that card straight away. The pop-up goes only to the person who liked second, as the reply to their own swipe. The first person's screen never changes, nothing is pushed to anyone, and nothing new is stored. This is a small, explicit exception to principle 3 ("Results only after both finish"). The user accepted it (D1).
 
 ## Problem & users
 - **Creator** and **Guest** (CLAUDE.md roles): two people deciding what to do together. A 5-card deck (preferences) takes about 15–30 seconds to swipe. The only reward comes at the end, after a waiting screen. Agreeing on something ("we both want bowling!") is the fun part, and right now it's delayed and flat.
@@ -22,14 +22,14 @@ Facts that frame this:
 
 | Option | What the second liker learns, and when | What the first liker learns | Is a pass inferable? | Effect on "say no without pressure" | Principle 3 | Transport |
 |---|---|---|---|---|---|---|
-| **(a) Live pop-up for the second liker only** (recommended) | That the other person liked this one card, at the moment of their own like. Nothing they won't learn at results anyway, just earlier. | Nothing live. They see the match at results. | Partly, and only for cards you liked. A like with no pop-up means the other person passed **or hasn't reached that card yet**. The app never shows their progress, so the two can't be told apart. If you know they're done (you're sitting together, or they told you), it reads as a pass. Results reveal the same fact later. | Small. A pass is never announced, and the person who passed sees nothing. The new risk is a mid-swipe "you said no to X?" when the two are together. They can already have that exchange at results. | Broken for one fact per mutual like, shown only to the person who completed the match. **Smallest exception** (see R17). | None new. The match comes back as the reply to the swipe the person just made. |
+| **(a) Live pop-up for the second liker only** (chosen, D1) | That the other person liked this one card, at the moment of their own like. Nothing they won't learn at results anyway, just earlier. | Nothing live. They see the match at results. | Partly, and only for cards you liked. A like with no pop-up means the other person passed **or hasn't reached that card yet**. The app never shows their progress, so the two can't be told apart. If you know they're done (you're sitting together, or they told you), it reads as a pass. Results reveal the same fact later. | Small. A pass is never announced, and the person who passed sees nothing. The new risk is a mid-swipe "you said no to X?" when the two are together. They can already have that exchange at results. | Broken for one fact per mutual like, shown only to the person who completed the match. **Smallest exception** (see R17). | None new. The match comes back as the reply to the swipe the person just made. |
 | **(b) Running "N matches so far" counter** | If it updates only on your own swipe: the same as (a) without the card name, because the count goes up right after you liked a particular card. | If it also updates live for the first liker: they learn when the other person likes something they liked, and they **learn the other's passes as they happen**. "They're past card 3 and the count is still 0" means they passed on what I liked. | Yes, and more than in (a) when it's live for both. | Worse than (a) if live for both. The other person can watch your no's happen. Not better than (a) if it's own-swipe only. | Broken (a partial result). | Own-swipe only: none. Live: polling during swiping. |
 | **(c) No live signal; make the reveal more exciting** | Nothing new. | Nothing new. | No new leak. | Unchanged. | Kept. | None. Waiting already polls every 3 s, within core-loop's 5 s. |
 | (d) Live pop-up for **both**, pushed to the first liker | As in (a). | That the other person just liked the same card, which shows where they are in the deck. Silence while you know they're past your like reveals their pass live. | Yes, for both people, in real time. | Worst: it turns swiping into watching each other. | Broken for both people. | Polling or realtime during swiping. |
 
-**Recommendation: (a).** It gives the moment at the point of mutual like. Over the life of a session it reveals nothing beyond what results already show, only sooner, and only to the person whose own like completed the match. It needs no polling, no realtime, no schema change and no new dependency. (b) is either the same as (a) with less fun, or worse for privacy. (c) is the zero-risk fallback if the user won't accept any exception to principle 3. (d) is rejected.
+**Chosen: (a)** (D1). It gives the moment at the point of mutual like. Over the life of a session it reveals nothing beyond what results already show, only sooner, and only to the person whose own like completed the match. It needs no polling, no realtime, no schema change and no new dependency. (b) is either the same as (a) with less fun, or worse for privacy. (c) was the zero-risk fallback. (d) is rejected.
 
-**Is faster polling or Realtime needed?** Not for (a): the signal is the reply to a request the swiper already makes. Faster polling would only matter for (b) live or (d). Two people polling every 2 s for 1–3 minutes of swiping is about 60–180 extra function invocations per session. Each one reruns `loadSessionView`, which costs a few database queries. That counts against Vercel Hobby's included function usage and adds Supabase Free database load. Supabase Realtime would have the browser connect to Supabase directly, which breaks principle 6. The alternative is a long-lived server connection, which doesn't suit Vercel's serverless functions. Realtime also has its own connection and message quotas on the Free plan. Neither is proposed. The waiting screen's 3 s poll stays as it is. (Plan limits change. The senior-developer should check current figures only if (b) or (d) is chosen.)
+**Is faster polling or Realtime needed?** Not for (a): the signal is the reply to a request the swiper already makes. Faster polling would only matter for (b) live or (d). Two people polling every 2 s for 1–3 minutes of swiping is about 60–180 extra function invocations per session. Each one reruns `loadSessionView`, which costs a few database queries. That counts against Vercel Hobby's included function usage and adds Supabase Free database load. Supabase Realtime would have the browser connect to Supabase directly, which breaks principle 6. The alternative is a long-lived server connection, which doesn't suit Vercel's serverless functions. Realtime also has its own connection and message quotas on the Free plan. Neither is used. The waiting screen's 3 s poll stays as it is.
 
 ## Scope
 **In scope**
@@ -40,16 +40,17 @@ Facts that frame this:
 
 **Out of scope** (this feature)
 - Any signal to the first liker during swiping. No push, polling or realtime during swiping. No "N matches so far" counter. No display of the other person's progress or finished state.
-- Changes to the results screen, near-misses or "Swipe again" (see Later and Open question 3).
+- Changes to the results screen, near-misses or "Swipe again", including a celebratory results reveal (D3).
+- Changes to the join or share screens and their copy (D5).
+- Auto-dismissing or non-blocking pop-ups (D4).
 - Chat, notifications (email, SMS, push, browser), booking, sessions with more than 2 people, accounts, location.
 - Sound, vibration/haptics, confetti, and any new animation library or dependency.
-- New colours, tokens or design-snapshot components (Assumption A3).
-- Per-session opt-out ("surprise me at the end").
+- New colours, tokens or design-snapshot changes (D5).
+- Per-session opt-out ("surprise me at the end") (D2).
 - Analytics or counting of matches.
 
 **Later**
-- A celebratory results reveal ("It's a match!" in `display` type), so that the person who liked first also gets a moment (Open question 3).
-- An opt-out toggle per session, if people find the live signal too revealing.
+- A celebratory results reveal ("It's a match!" in `display` type), so that the person who liked first also gets a moment (D3). This needs a refreshed design snapshot, because the snapshot says results use `title` size.
 - Live "they're done" feedback, which would need its own privacy review.
 
 ## User stories
@@ -92,8 +93,8 @@ No new tables, columns, cookies, env vars or third-party calls.
 
 ## Privacy & safety review
 1. **No personal data:** complies. Nothing new is collected. The signal concerns a catalogue activity and two anonymous participants (R14).
-2. **Nobody sees the other person's individual swipes:** complies in the letter. Only the overlap is shown: a match on a card both liked (R1). Passes are never shown (R4). **Residual inference, which needs the user to accept it (Open question 2):** a like with no pop-up tells you the other person passed **or** hasn't reached that card yet. R5 keeps the two indistinguishable inside the app. Outside it, for example sitting together, it can read as a pass. Results reveal the same fact for every card you liked, so the leak is earlier, not larger. A forged "like" after a pass can't widen it (R2), and a finished participant can't probe (R6).
-3. **Results only after both finish:** **conflicts.** For each mutual like, one fact (that the other person also liked this card) is revealed before both finish, to the second liker only. Smallest exception: R1, R3 and R5, with the wording in R17. If the user doesn't accept it, choose option (c).
+2. **Nobody sees the other person's individual swipes:** complies in the letter. Only the overlap is shown: a match on a card both liked (R1). Passes are never shown (R4). **Residual inference (accepted, D2):** a like with no pop-up tells you the other person passed **or** hasn't reached that card yet. R5 keeps the two indistinguishable inside the app. Outside it, for example sitting together, it can read as a pass. Results reveal the same fact for every card you liked, so the leak is earlier, not larger. A forged "like" after a pass can't widen it (R2), and a finished participant can't probe (R6).
+3. **Results only after both finish:** **conflicts.** For each mutual like, one fact (that the other person also liked this card) is revealed before both finish, to the second liker only. Smallest exception: R1, R3 and R5, with the wording in R17. Accepted by the user (D1).
 4. **Unguessable links, exactly 2 people:** complies. It's unchanged, and visitors get no signal (R6).
 5. **Short retention:** complies. Nothing new is stored (R14). The OpenAI exception is unaffected.
 6. **Server-only data access:** complies. The signal comes back through the existing Server Action. There's no realtime, and the browser never talks to Supabase (R16).
@@ -168,7 +169,7 @@ Pop-up (brand book voice: feeling first, one emoji leading, no emoji in sentence
 - Button (primary): **Keep swiping**, or **Keep going** when it was the last card (R12).
 - Screen-reader announcement: "It's a match! You both said yes to {title}."
 
-Existing copy stays accurate and is unchanged. Join still says "you'll only see what you *both* like", and a live match is something you both liked (Open question 5).
+Existing copy stays accurate and is unchanged. Join still says "you'll only see what you *both* like", and a live match is something you both liked (D5).
 
 ## Notes for planning (non-binding; for the senior-developer)
 - **Rule in core.** Add a pure rule to `src/lib/core/` (e.g. `isLiveMatch(callerSaved, otherSaved)`), returning true only when both saved answers are likes. Unit-test the truth table, including null, the "forged like after a pass" case and the "no other participant" case.
@@ -178,34 +179,21 @@ Existing copy stays accurate and is unchanged. Join still says "you'll only see 
 - **Unchanged.** No schema change, so no pgTAP or `db:types` change. `RefreshPoller` is unchanged.
 
 ## Assumptions
-- **A1:** Option (a) is the chosen design (Open question 1). The spec is written for it.
-- **A2:** The pop-up stays open until it's dismissed, with no auto-dismiss. That's simpler for focus and screen readers, and the deck is short (Open question 4).
-- **A3:** The pop-up is composed from existing tokens and components (`ScreenHeader` hero, art tile, `PrimaryButton`, the `surface-raised` sheet with `radius-card`). The snapshot already reserves `display` type, 🎉 and the brand gradient for "the match reveal", so no snapshot refresh is needed. The sheet uses `shadow-card`, treated as the top card of the stack. Overlay dimming, if any, uses an existing surface token, never opacity-faded colours (Open question 5).
-- **A4:** One gradient per screen: the pop-up's "Keep swiping" button. The deck behind it has no primary button.
-- **A5:** Legacy 25-card sessions get the feature too (R15). It's simpler than branching, and it leaks the same.
-- **A6:** A missed pop-up (reload, lost reply, simultaneous like) isn't replayed. Results are the record (R8, R13). Replaying would require storing "seen" state, which goes against R14.
+- **A1:** The pop-up's sheet uses `shadow-card`, treated as the top card of the stack. Overlay dimming, if any, uses an existing surface token, never opacity-faded colours (D5).
+- **A2:** One gradient per screen: the pop-up's "Keep swiping" button. The deck behind it has no primary button.
+- **A3:** Legacy 25-card sessions get the feature too (R15). It's simpler than branching, and it leaks the same.
+- **A4:** A missed pop-up (reload, lost reply, simultaneous like) isn't replayed. Results are the record (R8, R13). Replaying would require storing "seen" state, which goes against R14.
 
-## Open questions
-1. **Which live-match design, and do you accept an exception to principle 3 ("Results only after both finish")?**
-   - (a) Live pop-up for whoever likes a card second, as the reply to their swipe. The first liker sees nothing until results. Needs the R17 exception. **Recommended.**
-   - (b) A "N matches so far" counter with no card names. It's either as revealing as (a) with less fun, or, if it updates live for both, it reveals the other's passes as they happen.
-   - (c) No live signal. Keep principle 3 intact and make only the results reveal more exciting.
-   - (d) A live pop-up for both people. Needs polling or realtime during swiping, and shows each person's progress and passes to the other. Not recommended.
-2. **Do you accept the residual inference in (a)?** A like with no pop-up means "they passed, or haven't got there yet". When you know they're done, it reads as a pass. Results reveal the same fact for every card you liked, so the leak is earlier, not larger.
-   - Accept as specced, keeping the other's progress hidden (R5) so it stays ambiguous inside the app. **Recommended.**
-   - Don't accept: go with option (c).
-   - Accept, but add a per-session opt-out later (listed under Later).
-3. **The person who liked first never gets a live moment. Upgrade the results reveal too?**
-   - Not in this slice: the results screen is unchanged and the upgrade is listed under Later. **Recommended:** it keeps the slice small, and the snapshot says results use `title` size, so changing it needs a refreshed design snapshot.
-   - Yes, in this slice: when there are matches, results open with "It's a match!" in `display` type. You'd refresh the snapshot (ScreenHeader note) in the same PR.
-4. **How does the pop-up close?**
-   - Only by its button or Escape; it stays until dismissed. **Recommended:** simplest for focus and screen readers.
-   - It auto-closes after 3 s and can also be closed early. Less interruption, but harder to make accessible and easy to miss.
-   - A banner that doesn't block, so swiping can continue underneath. More moving parts, and the moment is weaker.
-5. **Design source and copy.**
-   - Compose the pop-up from existing tokens and components, with no snapshot change, and use the *Proposed copy* as written, including "They'll see it when you're both done." Join and share copy stay unchanged. **Recommended.**
-   - Same, but you first add a "MatchReveal" component note to the design snapshot, committed in the build PR.
-   - Same as the first, plus a line on the join screen telling people up front that a mutual like is shown straight away. It's more transparent but adds words to a low-friction screen.
+## Decisions
+User answers of 2026-11-13. Each follows the recommendation.
+- **D1 Design: option (a).** A live pop-up goes to whoever likes a card second, as the reply to their own swipe. The first liker sees nothing until results. The principle 3 exception (R17) is accepted. Why: it gives the moment at the mutual like, reveals nothing results don't already show (just sooner), and needs no polling, realtime or schema change. (b) is no better for privacy, and (d) shows each person's progress and passes to the other.
+- **D2 Residual inference accepted as written.** A like with no pop-up means "they passed or haven't got there yet". Once you know they're done, it can read as a pass. The other person's progress stays hidden (R5), so it's ambiguous inside the app. Why: results reveal the same fact for every card you liked, so the leak is earlier, not larger. No opt-out.
+- **D3 Results reveal not upgraded in this slice.** The results screen is unchanged, and the reveal is a Later candidate. Why: it keeps the slice small, and changing the results heading would need a refreshed design snapshot.
+- **D4 The pop-up closes by its button or Escape only.** No auto-dismiss and no non-blocking banner (R9). Why: it's simplest for focus and screen readers, and the deck is short.
+- **D5 Built from existing tokens and components, with no snapshot change.** The pop-up is composed from `ScreenHeader` hero, the art tile and `PrimaryButton` on a `surface-raised` sheet with `radius-card`. The snapshot already reserves `display` type, 🎉 and the brand gradient for "the match reveal". The *Proposed copy* is used as written, including "They'll see it when you're both done." Join and share screens and their copy are unchanged.
+
+No open questions remain. This version is waiting for the user's explicit approval.
 
 ## History
 - 2026-11-13 draft written (options a–d analysed; option a recommended)
+- 2026-11-13 revised: the user answered all five open questions with the recommendations, recorded as D1–D5. Assumptions about the chosen design moved into Decisions, the opt-out was dropped from Later, and the results reveal moved to out of scope and Later. Status stays draft until the user explicitly approves.
