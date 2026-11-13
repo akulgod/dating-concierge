@@ -1,7 +1,7 @@
 # T02: Shared primitives: buttons and ScreenHeader
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Parallel group: B (alongside T03)
@@ -70,3 +70,4 @@ Checks with `npm run build`:
 - Any copy change, `className` prop, `dark:` variant or per-component focus class.
 
 ## Notes / blocked reason
+Only `views/ui.tsx` changed. Manual checks 1 and 2 (AT8, AT13) are for the PR. `Emoji` and `secondaryButton` are kept until T09.
