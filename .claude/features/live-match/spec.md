@@ -1,6 +1,6 @@
 # Live match: "It's a match!" while swiping
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: live-match
 Build order: new (milestone 2 candidate; CLAUDE.md "Later candidates": live "It's a match!")
 Depends on: core-loop (shipped), preferences (5-card deck, built on this branch), design-system ("Swipe it out", built on this branch)
