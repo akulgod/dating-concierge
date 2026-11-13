@@ -1,7 +1,7 @@
 # T04: MatchPopup component
 
 Feature: live-match
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT1 (copy), AT15 (structure), AT16 (motion classes), AT24 (scan)
