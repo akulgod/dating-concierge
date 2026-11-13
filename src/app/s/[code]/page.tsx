@@ -25,7 +25,7 @@ export default function SessionPage({ params, searchParams }: PageProps<"/s/[cod
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <Suspense fallback={<p className="text-foreground/60">Loading…</p>}>
+        <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>
           <SessionScreen params={params} searchParams={searchParams} />
         </Suspense>
       </div>
