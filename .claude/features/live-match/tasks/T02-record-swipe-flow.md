@@ -4,7 +4,7 @@ Feature: live-match
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
-Covers: AT1 (server), AT3, AT4 (server), AT5, AT6, AT7, AT8, AT9, AT10, AT11, AT14 (server), AT18, AT19 (server), AT22 (logging), AT26
+Covers: AT1 (server), AT3, AT4 (server), AT5, AT6, AT7, AT8, AT9, AT10, AT11, AT14 (server), AT18, AT19 (server), AT22 (logging), AT26, AT27
 
 ## Goal
 `recordSwipe` returns `match: true` exactly when the caller's saved like completes a mutual like as the second liker, and nothing else changes. Its logic lives in a dependency-injected flow tested with an in-memory session that uses the real `resolveView`.
@@ -18,8 +18,6 @@ Covers: AT1 (server), AT3, AT4 (server), AT5, AT6, AT7, AT8, AT9, AT10, AT11, AT
 - `src/lib/core/live-match.ts` (T01), `src/lib/core/swipe-input.ts`
 - `src/lib/db/swipes.ts` (`insertSwipe` first-answer-wins, `markFinished`)
 - `src/lib/flows/submit-picks.ts` and `submit-picks.test.ts` (flow + fake + console-spy pattern to copy)
-
-**Precondition:** the design-system restyle is on this branch (`src/app/s/[code]/views/action-button.tsx` exists). If not: `blocked`.
 
 ## Design (copied from plan.md)
 ### Flow `src/lib/flows/record-swipe.ts`
@@ -91,7 +89,7 @@ File `src/lib/flows/record-swipe.test.ts`.
 
 Cases (expected values are exact; use `toStrictEqual` for replies):
 - "AT1: second liker gets match": deck c1–c5, A=creator, B=guest. A likes c2 → `{ ok: true, finished: false, match: false }`. B likes c2 → `{ ok: true, finished: false, match: true }`.
-- "R3: the first liker re-sending a like gets no match": continuing AT1, A sends like c2 again → `{ ok: true, finished: false, match: false }`; stored A answer for c2 unchanged.
+- "AT27: the first liker re-sending a like gets no match": continuing AT1 (A liked c2 first, then B liked c2), A sends like c2 again → `{ ok: true, finished: false, match: false }`; stored A answer for c2 unchanged (same `createdAt`). This also holds when A's re-send comes before B's like: A likes c3, A re-sends like c3 (`match: false`), B likes c3 (`match: true`), A re-sends like c3 again → `match: false`.
 - "AT3: other passed → same reply as other not swiped": session 1: A passes c3, B likes c3; session 2: B likes c3 with A unswiped. Both replies `toStrictEqual({ ok: true, finished: false, match: false })`.
 - "AT4: no pop-up for the first liker; the later liker gets it": B likes c5 (A unswiped) → `match: false`. A likes c5 → `match: true`. B's stored answer unchanged.
 - "AT5: a pass reply never depends on the other": four sessions where B (or the creator, in the no-guest case) passes c1 while the other (i) liked c1, (ii) passed c1, (iii) hasn't swiped, (iv) hasn't joined (creator alone, passes c1). All four replies `toStrictEqual({ ok: true, finished: false, match: false })`, and `reads` is empty in all four (a pass reads nothing).

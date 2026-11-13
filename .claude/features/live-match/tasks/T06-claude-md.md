@@ -32,11 +32,11 @@ Keep the rest of CLAUDE.md unchanged.
 2. Run the checks below, and the full gates.
 
 ## Tests
-Review checks (commands; all must hold; `BASE` is the commit the feature branched from, e.g. `git merge-base HEAD origin/main`):
+Review checks (commands; all must hold). Set `BASE=$(git merge-base HEAD origin/main)`. Design-system is already on `main` and merged into this branch, so the range `$BASE..HEAD` contains only live-match commits.
 - AT25: `grep -F "One exception: when you like a card the other person has already liked" CLAUDE.md` prints the principle 3 line; `grep -n "live-match" CLAUDE.md` shows the *Current status* paragraph.
-- AT22: `git diff --name-only $BASE...HEAD -- supabase/ .env.example src/lib/database.types.ts next.config.ts package.json package-lock.json` lists **no** files changed by T01–T06 (design-system commits, if part of the range, are not this feature's — compare against the commit before T01 instead: `git diff --name-only <T01's parent>..HEAD -- …`, which must be empty).
-- AT22: `git diff <T01's parent>..HEAD -- src | grep -nE "console\.|logEvent|cookies\(\)|setParticipantCookie"` shows only the unchanged `onError: (err) => console.error(err)` line in `swipe-deck.tsx` (moved from the old retry loop) and nothing else.
-- AT20: `git diff --name-only <T01's parent>..HEAD -- src/lib/core/results.ts src/lib/core/results.test.ts "src/app/s/[code]/views/results.tsx" src/lib/db/results.ts` is empty.
+- AT22: `git diff --name-only $BASE..HEAD -- supabase/ .env.example src/lib/database.types.ts next.config.ts package.json package-lock.json` prints nothing.
+- AT22: `git diff $BASE..HEAD -- src | grep -nE "^\+.*(console\.|logEvent|cookies\(\)|setParticipantCookie)"` shows only the `onError: (err) => console.error(err)` line in `swipe-deck.tsx`, which moved from the old retry loop, and nothing else.
+- AT20: `git diff --name-only $BASE..HEAD -- src/lib/core/results.ts src/lib/core/results.test.ts "src/app/s/[code]/views/results.tsx" src/lib/db/results.ts` prints nothing.
 - Gates: `npm run check`, `npm test`, `npm run build` pass.
 
 ## Done when

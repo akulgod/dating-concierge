@@ -4,7 +4,7 @@ Feature: live-match
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
-Covers: AT3, AT6, AT21 (rule level; flow level in T02)
+Covers: AT3, AT6, AT21, AT27 (rule level; flow level in T02)
 
 ## Goal
 A pure, unit-tested `isLiveMatch` rule exists in `src/lib/core/live-match.ts`, and `SwipeResult`'s success branch carries `match: boolean`. The Server Actions return `match: false` for now (T02 makes `recordSwipe` compute it).
@@ -14,8 +14,6 @@ A pure, unit-tested `isLiveMatch` rule exists in `src/lib/core/live-match.ts`, a
 - `.claude/features/live-match/spec.md` (R1–R4)
 - `src/lib/core/swipe-input.ts`, `src/lib/core/swipe.ts`, `src/lib/core/swipe.test.ts` (style to copy)
 - `src/app/s/[code]/actions.ts` (`recordSwipe`, `finishSwiping`)
-
-**Precondition:** `src/app/s/[code]/views/ui.tsx` exports `ScreenHeader` and `src/app/s/[code]/views/action-button.tsx` exists (the design-system restyle is on this branch). If not, set `Status: blocked` with reason "design-system not on branch" and stop.
 
 ## Design (copied from plan.md)
 ```ts
@@ -50,7 +48,7 @@ In `src/app/s/[code]/actions.ts`: `recordSwipe` returns `{ ok: true, finished, m
 ## Tests
 File `src/lib/core/live-match.test.ts`. Use `const t0 = new Date("2026-11-13T10:00:00.000Z")`, `const t1 = new Date("2026-11-13T10:00:01.000Z")`, and helpers `like(d) = { liked: true, createdAt: d }`, `pass(d) = { liked: false, createdAt: d }`.
 - "R1/AT1: other liked first, caller liked second → true": `isLiveMatch(like(t1), like(t0))` → `true`.
-- "R3: caller liked first (re-send after the other's like) → false": `isLiveMatch(like(t0), like(t1))` → `false`.
+- "AT27: caller liked first (re-send after the other's like) → false": `isLiveMatch(like(t0), like(t1))` → `false`.
 - "AT21: equal timestamps → false": `isLiveMatch(like(t0), like(t0))` → `false`.
 - "AT3: other passed → false": `isLiveMatch(like(t1), pass(t0))` → `false`.
 - "AT6: caller saved pass, other liked → false": `isLiveMatch(pass(t1), like(t0))` → `false`.

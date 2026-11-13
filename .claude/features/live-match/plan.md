@@ -1,15 +1,13 @@
 # Live match: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: draft <!-- draft → approved (user only) → building → done -->
+Status: building <!-- draft → approved (user only) → building → done -->
 
-## Precondition: build on top of the design-system restyle
-This branch (`claude/brave-cori-aou8ep`) does **not** contain the design-system restyle yet. It lives on `feat/design-system` (commits `470755d`..`db2bbb6`), which is a strict superset of this branch apart from `.claude/features/live-match/`. The spec depends on it (R7, D5: `ScreenHeader size="hero"`, `categoryArt`, `PrimaryButton`, tokens, `design-system-scan.test.ts`), and this plan's line references are to the `feat/design-system` versions of `swipe-deck.tsx`, `ui.tsx`, `activity-card.tsx`, `results.tsx` and `actions.ts`.
-
-**Before T01**, the build branch must contain `feat/design-system` (see Questions, Q1). Every task checks this first: `src/app/s/[code]/views/ui.tsx` exports `ScreenHeader` and `src/app/s/[code]/views/action-button.tsx` exists. If not, the task is `blocked`.
+## Base
+The design-system restyle (PR #6) is merged to `main` and merged into this branch (`claude/brave-cori-aou8ep`, merge commit `ed25029`). Everything this plan builds on is here: `ScreenHeader` (`size`, `level`), `PrimaryButton` in `src/app/s/[code]/views/ui.tsx`; `categoryArt` in `activity-card.tsx`; `ActionButton` in `action-button.tsx`; the tokens in `src/app/globals.css`; `src/app/design-system-scan.test.ts`; and the CLAUDE.md *Design system* section. The existing `src/app/s/[code]/views/swipe-deck-constants.test.ts` pins deck constants and forbids `tabIndex` anywhere in `swipe-deck.tsx` (design-system D12). T05 must keep it green unchanged.
 
 ## Design summary
-No schema, no new endpoint, no new dependency. The existing `recordSwipe` Server Action gets one extra field in its success reply, `match: boolean`. Its logic moves into a dependency-injected flow `handleSwipe` (`src/lib/flows/record-swipe.ts`) so the whole gate is unit-tested with an in-memory session that uses the real `resolveView`. After the swipe is saved (first answer wins, as today) and `finished_at` is set if needed, the flow — only when the request is a like, and only when the view is `swipe` — reads the **saved** answers of the caller and the other participant for that **one** activity, and `isLiveMatch` (pure, `src/lib/core/live-match.ts`) returns true only if both saved answers are likes **and the other person's like was saved strictly before the caller's**. That last condition is what makes "the second liker" exact and stops the first liker from re-sending a like later to find out when the other person reached that card. Any failure in that read gives `match: false`. On the client, `SwipeDeck` keeps its sequential save queue; its retry loop moves into `saveWithRetry` (`src/lib/flows/save-swipe.ts`) and a pure pop-up queue reducer (`src/lib/core/match-queue.ts`) decides which pop-ups to show (once per activity per mount, in deck order) and defers the existing "finished → refresh" step until the last pop-up is dismissed. The pop-up is a native modal `<dialog>` (`src/app/s/[code]/views/match-popup.tsx`) built from existing components and tokens; `showModal()` makes the deck inert, and a ref guard blocks the window arrow-key handler.
+No schema, no new endpoint, no new dependency. The existing `recordSwipe` Server Action gets one extra field in its success reply, `match: boolean`. Its logic moves into a dependency-injected flow `handleSwipe` (`src/lib/flows/record-swipe.ts`) so the whole gate is unit-tested with an in-memory session that uses the real `resolveView`. After the swipe is saved (first answer wins, as today) and `finished_at` is set if needed, the flow — only when the request is a like, and only when the view is `swipe` — reads the **saved** answers of the caller and the other participant for that **one** activity, and `isLiveMatch` (pure, `src/lib/core/live-match.ts`) returns true only if both saved answers are likes **and the other person's like was saved strictly before the caller's**. That last condition is what makes "the second liker" exact and stops the first liker from re-sending a like later to find out when the other person reached that card. Any failure in that read gives `match: false`. On the client, `SwipeDeck` keeps its sequential save queue; its retry loop moves into `saveWithRetry` (`src/lib/flows/save-swipe.ts`) and a pure pop-up queue reducer (`src/lib/core/match-queue.ts`) decides which pop-ups to show (once per activity per mount, in deck order) and defers the existing "finished → refresh" step until the last pop-up is dismissed. The pop-up is a native modal `<dialog>` (`src/app/s/[code]/views/match-popup.tsx`) built from existing components and tokens; `showModal()` makes the deck inert, and a ref guard blocks the window arrow-key handler. On close, focus returns to the deck's Like button.
 
 ## Data model
 None. No migration, column, index, enum, cookie or env var. `npm run db:types` output is unchanged. Uses the existing `swipes.created_at timestamptz not null default now()` (migration `20261112085556_core_loop_schema.sql`) and the primary key `(participant_id, activity_id)`.
@@ -129,12 +127,12 @@ export async function saveWithRetry(
 
 ### Deck wiring: `src/app/s/[code]/views/swipe-deck.tsx` (T05)
 - Replace the inline retry loop in `drain` with `saveWithRetry(() => recordSwipe({ code, ...item }), { backoffMs: BACKOFF_MS, sleep, onError: (err) => console.error(err) })` — behaviour unchanged (this file is not preferences code; the existing browser-console logging stays).
-- New refs/state: `matchQ = useRef<MatchQueue>(EMPTY_MATCH_QUEUE)`; `const [popupId, setPopupId] = useState<string | null>(null)`; `deckRef = useRef<HTMLDivElement>(null)`; `hadPopup = useRef(false)`.
+- New refs/state: `matchQ = useRef<MatchQueue>(EMPTY_MATCH_QUEUE)`; `const [popupId, setPopupId] = useState<string | null>(null)`; `likeRef = useRef<HTMLButtonElement>(null)`; `hadPopup = useRef(false)`.
 - After each saved item (`result` non-null, after `queue.current.shift()`): `matchQ.current = addMatch(matchQ.current, item.activityId, result)`; then `setPopupId(currentMatch(matchQ.current))`; if it is non-null set `hadPopup.current = true`.
-- **Popup-open guard** (ref, not state): `const popupOpen = () => currentMatch(matchQ.current) !== null`. `commit()` returns early if `popupOpen()` (same line as `busy.current`); `onPointerDown` returns early if `popupOpen()`. Arrow keys therefore do nothing while open. The drain loop keeps running (R9).
+- **Popup-open guard** (ref, not state): `const popupOpen = () => currentMatch(matchQ.current) !== null`. `commit()` returns early if `popupOpen()`: a separate `if (popupOpen()) return;` placed before the existing `if (!card || busy.current) return;`, which stays verbatim because `swipe-deck-constants.test.ts` pins it; `onPointerDown` returns early if `popupOpen()`. Arrow keys therefore do nothing while open. The drain loop keeps running (R9).
 - **Deferred finish (R12):** at the end of `drain`, the two existing branches become `deckSettled(matchQ.current, "done")` / `deckSettled(matchQ.current, "refresh")`; store the returned `q`; call `runAfter(runNow)` where `runAfter("done")` = `setDone(true); router.refresh()`, `runAfter("refresh")` = `router.refresh()`, `runAfter("none")` = nothing. The `not_allowed`/`finished` early-return branch is unchanged (refresh immediately; the server's view wins).
 - `dismiss()` = `const { q, runNow } = dismissMatch(matchQ.current); matchQ.current = q; setPopupId(currentMatch(q)); runAfter(runNow);`.
-- Focus return (R9): `useEffect(() => { if (popupId === null && hadPopup.current) { hadPopup.current = false; deckRef.current?.focus(); } }, [popupId])`. The outer deck `<div>` gets `ref={deckRef} tabIndex={-1}`. (Child dialog cleanup runs before this effect, so the deck is no longer inert.)
+- Focus return (R9): `useEffect(() => { if (popupId === null && hadPopup.current) { hadPopup.current = false; likeRef.current?.focus(); } }, [popupId])`, with `<ActionButton kind="like" ref={likeRef} … />` (React 19: `ref` is a prop, and `ActionButton` spreads its props onto the `<button>`, so `action-button.tsx` needs no change). The Like button is the deck's own focus target. No `tabIndex` anywhere in the file, because `swipe-deck-constants.test.ts` forbids it (D12). If the Like button is disabled (no card left, last-card case), `focus()` does nothing, and the deferred finish/refresh moves the page on. (The child dialog's cleanup runs before this effect, so the deck is no longer inert.)
 - Render: inside the outer deck `<div>` (before the counter), `{popupCard && <MatchPopup key={popupCard.id} activity={popupCard} isLast={popupCard.id === cards[cards.length - 1]?.id} onDismiss={dismiss} />}` where `popupCard = popupId ? cards.find((c) => c.id === popupId) ?? null : null`. If the deck has switched to the `done` branch, the pop-up has already been dismissed (done only runs after the last dismiss), so the `done` branch never needs it.
 - Nothing else changes: counter, stamps, buttons, "Saving…", the save-failed alert and Retry stay as they are.
 
@@ -153,11 +151,11 @@ Logging: the flow logs nothing (not even failures), so no activity id, participa
 None. No dependency, env var, scheduled job, paid service, migration or dashboard step. Deploy is a normal merge (no `supabase db push` needed).
 
 ## Decisions & risks
-- **P1: "Second liker" uses saved `created_at` order**, because a boolean-only rule (as the spec's notes sketch) would let the first liker re-send "like" on an earlier card (`checkSwipe` doesn't reject already-swiped cards) and get `match: true` the moment the other person likes it — a live progress signal, against R3/R5. With the ordering rule a retry after a lost reply still works (AT14: the saved like is still later than the other's).
+- **P1 (approved, Q2): "Second liker" uses saved `created_at` order**, because a boolean-only rule (as the spec's notes sketch) would let the first liker re-send "like" on an earlier card (`checkSwipe` doesn't reject already-swiped cards) and get `match: true` the moment the other person likes it — a live progress signal, against R3/R5. With the ordering rule a retry after a lost reply still works (AT14: the saved like is still later than the other's).
 - **P2: Pass requests skip the read entirely**, because R4 requires identical replies and it removes any data-dependent work. Only likes can match (R1 is about likes).
-- **P3: No logging on match-read failure**, because R14/AT22 want nothing from this feature in logs and `logEvent` is preferences-scoped. Risk: a broken read is silent (pop-ups just never show); results stay correct (R13).
+- **P3 (approved, Q4): No logging on match-read failure**, because R14/AT22 want nothing from this feature in logs and `logEvent` is preferences-scoped. Risk: a broken read is silent (pop-ups just never show); results stay correct (R13).
 - **P4: Native modal `<dialog>`**, because `showModal()` gives inertness of the deck behind it, Escape handling and focus placement for free, with no dependency (D4, R9).
-- **P5: Solid `surface` backdrop**, because opacity scrims are forbidden by the design rules (A1) and it hides the next card (AT12).
+- **P5 (approved, Q3): Solid `surface` (page colour) backdrop that hides the deck**, because opacity scrims are forbidden by the design rules (A1) and it hides the next card (AT12).
 - **P6: Entrance via `@starting-style`**, because it needs no keyframes or token changes (D5). Browsers without it show the pop-up with no animation, which still meets R10.
 - **P7: Recording logic moved to a flow**, because the gate (R6) and abuse cases (AT6, AT26, P1) need automated tests and `actions.ts` can't be imported by Vitest (`server-only`).
 - **Risk: client timing (T05).** The drain loop, fly-away timer, modal and deferred refresh interact; a slip could double-record a card or lose the finish. Mitigated by extracting the queue rules (T03), ref guards, and manual checks AT13–AT19. T05 is the one `opus` task.
@@ -193,6 +191,7 @@ Automated test files: `src/lib/core/live-match.test.ts` (T01), `src/lib/flows/re
 | AT24 | T04, T05 | existing scan test + manual | `src/app/design-system-scan.test.ts` passes with the new file; M13 in T05 |
 | AT25 | T06 | review | T06 grep checks on CLAUDE.md |
 | AT26 | T02 | flow | record-swipe.test.ts "AT26" |
+| AT27 | T01, T02 | unit + flow | live-match.test.ts "AT27: caller liked first (re-send after the other's like) → false"; record-swipe.test.ts "AT27: the first liker re-sending a like gets no match" |
 
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
@@ -206,8 +205,8 @@ Automated test files: `src/lib/core/live-match.test.ts` (T01), `src/lib/flows/re
 
 Groups: A (T01, T04) and B (T02, T03) touch disjoint files and may run concurrently in separate worktrees; in one checkout run them in ID order.
 
-## Questions for the user
-1. **Base branch.** Live-match needs the design-system restyle, which is on `feat/design-system` and not in this branch. Options: (a) merge the design-system PR to `main` first, then branch `feat/live-match` from `main` and bring the live-match spec/plan commits over; (b) merge `feat/design-system` into this branch now and build on it (the live-match PR then also contains design-system until that merges). Recommendation: (a) if the design-system PR is ready to merge; otherwise (b).
-2. **First-liker re-send rule (P1).** Confirm the pop-up requires the other person's like to have been saved strictly before yours. Effect: re-sending a like can't be used to watch the other's progress; two likes in the same millisecond show no pop-up to either (allowed by R1). Recommendation: yes.
-3. **Backdrop (P5).** Solid `surface` behind the pop-up (deck hidden) vs no backdrop (deck visible around the sheet). Recommendation: solid `surface`.
-4. **Silent failure (P3).** Log nothing when the match read fails, vs a fixed event name with no ids. Recommendation: log nothing.
+## Questions for the user (all resolved)
+1. **Base branch:** design-system (PR #6) merged to `main` and into this branch.
+2. **First-liker re-send rule (P1):** approved. The other person's like must have been saved strictly earlier (`created_at`). Spec AT27 covers it.
+3. **Backdrop (P5):** approved. A solid page-colour `surface` backdrop that hides the deck.
+4. **Silent failure (P3):** approved. Nothing is logged when the match check fails.

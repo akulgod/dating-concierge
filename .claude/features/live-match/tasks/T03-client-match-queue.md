@@ -15,8 +15,6 @@ Two pure, unit-tested modules the swipe deck will use in T05: a pop-up queue red
 - `src/app/s/[code]/views/swipe-deck.tsx` (the `drain` loop and `BACKOFF_MS`; you are extracting its retry loop, not editing it)
 - `src/lib/core/swipe-input.ts` (`SwipeResult` with `match`, from T01)
 
-**Precondition:** the design-system restyle is on this branch (`src/app/s/[code]/views/action-button.tsx` exists). If not: `blocked`.
-
 ## Design (copied from plan.md)
 `src/lib/core/match-queue.ts` (immutable; never mutate the input; no React):
 ```ts

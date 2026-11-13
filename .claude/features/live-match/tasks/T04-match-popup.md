@@ -19,7 +19,7 @@ A self-contained "It's a match!" modal in `src/app/s/[code]/views/match-popup.ts
 - `src/app/s/[code]/views/picks-copy.test.ts` (source-text test style)
 - `src/app/design-system-scan.test.ts` (what the scan rejects)
 
-**Precondition:** `src/app/s/[code]/views/ui.tsx` exports `ScreenHeader` with a `size` prop. If not: `blocked` ("design-system not on branch").
+Existing pieces you use (all on this branch): `ScreenHeader({ title, emoji?, subtitle?, size?: "screen" | "hero", level?: 1 | 2 })` and `PrimaryButton` (button props minus `className`) from `./ui`; `categoryArt(category: string): string` from `./activity-card`; `type DeckActivity` from `@/lib/db/swipes`. Tokens used are defined in `src/app/globals.css`: `surface`, `surface-raised`, `ink`, `ink-muted`, `line`, `rounded-card`, `rounded-tile`, `text-body`, `text-body-sm`, `--shadow-card`.
 
 ## Design (copied from plan.md)
 `"use client"`. 
