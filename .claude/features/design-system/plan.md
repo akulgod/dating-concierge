@@ -1,7 +1,7 @@
 # Design system ("Swipe it out"): implementation plan
 
 Spec: ./spec.md (`Status: approved`, 2026-11-12)
-Status: draft <!-- draft → approved (user only) → building → done -->
+Status: building <!-- draft → approved (user only) → building → done -->
 
 ## Design summary
 This is a restyle only. Every colour, shadow, radius and type style from `reference/tokens.json` becomes a CSS custom property in `src/app/globals.css`:
@@ -382,3 +382,10 @@ Step 0 (commit spec, reference, plan) → T01 → T02 ─┬─ T06, T07, T08 �
    - `reference/README.md` says "if the two disagree, ask the user which wins", while spec A1 says the committed snapshot wins for the build.
 
    **Recommendation:** build as specified. T10 records A1 in CLAUDE.md. A future snapshot refresh can align the LinkBox note.
+
+## Decisions (approved by the user, 2026-11-13)
+All four recommendations above are approved:
+1. **Optical-size axis:** request `opsz` for Bricolage Grotesque (`axes: ["opsz"]`).
+2. **AT2 scan:** excludes `*.test.ts` files; in `.css`, colour literals are allowed only on `--color-*` / `--shadow-*` definition lines. The PR states the exclusion.
+3. **AT3:** verified with a scripted find + grep over `.next/` after a fresh `npm run build` (T09), output pasted into the PR. No CI changes.
+4. **Snapshot vs spec:** build as the spec says where it differs ("Couldn't copy; select the link instead." is `danger`); the committed snapshot wins (A1).

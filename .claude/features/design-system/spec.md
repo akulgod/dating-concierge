@@ -1,6 +1,6 @@
 # Design system: restyle the app to "Swipe it out"
 
-Status: approved <!-- draft → approved (user only) → building → shipped -->
+Status: building <!-- draft → approved (user only) → building → shipped -->
 Slug: design-system
 Build order: #3 (new; after core-loop and preferences)
 Depends on:
