@@ -1,7 +1,7 @@
 # T05: Results: rows and headers
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02, T03
 Parallel group: C (alongside T04, T06, T07, T08)
@@ -73,3 +73,4 @@ Grep checks:
 - Any match-reveal animation, `display` type or gradient on the results screen (D11).
 
 ## Notes / blocked reason
+Implemented as designed. Both lists use ActivityRows; near-miss subtitle moved into ScreenHeader, the `{nearMisses.length > 0 && ...}` guard replaces the old ternary (same text and order). `GRADIENTS` alias in activity-card.tsx is now unused; T09 can delete it. Manual checks (AT8 state 9, AT15) left for the PR.
