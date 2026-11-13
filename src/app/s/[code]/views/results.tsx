@@ -1,22 +1,22 @@
 import { StartButton } from "@/app/start-button";
 import type { DeckActivity } from "@/lib/db/swipes";
-import { GRADIENTS } from "./activity-card";
-import { Emoji } from "./ui";
+import { categoryArt } from "./activity-card";
+import { ScreenHeader } from "./ui";
 
 function ActivityRows({ items }: { items: DeckActivity[] }) {
   return (
     <ul className="flex w-full flex-col gap-3">
       {items.map((a) => (
-        <li key={a.id} className="flex items-center gap-4 rounded-2xl bg-foreground/5 p-3 text-left">
+        <li key={a.id} className="flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink">
           <span
             aria-hidden
-            className={`flex size-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-3xl ${GRADIENTS[a.category] ?? "from-zinc-300 to-zinc-500"}`}
+            className={`flex size-14 shrink-0 items-center justify-center rounded-tile text-3xl leading-none ${categoryArt(a.category)}`}
           >
             {a.emoji}
           </span>
           <div className="min-w-0">
-            <p className="font-semibold">{a.title}</p>
-            <p className="text-sm text-foreground/70">{a.blurb}</p>
+            <p className="text-row-title">{a.title}</p>
+            <p className="text-body-sm text-ink-muted">{a.blurb}</p>
           </div>
         </li>
       ))}
@@ -28,8 +28,7 @@ export function ResultsView({ matches, nearMisses }: { matches: DeckActivity[]; 
   if (matches.length > 0) {
     return (
       <>
-        <Emoji>🎉</Emoji>
-        <h1 className="text-2xl font-bold">You both said yes to:</h1>
+        <ScreenHeader emoji="🎉" title="You both said yes to:" />
         <ActivityRows items={matches} />
         <StartButton label="Start a new one" variant="secondary" />
       </>
@@ -37,16 +36,18 @@ export function ResultsView({ matches, nearMisses }: { matches: DeckActivity[]; 
   }
   return (
     <>
-      <Emoji>🤏</Emoji>
-      <h1 className="text-2xl font-bold">No perfect match this time.</h1>
-      {nearMisses.length > 0 ? (
+      <ScreenHeader
+        emoji="🤏"
+        title="No perfect match this time."
+        subtitle={
+          nearMisses.length > 0 ? "You were close on these:" : "You didn't overlap on anything this time. Fresh deck?"
+        }
+      />
+      {nearMisses.length > 0 && (
         <>
-          <p className="text-foreground/70">You were close on these:</p>
           <ActivityRows items={nearMisses} />
-          <p className="text-sm text-foreground/50">One of you liked each of these.</p>
+          <p className="text-body-sm text-ink-muted">One of you liked each of these.</p>
         </>
-      ) : (
-        <p className="text-foreground/70">You didn&apos;t overlap on anything this time. Fresh deck?</p>
       )}
       <StartButton label="Swipe again" />
     </>

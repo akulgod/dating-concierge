@@ -1,14 +1,12 @@
 import type { ReactNode } from "react";
-import { Emoji, PrimaryLink } from "./ui";
+import { PrimaryLink, ScreenHeader } from "./ui";
 
 // not_found, expired and full: a message plus "Start a new one" (R5, R16, R17).
 
 function DeadEnd({ emoji, title, children }: { emoji: string; title: string; children: ReactNode }) {
   return (
     <>
-      <Emoji>{emoji}</Emoji>
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      <p className="text-lg text-foreground/70">{children}</p>
+      <ScreenHeader emoji={emoji} title={title} subtitle={children} />
       {/* The landing page hosts "Start" (createSession). */}
       <PrimaryLink href="/">Start a new one</PrimaryLink>
     </>

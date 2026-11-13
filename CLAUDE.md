@@ -38,6 +38,8 @@ A daily GitHub Actions workflow (`.github/workflows/cleanup.yml`, repo secrets `
 
 The preferences feature (picks → 5-card shared deck) is built on this branch; its spec and plan are in `.claude/features/preferences/`.
 
+The design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) is built on this branch; its spec and plan are in `.claude/features/design-system/`.
+
 Later candidates: live "It's a match!", real activities by location (places, movies, events), deck/category choice, "pick one for us".
 
 Out of scope until a spec says otherwise: accounts, >2 people, chat, notifications, booking, live APIs (except the one OpenAI call in preferences), location.
@@ -64,6 +66,29 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
   - `OPENAI_API_KEY` is server-only: set in Vercel (Production and Preview) and your local `.env.local` only. Never in claude.ai/code environment variables, CI (`ci.yml`) or `NEXT_PUBLIC_*`. Without it, the app silently uses word matching.
   - Spending is capped only by the OpenAI project's budget limit (set by hand). Preview deployments have the key too, so every branch preview spends from the same budget. Quota and billing errors are HTTP 429s and fall back to word matching.
   - `npm run llm:latency` re-checks latency and prints sample answers with a real key (AT51).
+
+## Design system ("Swipe it out")
+- **Source of truth:** the snapshot in `.claude/features/design-system/reference/` (`brand-book.md`, `tokens.json`, `components/*.md`).
+  - If it disagrees with the live claude.ai artifact, the committed snapshot wins for builds (spec A1).
+  - Design changes arrive as a refreshed snapshot, committed in the PR that uses it.
+  - `components/bundle.css` / `bundle.js` are a reference implementation: port them, never import or load them, because they pull Google Fonts and React from third parties.
+- **Tokens only:** every colour and shadow comes from a token in `src/app/globals.css`. Light values are in `@theme static`, and dark values in `@media (prefers-color-scheme: dark) { :root { … } }`.
+  - Use `bg-surface` / `-raised` / `-sunken`, `text-ink`, `text-ink-muted`, `text-danger`, `from-brand to-brand-end`, `rounded-card`, `text-title` and the like.
+  - Never use Tailwind palette colours, `white`/`black` (except `on-brand`), hex/rgb/oklch literals in components, opacity-faded text (`text-ink/70`) or `dark:` variants.
+  - Tailwind's default colour, radius and shadow scales are reset, so such classes produce no CSS.
+  - `src/app/design-tokens.test.ts` checks parity with `tokens.json`, and `src/app/design-system-scan.test.ts` scans `src/app/`.
+  - To change a token, refresh the snapshot first, then `globals.css`.
+- **Shadows** sit outside `@theme`, because Tailwind bakes `@theme` shadows into the utility, which breaks dark mode. Use `shadow-(--shadow-card)` and `shadow-(--shadow-button)`.
+- **Font:** Bricolage Grotesque via `next/font/google` in `src/app/layout.tsx`, with the `opsz` axis. It's self-hosted at build time, so the browser never requests it from Google. Geist was removed. Never add a font `<link>` or `@import`.
+- **Theme:** follows the system `prefers-color-scheme`, with no toggle. `html` sets `color-scheme: light dark` and the `surface` background, so the first paint and overscroll match.
+- **Focus:** one global `:focus-visible` rule draws the 3px `focus` ring with a 2px offset. Don't add per-component focus classes or `outline-none`.
+- **Components** (ported from the snapshot; no `className` prop; the caller owns every string), all under `src/app/s/[code]/views/`:
+  - `ui.tsx`: `PrimaryButton`, `PrimaryLink`, `SecondaryButton`, `ScreenHeader`;
+  - `activity-card.tsx`: `ActivityCard`, `Chip`, `categoryArt`;
+  - `action-button.tsx`, `pick-tile.tsx`, `text-field.tsx`;
+  - `share-controls.tsx` (the LinkBox);
+  - the result rows in `results.tsx`.
+  - `picks-copy.test.ts` reads `picks-form.tsx`, so picks strings stay in that file.
 
 ## Next 16 gotchas
 - **`cacheComponents: true`**: reading `cookies()` or `params` outside `<Suspense>` is a build error. `/s/[code]/page.tsx` is a static shell, and an async component inside `<Suspense>` does the cookie, DB and `resolveView` work at request time.

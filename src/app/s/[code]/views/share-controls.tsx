@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PrimaryLink, secondaryButton } from "./ui";
+import { PrimaryLink, SecondaryButton } from "./ui";
 
 const subscribe = () => () => {};
 
@@ -53,23 +53,19 @@ export function ShareControls({
     <div className="flex w-full flex-col items-center gap-3">
       <p
         data-testid="share-link"
-        className="min-h-12 w-full select-all break-all rounded-2xl bg-foreground/5 px-4 py-3 text-sm"
+        className="min-h-12 w-full select-all break-all rounded-md bg-surface-sunken px-4 py-3 text-body-sm text-ink"
       >
-        {url ?? " "}
+        {url ?? " "}
       </p>
-      <button type="button" onClick={copy} disabled={!url} className={secondaryButton}>
+      <SecondaryButton onClick={copy} disabled={!url}>
         {status === "copied" ? "Copied!" : "Copy link"}
-      </button>
+      </SecondaryButton>
       {status === "failed" && (
-        <p role="status" className="text-sm text-foreground/70">
+        <p role="status" className="text-body-sm text-danger">
           Couldn&apos;t copy; select the link instead.
         </p>
       )}
-      {canShare && (
-        <button type="button" onClick={share} className={secondaryButton}>
-          Share
-        </button>
-      )}
+      {canShare && <SecondaryButton onClick={share}>Share</SecondaryButton>}
       {showStart && <PrimaryLink href={`/s/${code}?swipe=1`}>{startLabel}</PrimaryLink>}
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { createSession, type CreateState } from "./actions";
-import { PrimaryButton, secondaryButton } from "./s/[code]/views/ui";
+import { PrimaryButton, SecondaryButton } from "./s/[code]/views/ui";
 
 export function StartButton({
   label = "Start",
@@ -21,16 +21,12 @@ export function StartButton({
           {pending ? "Starting…" : label}
         </PrimaryButton>
       ) : (
-        <button
-          type="submit"
-          disabled={pending}
-          className={secondaryButton}
-        >
+        <SecondaryButton type="submit" disabled={pending}>
           {pending ? "Starting…" : label}
-        </button>
+        </SecondaryButton>
       )}
       {state.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-body-sm text-danger">
           {state.error}
         </p>
       )}

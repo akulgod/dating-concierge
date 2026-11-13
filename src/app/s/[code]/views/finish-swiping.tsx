@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { finishSwiping } from "../actions";
-import { secondaryButton } from "./ui";
+import { SecondaryButton } from "./ui";
 
 // Every card is swiped but finished_at isn't set (the last save was interrupted): repair it.
 // router.refresh() keeps this component's state, so a failure offers a retry (which bumps
@@ -30,13 +30,11 @@ export function FinishSwiping({ code }: { code: string }) {
     };
   }, [code, router, attempt]);
 
-  if (failedAttempt !== attempt) return <p className="text-foreground/60">Wrapping up…</p>;
+  if (failedAttempt !== attempt) return <p className="text-body text-ink-muted">Wrapping up…</p>;
   return (
     <div role="alert" className="flex w-full flex-col items-center gap-3">
-      <p>Couldn&apos;t finish up.</p>
-      <button type="button" onClick={() => setAttempt((n) => n + 1)} className={secondaryButton}>
-        Try again
-      </button>
+      <p className="text-body-sm text-danger">Couldn&apos;t finish up.</p>
+      <SecondaryButton onClick={() => setAttempt((n) => n + 1)}>Try again</SecondaryButton>
     </div>
   );
 }
