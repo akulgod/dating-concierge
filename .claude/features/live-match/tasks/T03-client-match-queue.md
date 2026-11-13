@@ -1,7 +1,7 @@
 # T03: Client match queue and save-retry helper
 
 Feature: live-match
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Covers: AT13 (ordering), AT14 (client), AT19 (deferred finish)
