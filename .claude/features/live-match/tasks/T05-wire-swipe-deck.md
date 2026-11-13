@@ -1,7 +1,7 @@
 # T05: Wire pop-ups into SwipeDeck
 
 Feature: live-match
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus
 Depends on: T02, T03, T04
 Covers: AT1, AT2, AT4, AT12, AT13, AT14, AT15, AT16, AT17, AT19, AT20, AT21, AT23, AT24 (manual parts); AT12, AT23 (automated source check)
@@ -89,3 +89,8 @@ Automated, `src/app/s/[code]/views/swipe-privacy.test.ts` (source-text, `readFil
 - CLAUDE.md (T06).
 
 ## Notes / blocked reason
+- Built as designed; only `swipe-deck.tsx` modified and `swipe-privacy.test.ts` created. `swipe-deck-constants.test.ts` passes unedited.
+- Small deviations: `sleep` now returns `Promise<void>` (needed to match `saveWithRetry`'s `sleep` type); the unused `SwipeResult` import was dropped. `popupOpen` is a `useCallback` (empty deps) so `commit` can list it as a dependency; the pointer-down guard is `if (busy.current || popupOpen()) return;`. `runAfter` is a `useCallback` on `[router]`; `settle` is inlined in `drain`.
+- Verified the new test fails before the change (3 of 6: R8 queue, R9 guard, R9 focus) and passes after.
+- `npm run check` (only the 2 pre-existing warnings in `.claude/features/design-system/reference/components/bundle.js`), `npm test` (306 passed), targeted vitest run and `npm run build` all green.
+- Manual checks M1–M13 not run (cloud session, no UI): list them in the PR as manual.

@@ -2,11 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { SwipeResult } from "@/lib/core/swipe-input";
+import {
+  addMatch,
+  currentMatch,
+  deckSettled,
+  dismissMatch,
+  EMPTY_MATCH_QUEUE,
+  type AfterPopups,
+  type MatchQueue,
+} from "@/lib/core/match-queue";
 import type { DeckActivity } from "@/lib/db/swipes";
+import { saveWithRetry } from "@/lib/flows/save-swipe";
 import { recordSwipe } from "../actions";
 import { ActionButton } from "./action-button";
 import { ActivityCard } from "./activity-card";
+import { MatchPopup } from "./match-popup";
 import { SecondaryButton } from "./ui";
 
 const THRESHOLD_PX = 100;
@@ -15,7 +25,7 @@ const FLY_MS = 220;
 const BACKOFF_MS = [500, 1000, 2000];
 
 type Pending = { activityId: string; liked: boolean };
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function SwipeDeck({
   code,
@@ -35,8 +45,11 @@ export function SwipeDeck({
   const [flying, setFlying] = useState<"left" | "right" | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [done, setDone] = useState(false);
+  const [popupId, setPopupId] = useState<string | null>(null);
 
   // Sequential save queue: one recordSwipe at a time, in order, so the last call is the one that finishes.
+  // The reply may carry `match` (live-match R1): pop-ups are queued in matchQ in deck order, and a
+  // pending finish or refresh waits until the last one closes (R8, R12).
   const queue = useRef<Pending[]>([]);
   const running = useRef(false);
   const lastFinished = useRef(false);
@@ -47,6 +60,11 @@ export function SwipeDeck({
   // re-render, and must not record one card twice and skip the next.
   const indexRef = useRef(0);
   const busy = useRef(false);
+  const matchQ = useRef<MatchQueue>(EMPTY_MATCH_QUEUE);
+  const likeRef = useRef<HTMLButtonElement>(null);
+  const hadPopup = useRef(false);
+  // A ref read, so a key press landing before the pop-up renders is still blocked (R9).
+  const popupOpen = useCallback(() => currentMatch(matchQ.current) !== null, []);
 
   useEffect(() => {
     unmounted.current = false;
@@ -56,26 +74,38 @@ export function SwipeDeck({
     };
   }, []);
 
+  const runAfter = useCallback(
+    (next: AfterPopups) => {
+      if (next === "done") {
+        setDone(true);
+        router.refresh();
+      } else if (next === "refresh") {
+        router.refresh();
+      }
+    },
+    [router],
+  );
+
   const drain = useCallback(async () => {
     if (running.current) return;
     running.current = true;
     while (queue.current.length > 0 && !unmounted.current) {
       const item = queue.current[0];
-      let result: SwipeResult | null = null;
-      for (let attempt = 0; attempt <= BACKOFF_MS.length && !result; attempt++) {
-        try {
-          result = await recordSwipe({ code, ...item });
-        } catch (err) {
-          console.error(err);
-          if (attempt < BACKOFF_MS.length) await sleep(BACKOFF_MS[attempt]);
-        }
-      }
+      const result = await saveWithRetry(() => recordSwipe({ code, ...item }), {
+        backoffMs: BACKOFF_MS,
+        sleep,
+        onError: (err) => console.error(err),
+      });
       if (!result) {
         running.current = false;
         setSaveFailed(true);
         return;
       }
       queue.current.shift();
+      matchQ.current = addMatch(matchQ.current, item.activityId, result);
+      const cur = currentMatch(matchQ.current);
+      setPopupId(cur);
+      if (cur !== null) hadPopup.current = true;
       setSaveFailed(false);
       if (!result.ok) {
         if (result.reason === "not_allowed" || result.reason === "finished") {
@@ -92,15 +122,34 @@ export function SwipeDeck({
     }
     running.current = false;
     if (unmounted.current) return;
+    const settle = (next: "done" | "refresh") => {
+      const { q, runNow } = deckSettled(matchQ.current, next);
+      matchQ.current = q;
+      runAfter(runNow);
+    };
     if (lastFinished.current) {
-      setDone(true);
-      router.refresh();
+      settle("done");
     } else if (indexRef.current >= cards.length) {
       // Out of cards but the server didn't say finished: let it pick the view
       // (remaining cards, or the finishSwiping repair).
-      router.refresh();
+      settle("refresh");
     }
-  }, [code, router, cards.length]);
+  }, [code, router, cards.length, runAfter]);
+
+  const dismiss = useCallback(() => {
+    const { q, runNow } = dismissMatch(matchQ.current);
+    matchQ.current = q;
+    setPopupId(currentMatch(q));
+    runAfter(runNow);
+  }, [runAfter]);
+
+  // R9: once the last pop-up closes, focus goes back to the deck's Like button.
+  useEffect(() => {
+    if (popupId === null && hadPopup.current) {
+      hadPopup.current = false;
+      likeRef.current?.focus();
+    }
+  }, [popupId]);
 
   const retry = useCallback(() => {
     setSaveFailed(false);
@@ -110,6 +159,7 @@ export function SwipeDeck({
   const commit = useCallback(
     (liked: boolean) => {
       const card = cards[indexRef.current];
+      if (popupOpen()) return;
       if (!card || busy.current) return;
       busy.current = true;
       indexRef.current += 1;
@@ -128,7 +178,7 @@ export function SwipeDeck({
         timer.current = setTimeout(advance, FLY_MS);
       }
     },
-    [cards, drain],
+    [cards, drain, popupOpen],
   );
 
   useEffect(() => {
@@ -141,7 +191,7 @@ export function SwipeDeck({
   }, [commit]);
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (busy.current) return;
+    if (busy.current || popupOpen()) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { startX: e.clientX, startT: e.timeStamp };
     setDragging(true);
@@ -174,9 +224,18 @@ export function SwipeDeck({
   const next = cards[index + 1];
   const offset = flying === "right" ? 600 : flying === "left" ? -600 : dx;
   const overlay = Math.min(Math.abs(dx) / THRESHOLD_PX, 1);
+  const popupCard = popupId ? (cards.find((c) => c.id === popupId) ?? null) : null;
 
   return (
     <div className="flex w-full flex-col items-center gap-5">
+      {popupCard && (
+        <MatchPopup
+          key={popupCard.id}
+          activity={popupCard}
+          isLast={popupCard.id === cards[cards.length - 1]?.id}
+          onDismiss={dismiss}
+        />
+      )}
       <p className="text-caption text-ink-muted">
         {Math.min(startIndex + index + 1, total)} of {total}
       </p>
@@ -227,7 +286,7 @@ export function SwipeDeck({
 
       <div className="flex items-center gap-10">
         <ActionButton kind="pass" onClick={() => commit(false)} disabled={!card} />
-        <ActionButton kind="like" onClick={() => commit(true)} disabled={!card} />
+        <ActionButton kind="like" ref={likeRef} onClick={() => commit(true)} disabled={!card} />
       </div>
 
       {saveFailed && (
