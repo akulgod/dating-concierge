@@ -1,0 +1,266 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap");
+
+/* Swipe it out components. Every value comes from tokens.css; sizes mirror the type styles in tokens.json. */
+
+.sio-btn, .sio-action, .sio-chip, .sio-card, .sio-deck, .sio-row, .sio-link, .sio-header {
+  font-family: var(--font-sans);
+  box-sizing: border-box;
+}
+.sio-pick, .sio-field { font-family: var(--font-sans); box-sizing: border-box; }
+.sio-btn:focus-visible, .sio-action:focus-visible, .sio-pick:focus-visible, .sio-field-control:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Button */
+.sio-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--size-tap);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 12px 32px;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.sio-btn:active { transform: scale(0.95); }
+.sio-btn[disabled], .sio-btn[aria-disabled="true"] { opacity: 0.5; cursor: default; transform: none; }
+.sio-btn-primary {
+  padding: 16px 32px;
+  background: linear-gradient(to right, var(--brand), var(--brand-end));
+  color: var(--on-brand);
+  box-shadow: var(--shadow-button);
+}
+.sio-btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 2px solid var(--line-strong);
+}
+
+/* ActionButton */
+.sio-action {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-action);
+  height: var(--size-action);
+  margin: 0;
+  padding: 0;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-button);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.sio-action:active { transform: scale(0.9); }
+.sio-action[disabled] { opacity: 0.4; cursor: default; transform: none; }
+.sio-action-pass { color: var(--pass); }
+.sio-action-like { color: var(--like); }
+
+/* Chip */
+.sio-chip {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  padding: var(--space-1) var(--space-3);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+/* Category art (cards and row tiles) */
+.sio-art { background: linear-gradient(135deg, var(--surface-sunken), var(--line-strong)); }
+.sio-art-food-drink { background: linear-gradient(135deg, var(--cat-food-from), var(--cat-food-to)); }
+.sio-art-entertainment { background: linear-gradient(135deg, var(--cat-entertainment-from), var(--cat-entertainment-to)); }
+.sio-art-active { background: linear-gradient(135deg, var(--cat-active-from), var(--cat-active-to)); }
+.sio-art-outdoors { background: linear-gradient(135deg, var(--cat-outdoors-from), var(--cat-outdoors-to)); }
+.sio-art-culture { background: linear-gradient(135deg, var(--cat-culture-from), var(--cat-culture-to)); }
+.sio-art-chill { background: linear-gradient(135deg, var(--cat-chill-from), var(--cat-chill-to)); }
+
+/* ActivityCard */
+.sio-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-card), 0 0 0 1px var(--line);
+  text-align: left;
+}
+.sio-card-art {
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 96px;
+  line-height: 1;
+}
+.sio-card-body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); }
+.sio-card-title { margin: 0; font-size: 26px; line-height: 30px; font-weight: 700; }
+.sio-card-blurb { margin: 0; font-size: 17px; line-height: 24px; font-weight: 400; color: var(--ink-muted); }
+
+/* SwipeDeck */
+.sio-deck { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); width: 100%; color: var(--ink); }
+.sio-deck-count { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-muted); }
+.sio-deck-stack { position: relative; width: 100%; height: min(58vh, var(--size-deck)); }
+.sio-deck-next { position: absolute; inset: 0; transform: scale(0.95); opacity: 0.8; pointer-events: none; }
+.sio-deck-top { position: absolute; inset: 0; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; border-radius: var(--radius-card); }
+.sio-deck-top:active { cursor: grabbing; }
+.sio-deck-empty { display: flex; height: 100%; align-items: center; justify-content: center; margin: 0; font-size: 28px; line-height: 32px; font-weight: 800; }
+.sio-deck-actions { display: flex; align-items: center; gap: var(--space-10); }
+.sio-stamp {
+  position: absolute;
+  top: var(--space-4);
+  border: 4px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  padding: 2px var(--space-2);
+  font-size: 28px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.sio-stamp-yes { left: var(--space-4); color: var(--like); transform: rotate(-12deg); }
+.sio-stamp-nope { right: var(--space-4); color: var(--pass); transform: rotate(12deg); }
+
+/* ResultRow */
+.sio-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  padding: var(--space-3);
+  text-align: left;
+  list-style: none;
+}
+.sio-row-art {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-tile);
+  font-size: 30px;
+  line-height: 1;
+}
+.sio-row-text { min-width: 0; }
+.sio-row-title { margin: 0; font-size: 17px; line-height: 22px; font-weight: 700; }
+.sio-row-blurb { margin: 0; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink-muted); }
+
+/* LinkBox */
+.sio-link { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; color: var(--ink); }
+.sio-link-url {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-tap);
+  margin: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  padding: 12px var(--space-4);
+  font-size: 14px;
+  line-height: 20px;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.sio-link-note { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); text-align: center; }
+
+/* ScreenHeader */
+.sio-header { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; color: var(--ink); }
+.sio-header-emoji { font-size: 72px; line-height: 1; }
+.sio-header-title { margin: 0; font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -0.01em; }
+.sio-header-hero .sio-header-title { font-size: 44px; line-height: 44px; letter-spacing: -0.02em; }
+.sio-header-sub { margin: 0; font-size: 17px; line-height: 24px; color: var(--ink-muted); }
+
+/* PickTile */
+.sio-pick {
+  appearance: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 88px;
+  margin: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.sio-pick:active { transform: scale(0.95); }
+.sio-pick[disabled] { opacity: 0.5; cursor: default; transform: none; }
+.sio-pick-on { background: var(--surface-raised); border-color: var(--ink); }
+.sio-pick-emoji { font-size: 30px; line-height: 1; }
+.sio-pick-label { font-size: 17px; line-height: 22px; font-weight: 700; }
+.sio-pick-check {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 800;
+}
+
+/* TextField */
+.sio-field { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; text-align: left; color: var(--ink); }
+.sio-field-label { font-size: 17px; line-height: 22px; font-weight: 700; }
+.sio-field-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-tap);
+  margin: 0;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  padding: 12px var(--space-4);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 24px;
+  resize: vertical;
+}
+.sio-field-control::placeholder { color: var(--ink-muted); opacity: 1; }
+.sio-field-control:focus { border-color: var(--ink); }
+.sio-field-control[disabled] { opacity: 0.5; }
+.sio-field-help { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
