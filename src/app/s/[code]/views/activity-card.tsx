@@ -16,9 +16,6 @@ export function categoryArt(category: string): string {
   return `bg-linear-135 ${ART[category] ?? ART_FALLBACK}`;
 }
 
-// Temporary alias so results.tsx keeps building until T05; T09 deletes it.
-export const GRADIENTS = ART;
-
 const LABELS: Record<string, string> = {
   "food-drink": "Food & drink",
   entertainment: "Entertainment",

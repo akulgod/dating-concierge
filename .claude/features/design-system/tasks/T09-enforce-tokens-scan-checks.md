@@ -1,7 +1,7 @@
 # T09: Enforce tokens: reset default scales, drop old exports, source scan, build and diff checks
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03, T04, T05, T06, T07, T08
 Parallel group: D
@@ -133,3 +133,12 @@ Every failure message lists the findings, so the failing file and line are obvio
 - CLAUDE.md (T10).
 
 ## Notes / blocked reason
+- Local `main` is a stale one-commit stub, so AT5-AT7 were run against `origin/main` (the real base).
+- AT3 output: `ok: bricolage face` (no FAIL lines).
+- AT5 (run before the scan test was staged, so it lists two; the scan test is the third `A`):
+  `A src/app/design-tokens.test.ts`, `A src/app/s/[code]/views/swipe-deck-constants.test.ts`.
+- AT6: prints nothing. AT7: prints nothing.
+- Scan was already green on first run; proved non-vacuous by adding `bg-pink-500` to dead-end.tsx (AT2 palette test failed), then reverted.
+- Removed `Emoji` and the `GRADIENTS` alias; `secondaryButton` is now module-private (no other importers). No view needed a class fix.
+- Manual checks (AT10, AT13, AT17, reset check) not run: no browser in this environment; list in PR.
+- `npm run lint` shows 2 pre-existing warnings from reference/components/bundle.js (no errors).

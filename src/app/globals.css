@@ -3,6 +3,10 @@
 /* Design tokens from .claude/features/design-system/reference/tokens.json.
    design-tokens.test.ts (AT1) checks every value. Change a token there first. */
 @theme static {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
   --font-sans: var(--font-bricolage), ui-rounded, system-ui, sans-serif;
 
   --color-surface: #fffaf7;
@@ -31,10 +35,6 @@
   --color-cat-culture-to: oklch(74.6% 0.16 232.661);
   --color-cat-chill-from: oklch(87.9% 0.169 91.605);
   --color-cat-chill-to: oklch(71.2% 0.194 13.428);
-
-  /* Temporary, for screens not yet restyled. Removed in T09. */
-  --color-background: var(--color-surface);
-  --color-foreground: var(--color-ink);
 
   --radius-sm: 8px;
   --radius-tile: 12px;

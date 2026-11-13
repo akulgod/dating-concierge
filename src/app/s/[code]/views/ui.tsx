@@ -7,16 +7,8 @@ const primaryButton =
   "flex w-full min-h-12 items-center justify-center rounded-pill bg-linear-to-r from-brand to-brand-end px-8 py-4 text-center text-button text-on-brand shadow-(--shadow-button) transition-transform duration-120 ease-out active:scale-95 disabled:opacity-50 disabled:active:scale-100";
 
 /** Outlined button style for secondary actions. */
-export const secondaryButton =
+const secondaryButton =
   "flex w-full min-h-12 items-center justify-center rounded-pill border-2 border-line-strong bg-transparent px-8 py-3 text-center text-button text-ink transition-transform duration-120 ease-out active:scale-95 disabled:opacity-50 disabled:active:scale-100";
-
-export function Emoji({ children }: { children: ReactNode }) {
-  return (
-    <div aria-hidden className="text-7xl leading-none">
-      {children}
-    </div>
-  );
-}
 
 /** Styling is fixed on purpose, so there's no className to pass (it would be dropped). */
 export function PrimaryButton(props: Omit<ComponentProps<"button">, "className">) {
