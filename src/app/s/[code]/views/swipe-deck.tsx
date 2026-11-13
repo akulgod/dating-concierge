@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SwipeResult } from "@/lib/core/swipe-input";
 import type { DeckActivity } from "@/lib/db/swipes";
 import { recordSwipe } from "../actions";
+import { ActionButton } from "./action-button";
 import { ActivityCard } from "./activity-card";
+import { SecondaryButton } from "./ui";
 
 const THRESHOLD_PX = 100;
 const FLICK_PX_PER_MS = 0.5;
@@ -162,7 +164,7 @@ export function SwipeDeck({
 
   if (done) {
     return (
-      <p role="status" className="text-2xl font-bold">
+      <p role="status" className="text-title text-ink">
         All done! 🎉
       </p>
     );
@@ -175,7 +177,7 @@ export function SwipeDeck({
 
   return (
     <div className="flex w-full flex-col items-center gap-5">
-      <p className="text-sm font-medium text-foreground/60">
+      <p className="text-caption text-ink-muted">
         {Math.min(startIndex + index + 1, total)} of {total}
       </p>
 
@@ -205,51 +207,33 @@ export function SwipeDeck({
               <span
                 aria-hidden
                 style={{ opacity: dx > 0 ? overlay : 0 }}
-                className="absolute left-4 top-4 -rotate-12 rounded-lg border-4 border-emerald-500 px-2 text-2xl font-extrabold text-emerald-500"
+                className="absolute left-4 top-4 -rotate-12 rounded-sm border-4 border-like bg-surface-raised px-2 py-0.5 text-stamp text-like"
               >
                 YES
               </span>
               <span
                 aria-hidden
                 style={{ opacity: dx < 0 ? overlay : 0 }}
-                className="absolute right-4 top-4 rotate-12 rounded-lg border-4 border-rose-500 px-2 text-2xl font-extrabold text-rose-500"
+                className="absolute right-4 top-4 rotate-12 rounded-sm border-4 border-pass bg-surface-raised px-2 py-0.5 text-stamp text-pass"
               >
                 NOPE
               </span>
             </div>
           </>
         ) : (
-          <p className="flex h-full items-center justify-center text-foreground/60">Saving…</p>
+          <p className="flex h-full items-center justify-center text-body text-ink-muted">Saving…</p>
         )}
       </div>
 
       <div className="flex items-center gap-10">
-        <button
-          type="button"
-          aria-label="Pass"
-          onClick={() => commit(false)}
-          disabled={!card}
-          className="size-16 rounded-full border-2 border-rose-400 text-3xl text-rose-500 shadow transition active:scale-90 disabled:opacity-40"
-        >
-          ✕
-        </button>
-        <button
-          type="button"
-          aria-label="Like"
-          onClick={() => commit(true)}
-          disabled={!card}
-          className="size-16 rounded-full border-2 border-emerald-400 text-3xl text-emerald-500 shadow transition active:scale-90 disabled:opacity-40"
-        >
-          ♥
-        </button>
+        <ActionButton kind="pass" onClick={() => commit(false)} disabled={!card} />
+        <ActionButton kind="like" onClick={() => commit(true)} disabled={!card} />
       </div>
 
       {saveFailed && (
-        <div role="alert" className="flex flex-col items-center gap-2 text-sm">
-          <p>Couldn&apos;t save your last swipe</p>
-          <button type="button" onClick={retry} className="rounded-full border-2 border-foreground/15 px-5 py-2 font-semibold">
-            Retry
-          </button>
+        <div role="alert" className="flex w-full flex-col items-center gap-3">
+          <p className="text-body-sm text-danger">Couldn&apos;t save your last swipe</p>
+          <SecondaryButton onClick={retry}>Retry</SecondaryButton>
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 # T04: Swipe deck: stamps, action buttons, status and repair states
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02, T03
 Parallel group: C (alongside T05, T06, T07, T08)
@@ -122,3 +122,11 @@ That covers the constants, state, refs, `drain`, `retry`, `commit`, the key hand
 - `activity-card.tsx` (T03) and `ui.tsx` (T02, T09).
 
 ## Notes / blocked reason
+- AT4 diff check done against `HEAD` (local `main` has only the initial commit and lacks these files, so `git diff main` shows the whole file as added). Hunk headers of the diff against HEAD:
+  - `@@ -5,7 +5,9 @@` (imports only)
+  - `@@ -162,7 +164,7 @@` (after `if (done) {`)
+  - `@@ -175,7 +177,7 @@`
+  - `@@ -205,51 +207,33 @@`
+  Every changed line is an import or after `if (done) {`.
+- The non-vacuity check was run: `THRESHOLD_PX = 101` made case 1 fail; reverted.
+- Manual checks (visual, drag, offline, a11y) were not run in this cloud session; list them in the PR.
