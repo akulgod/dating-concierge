@@ -1,7 +1,7 @@
 # T02: `handleSwipe` flow, `getSavedAnswers`, action wiring
 
 Feature: live-match
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Covers: AT1 (server), AT3, AT4 (server), AT5, AT6, AT7, AT8, AT9, AT10, AT11, AT14 (server), AT18, AT19 (server), AT22 (logging), AT26, AT27

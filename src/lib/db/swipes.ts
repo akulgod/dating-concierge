@@ -1,4 +1,5 @@
 import "server-only";
+import type { SavedAnswer } from "@/lib/core/live-match";
 import { db } from "./client";
 
 export type DeckActivity = { id: string; title: string; category: string; emoji: string; blurb: string };
@@ -36,4 +37,20 @@ export async function getDeckActivities(ids: string[]): Promise<DeckActivity[]> 
     const a = byId.get(id);
     return a ? [a] : [];
   });
+}
+
+/** Saved answers on one card for the given participants (the caller and the other person of the same session). Only for the live-match check. */
+export async function getSavedAnswers(
+  activityId: string,
+  participantIds: string[],
+): Promise<Map<string, SavedAnswer>> {
+  const { data, error } = await db()
+    .from("swipes")
+    .select("participant_id, liked, created_at")
+    .eq("activity_id", activityId)
+    .in("participant_id", participantIds);
+  if (error) throw error;
+  return new Map(
+    data.map((r) => [r.participant_id, { liked: r.liked, createdAt: new Date(r.created_at) }]),
+  );
 }
