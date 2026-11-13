@@ -9,5 +9,5 @@ export const SwipeInputSchema = z.object({
 });
 
 export type SwipeResult =
-  | { ok: true; finished: boolean }
+  | { ok: true; finished: boolean; match: boolean }
   | { ok: false; reason: "invalid" | "not_allowed" | "finished" | "not_in_deck" };

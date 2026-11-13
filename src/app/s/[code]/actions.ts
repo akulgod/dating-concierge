@@ -58,7 +58,7 @@ export async function recordSwipe(input: unknown): Promise<SwipeResult> {
   await insertSwipe(state.caller.id, activityId, liked);
   const finished = isComplete(state.deck, [...state.swipedIds, activityId]);
   if (finished) await markFinished(state.caller.id);
-  return { ok: true, finished };
+  return { ok: true, finished, match: false };
 }
 
 /** Repair path: all cards swiped but finished_at never got set (e.g. the last call failed). */
@@ -72,7 +72,7 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
     return { ok: false, reason: "not_allowed" };
   }
   await markFinished(state.caller.id);
-  return { ok: true, finished: true };
+  return { ok: true, finished: true, match: false };
 }
 
 const picksDeps: SubmitPicksDeps = {

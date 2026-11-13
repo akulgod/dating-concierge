@@ -1,7 +1,7 @@
 # T01: Core live-match rule and `match` in SwipeResult
 
 Feature: live-match
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT3, AT6, AT21, AT27 (rule level; flow level in T02)
