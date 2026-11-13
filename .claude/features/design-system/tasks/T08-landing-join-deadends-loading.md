@@ -1,7 +1,7 @@
 # T08: Landing, join, dead ends and Loading fallback
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02
 Parallel group: C (alongside T04, T05, T06, T07)
@@ -99,3 +99,4 @@ Grep checks:
 - `results.tsx` (T05) even though it renders `StartButton`.
 
 ## Notes / blocked reason
+Implemented as designed; no deviations. check, test (233) and build pass; grep checks pass. Manual checks (AT8 states 1, 2, 10, 11) left for the PR.
