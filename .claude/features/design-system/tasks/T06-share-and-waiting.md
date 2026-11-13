@@ -1,7 +1,7 @@
 # T06: Share link box and both waiting screens
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02
 Parallel group: C (alongside T04, T05, T07, T08)
@@ -97,13 +97,15 @@ Grep checks (`V='src/app/s/[code]/views'`):
 4. **AT13:** Tab through the link box. "Copy link", "Share" and the start link each show the focus ring and are at least 48px tall.
 
 ## Done when
-- [ ] `npm test`, `npm run check` and `npm run build` pass
-- [ ] All grep checks above pass
-- [ ] One commit on the feature branch: `T06: Share link box and both waiting screens`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npm test`, `npm run check` and `npm run build` pass
+- [x] All grep checks above pass
+- [x] One commit on the feature branch: `T06: Share link box and both waiting screens`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - `refresh-poller.tsx`, polling intervals, `navigator.share` text or error handling.
 - `ui.tsx` (T02/T09) and `join.tsx` (T08).
 
 ## Notes / blocked reason
+
+Implemented as designed; no deviations. Manual checks (AT8 states 3, 5, 8; AT13) not run here (cloud session, no UI); left for the PR list. share-controls.tsx keeps `&apos;` in JSX as the grep check requires.
