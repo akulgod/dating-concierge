@@ -1,7 +1,7 @@
 # T10: CLAUDE.md: design-system rules (R17)
 
 Feature: design-system
-Status: done
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09
 Parallel group: E

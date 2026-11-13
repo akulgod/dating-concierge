@@ -334,16 +334,16 @@ The PR gathers every manual check into one list for the user, run locally with `
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
-| T01 | Tokens, dark theme, focus ring and Bricolage font | sonnet | none (after Step 0) | A | todo |
-| T02 | Shared primitives: buttons and ScreenHeader | sonnet | T01 | B | todo |
-| T03 | ActivityCard, Chip and category art | sonnet | T01 | B | todo |
-| T04 | Swipe deck: stamps, action buttons, status and repair states | sonnet | T02, T03 | C | todo |
-| T05 | Results: rows and headers | sonnet | T02, T03 | C | todo |
-| T06 | Share link box and both waiting screens | sonnet | T02 | C | todo |
-| T07 | Picks screen: PickTile and TextField | sonnet | T02 | C | todo |
-| T08 | Landing, join, dead ends and Loading fallback | sonnet | T02 | C | todo |
-| T09 | Enforce tokens: reset default scales, drop old exports, source scan, build and diff checks | sonnet | T03, T04, T05, T06, T07, T08 | D | todo |
-| T10 | CLAUDE.md: design-system rules (R17) | sonnet | T09 | E | todo |
+| T01 | Tokens, dark theme, focus ring and Bricolage font | sonnet | none (after Step 0) | A | done |
+| T02 | Shared primitives: buttons and ScreenHeader | sonnet | T01 | B | done |
+| T03 | ActivityCard, Chip and category art | sonnet | T01 | B | done |
+| T04 | Swipe deck: stamps, action buttons, status and repair states | sonnet | T02, T03 | C | done |
+| T05 | Results: rows and headers | sonnet | T02, T03 | C | done |
+| T06 | Share link box and both waiting screens | sonnet | T02 | C | done |
+| T07 | Picks screen: PickTile and TextField | sonnet | T02 | C | done |
+| T08 | Landing, join, dead ends and Loading fallback | sonnet | T02 | C | done |
+| T09 | Enforce tokens: reset default scales, drop old exports, source scan, build and diff checks | sonnet | T03, T04, T05, T06, T07, T08 | D | done |
+| T10 | CLAUDE.md: design-system rules (R17) | sonnet | T09 | E | done |
 
 Every task is `sonnet`: the design above fixes every class, signature and string, so no judgement is left.
 
