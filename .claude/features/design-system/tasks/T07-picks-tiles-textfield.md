@@ -1,7 +1,7 @@
 # T07: Picks screen: PickTile and TextField
 
 Feature: design-system
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02
 Parallel group: C (alongside T04, T05, T06, T08)
@@ -129,3 +129,5 @@ Every string, aria attribute and behaviour is unchanged, and `picks-form.tsx` st
 - `ui.tsx` (T02/T09).
 
 ## Notes / blocked reason
+
+No deviations. picks-copy.test.ts exists only on this branch (not on main), so the `git diff main` check shows it as new; it is unmodified versus HEAD. Manual checks 1-9 are left for the PR (cloud session cannot show UI). check emits 2 pre-existing lint warnings from the reference bundle.js.
