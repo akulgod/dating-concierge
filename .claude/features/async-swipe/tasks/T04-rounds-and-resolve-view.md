@@ -1,7 +1,7 @@
 # T04: Rounds rules and resolveView
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- resolveView is the security boundary: the new round rules must fail closed and every existing view test must keep its meaning under the renamed inputs -->
 Depends on: T01
 Covers: AT31 (rule), AT37 (pure part), plus the view rules behind AT5–AT11, AT25, AT38
@@ -134,13 +134,18 @@ File `src/lib/core/view.test.ts`, new describe `"resolveView: rounds (async-swip
 - **"legacy: both finished, no match → results"** (`sharedDeck: true`, round-2 empty flags true).
 
 ## Done when
-- [ ] `npx vitest run src/lib/core/rounds.test.ts src/lib/core/view.test.ts src/lib/flows/record-swipe.test.ts` passes
-- [ ] `npm run check` and `npm test` pass
-- [ ] One commit on the feature branch: `T04: rounds rules and resolveView`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npx vitest run src/lib/core/rounds.test.ts src/lib/core/view.test.ts src/lib/flows/record-swipe.test.ts` passes
+- [x] `npm run check` and `npm test` pass
+- [x] One commit on the feature branch: `T04: rounds rules and resolveView`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - `deriveSessionState` (T05), the loader rewrite (T07), `handleSwipe` changes (T06).
 - New `View` names. Any UI.
 
 ## Notes / blocked reason
+- Done as designed; no files touched outside the list.
+- `isLastFinisher` treats an empty round 2 as finished at `max(caller.finishedAt, other.finishedAt)` (the moment round 2 starts), per the formula; an exact full tie gives both `true` (user's answer: both see the nudge).
+- `resolveView` reads `callerRound2Empty`/`otherRound2Empty` only after `round1Match === false`; `callerSwipeCount` is only read by the legacy share rule (rule 3 now also requires `sharedDeck`).
+- Interim adapters in `src/lib/session-view.ts` and the `memorySession` fake in `src/lib/flows/record-swipe.test.ts` are marked `Interim (async-swipe T04)`; T07 and T06 replace them. No assertion in `record-swipe.test.ts` changed.
+- `ParticipantRow` now carries `round2FinishedAt`; `getParticipantsAndCaller` selects `round2_finished_at`.

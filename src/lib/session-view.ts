@@ -74,7 +74,12 @@ export async function loadSessionView(
     callerSwipeCount,
     now: new Date(),
     skipShare,
-    deckBuilt: session.deck !== null,
+    // Interim (async-swipe T04): reproduces the shared-deck behaviour until T07 switches to deriveSessionState.
+    sharedDeck: session.deck !== null,
+    callerDeckBuilt: session.deck !== null,
+    round1Match: participants.length === 2 && participants.every((p) => p.finishedAt !== null) ? false : null,
+    callerRound2Empty: true,
+    otherRound2Empty: true,
     callerSubmittedPicks: caller ? submitted.has(caller.id) : false,
   });
   if (view === "not_found") return notFound;

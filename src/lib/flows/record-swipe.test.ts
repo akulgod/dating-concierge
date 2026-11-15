@@ -24,7 +24,7 @@ let participantCounter = 0;
 
 function memorySession({ deck }: { deck: string[] | null }) {
   let now = new Date(createdAt.getTime() + MIN);
-  const participants: { id: string; role: Role; finishedAt: Date | null }[] = [];
+  const participants: { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null }[] = [];
   const swipes = new Map<string, SavedAnswer>();
   let seq = 0;
   const reads: unknown[][] = [];
@@ -39,7 +39,7 @@ function memorySession({ deck }: { deck: string[] | null }) {
     },
     join(role: Role) {
       const id = `${role}-${++participantCounter}`;
-      participants.push({ id, role, finishedAt: null });
+      participants.push({ id, role, finishedAt: null, round2FinishedAt: null });
       return id;
     },
     stored: (pid: string, aid: string) => swipes.get(`${pid}:${aid}`),
@@ -56,7 +56,12 @@ function memorySession({ deck }: { deck: string[] | null }) {
             callerSwipeCount: mine.length,
             now,
             skipShare: true,
-            deckBuilt: deck !== null,
+            // Interim (async-swipe T04): reproduces the shared-deck behaviour until T06.
+            sharedDeck: deck !== null,
+            callerDeckBuilt: deck !== null,
+            round1Match: participants.length === 2 && participants.every((p) => p.finishedAt !== null) ? false : null,
+            callerRound2Empty: true,
+            otherRound2Empty: true,
             callerSubmittedPicks: false,
           });
           return {
