@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LogEvent } from "@/lib/core/log-event";
 import type { View } from "@/lib/core/view";
+import { CATALOGUE, byTitle } from "@/lib/core/catalogue.fixture";
+import { matchInterests } from "@/lib/llm/interpret";
+import { llmCallRecorder } from "./llm-call-log";
+import type { LlmCallRow } from "@/lib/core/llm-call-log";
 import { handlePicksSubmission, type SubmitPicksDeps } from "./submit-picks";
 
 const spies = (["log", "info", "warn", "error"] as const).map((m) =>
@@ -65,7 +69,7 @@ describe("handlePicksSubmission", () => {
     const f = fake();
     expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
     expect(f.calls.claim).toEqual([["p1", raw.categories, true]]);
-    expect(f.calls.match).toEqual([["Bowling!!"]]);
+    expect(f.calls.match).toEqual([["Bowling!!", "s1"]]);
     expect(f.calls.fill).toEqual([["p1", ["id-bowling"]]]);
     expect(f.calls.ensureDeck).toEqual([["s1"]]);
   });
@@ -90,7 +94,7 @@ describe("handlePicksSubmission", () => {
     const f = fake();
     const text = "a".repeat(200);
     expect(await handlePicksSubmission(f.deps, { ...raw, text })).toBe("done");
-    expect(f.calls.match).toEqual([[text]]);
+    expect(f.calls.match).toEqual([[text, "s1"]]);
   });
 
   it.each([
@@ -184,7 +188,7 @@ describe("handlePicksSubmission", () => {
     expect(f.events).toEqual(["deck_build_failed"]);
   });
 
-  it("AT21: the text never reaches logs or any dep except matchInterests", async () => {
+  it("AT21 (LLM_CALL_LOG off): the text never reaches logs or any dep except matchInterests", async () => {
     const text = "call me on 07700 900123";
     const err = new Error(`boom ${text}`);
     const setups: ((f: ReturnType<typeof fake>) => void)[] = [
@@ -205,5 +209,113 @@ describe("handlePicksSubmission", () => {
       }
     }
     expect(allLogged()).not.toContain("07700");
+  });
+
+  it("llm-call-log: matchInterests gets the session id from loadView", async () => {
+    const f = fake();
+    await handlePicksSubmission(f.deps, raw);
+    expect(f.calls.match[0]).toEqual(["Bowling!!", "s1"]);
+    const b = fake();
+    let n = 0;
+    const deps: SubmitPicksDeps = {
+      ...b.deps,
+      loadView: async () => ({ view: "picks", sessionId: "s1", participantId: n++ % 2 === 0 ? "p1" : "p2" }),
+    };
+    await Promise.all(Array.from({ length: 10 }, () => handlePicksSubmission(deps, raw)));
+    expect(b.calls.match).toEqual([["Bowling!!", "s1"], ["Bowling!!", "s1"]]);
+  });
+});
+
+// Composed deps: the real matchInterests + recorder around a fake fetch, switch passed explicitly.
+const S1 = "eeeeeeee-0000-0000-0000-000000000001";
+const P1 = "dddddddd-0000-0000-0000-0000000000a1";
+const H1 = "cca577db39fb7e1edeb8da659b7804b096114f674fec90c1fe98c6638ecbef0e";
+
+function composed(sw: string | undefined, opts: { writeFails?: boolean } = {}) {
+  const f = fake();
+  const fetchCalls: unknown[] = [];
+  const fetchStub = (async (...a: unknown[]) => {
+    fetchCalls.push(a);
+    return new Response(
+      JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: '{"ids":["bowling"]}', refusal: null } }] }),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch;
+  const tasks: Promise<void>[] = [];
+  const logEvents: LogEvent[] = [];
+  const write = vi.fn(async (...args: [LlmCallRow, AbortSignal]) => {
+    void args;
+    if (opts.writeFails) throw new Error("row quote 07700 900123");
+  });
+  const logDeps = {
+    schedule: (t: () => Promise<void>) => void tasks.push(t()),
+    write,
+    log: (e: LogEvent) => void logEvents.push(e),
+  };
+  const deps: SubmitPicksDeps = {
+    ...f.deps,
+    loadView: async () => ({ view: "picks", sessionId: S1, participantId: P1 }),
+    matchInterests: (text, sid) =>
+      matchInterests(text, CATALOGUE, {
+        apiKey: "test-key",
+        fetch: fetchStub,
+        record: llmCallRecorder(sw, sid, logDeps),
+      }),
+  };
+  return { f, deps, fetchCalls, tasks, logEvents, write };
+}
+
+describe("llm-call-log wiring", () => {
+  it.each([undefined, "off"])("AT21 (LLM_CALL_LOG off): the log writer is never called (%j)", async (sw) => {
+    const c = composed(sw);
+    const text = "call me on 07700 900123";
+    expect(await handlePicksSubmission(c.deps, { ...raw, text })).toBe("done");
+    expect(c.write).not.toHaveBeenCalled();
+    expect(c.tasks).toHaveLength(0);
+    expect(c.f.events.join(" ")).not.toContain("07700");
+    expect(c.logEvents.join(" ")).not.toContain("07700");
+    for (const k of ["claim", "fill", "ensureDeck", "loadView"] as const) {
+      expect(JSON.stringify(c.f.calls[k])).not.toContain("07700");
+    }
+    expect(allLogged()).not.toContain("07700");
+  });
+
+  it("llm-call-log AT5/AT21/AT27 (on): one row with the text and hash, nothing else leaks", async () => {
+    const c = composed("on");
+    const text = "call me on 07700 900123";
+    const result = await handlePicksSubmission(c.deps, { ...raw, text });
+    expect(result).toBe("done");
+    await Promise.all(c.tasks);
+    expect(c.write).toHaveBeenCalledTimes(1);
+    const row = c.write.mock.calls[0][0];
+    expect(row.sessionHash).toBe(H1);
+    expect((row.request as { messages: { content: string }[] }).messages[1].content).toBe(text);
+    const json = JSON.stringify(row);
+    for (const secret of [S1, P1, raw.code]) expect(json).not.toContain(secret);
+    expect(JSON.stringify(c.f.calls.fill)).toBe(JSON.stringify([[P1, [byTitle("Bowling").id]]]));
+    const visible = [JSON.stringify(result), c.f.events.join(" "), c.logEvents.join(" "), allLogged()].join(" ");
+    expect(visible).not.toContain(H1);
+    expect(visible).not.toContain("07700");
+  });
+
+  it.each(["", "   ", "\n\t ", null])(
+    "llm-call-log AT22: blank text with switch on -> no OpenAI call, no row (%j)",
+    async (text) => {
+      const c = composed("on");
+      expect(await handlePicksSubmission(c.deps, { ...raw, text })).toBe("done");
+      expect(c.fetchCalls).toHaveLength(0);
+      expect(c.write).not.toHaveBeenCalled();
+      expect(c.tasks).toHaveLength(0);
+    },
+  );
+
+  it("llm-call-log R6: write failure doesn't change the submission", async () => {
+    const off = composed(undefined);
+    await handlePicksSubmission(off.deps, raw);
+    const c = composed("on", { writeFails: true });
+    expect(await handlePicksSubmission(c.deps, raw)).toBe("done");
+    await Promise.all(c.tasks);
+    expect(c.f.calls.fill).toEqual(off.f.calls.fill);
+    expect(c.logEvents).toEqual(["llm_log_failed"]);
   });
 });

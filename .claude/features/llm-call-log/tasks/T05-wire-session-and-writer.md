@@ -1,7 +1,7 @@
 # T05: Wire session id, DB writer and `after()`
 
 Feature: llm-call-log
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T04
 Covers: AT1 (through the submit flow), AT5 (flow level), AT14 (return value), AT21 (flow level, preferences AT21 edit 2), AT22, AT27
@@ -149,3 +149,6 @@ Manual smoke (put it in the PR via T07 if you skip it here):
 - Reading `llm_calls` from the app, ever.
 
 ## Notes / blocked reason
+- Manual smoke not run (no OPENAI_API_KEY available to agents); left to T07.
+- `git grep next/server` on `src/lib/flows` matches only comments in T04's `llm-call-log.ts` (no import). `process.env.LLM_CALL_LOG` also appears in T04's test file, besides `server.ts`.
+- In the new tests the write mock uses `(...args)` + `void args` to avoid unused-var lint warnings.
