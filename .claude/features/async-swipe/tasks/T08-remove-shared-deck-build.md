@@ -1,7 +1,7 @@
 # T08: Remove the shared-deck build code
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T07
 Covers: none new (cleanup; keeps AT21–AT23 on the new code only)
