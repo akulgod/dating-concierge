@@ -63,11 +63,15 @@ The user's decisions on the request (2026-11-15):
 
 The user's answers to the first draft's open questions (2026-11-15):
 - **D10 Principle 3 wording.** Add a second named exception next to live match, using the wording in *Proposed copy* (R27).
-- **D11 Sessions in flight at deploy** (picks in, no deck): do nothing special. No migration and no repair step aimed at them. They must be safe: no errors, they show a waiting screen until they expire, and cleanup deletes them (R22). See Open question 1 for how this interacts with the general repair in R4.
+- **D11 Sessions in flight at deploy** (picks in, no deck): no migration, no cutoff and no special-case code. The general repair in R4 picks them up, so each participant with picks gets their own deck on their next load and carries on under the new rules. They must be safe: no errors, and if they never resume they expire and cleanup deletes them (R22). Confirmed by the user on 2026-11-15 (replaces the earlier "they stall" wording).
 - **D12 Share link timing:** superseded by the revised D6 (start screen plus done screen).
 - **D13 Another browser or device:** accepted as a known limitation. The done-screen copy says to come back to this link on this browser.
 - **D14 Results nudge:** only for the participant who finished last (R17).
 - **D15 Round-2 start:** one line above the round-2 cards, "No match yet. Here are a few more ideas.", with no new screen (R9).
+
+The user's answers to the second draft's open questions (2026-11-15):
+- **D16 Status line wording:** "They haven't finished yet." It's true whether the other person hasn't tapped Start, is picking or is swiping, and says nothing about what they're doing (R15).
+- **D17 Nudge with the status line:** once the guest has joined, the done screen shows the status line plus the **Nudge them** button ("I'm done, your turn: <link>") (R15, R16).
 
 ## Requirements
 
@@ -97,8 +101,8 @@ The user's answers to the first draft's open questions (2026-11-15):
 - **R14** Until R8's condition holds, nothing either person sees depends on the other's swipes or on how many matches there are. On any screen, a participant learns about the other's progress only (a) whether they've joined, (b) while on the done screen, that the other hasn't finished the current round (which the done screen already implies), (c) that round 2 or results have started, and (d) live matches (R19). The done screen never says whether the other is picking, swiping, in which round or how far they are.
 
 ### Done screen and nudge
-- **R15** The done screen depends only on whether the other person has joined. While the guest hasn't joined, the creator's done screen shows the share link with Copy link and (where supported) Share, as the start screen does. Once the other has joined (always true for the guest), it shows instead the status line "They haven't finished yet." (*Proposed copy*, Open question 2) and the nudge (R16). The status line is the same whether the other person hasn't tapped Start, is picking, or is swiping in either round.
-- **R16** The done screen has a nudge (the Share button while the guest hasn't joined; a "Nudge them" button once they have; Open question 3). On devices with the Web Share API it opens the native share sheet with a short message and the session link (*Proposed copy*). Without it, it copies the message and the link to the clipboard and shows a "Copied" confirmation; if copying fails, the link is shown to select by hand. Cancelling the share sheet shows no error. The message contains nothing about picks, swipes, matches or rounds.
+- **R15** The done screen depends only on whether the other person has joined. While the guest hasn't joined, the creator's done screen shows the share link with Copy link and (where supported) Share, as the start screen does. Once the other has joined (always true for the guest), it shows instead the status line "They haven't finished yet." (D16) and the nudge (R16, D17). The status line is the same whether the other person hasn't tapped Start, is picking, or is swiping in either round.
+- **R16** The done screen has a nudge (the Share button while the guest hasn't joined; a "Nudge them" button once they have, D17). On devices with the Web Share API it opens the native share sheet with a short message and the session link (*Proposed copy*). Without it, it copies the message and the link to the clipboard and shows a "Copied" confirmation; if copying fails, the link is shown to select by hand. Cancelling the share sheet shows no error. The message contains nothing about picks, swipes, matches or rounds.
 - **R17** The results screen shows a nudge ("Tell them the results are in") only to the participant who finished last, because the other one hasn't seen the results yet (D14). "Finished last" is judged by finish times only. It behaves as R16, with its own message.
 - **R18** The system itself never sends anything to anyone: no push, email, SMS or browser notification. The nudge text is put together in the browser and goes only to the share sheet or clipboard. Nothing about it is stored, logged or sent to analytics.
 
@@ -110,7 +114,7 @@ The user's answers to the first draft's open questions (2026-11-15):
 
 ### Existing sessions, expiry, unchanged behaviour
 - **R21** Sessions that already have a shared deck (legacy 25-card sessions and preferences-era 5-card sessions) keep the old behaviour: both swipe the shared deck, there's no round 2, and results and near-misses work as before. In a legacy 25-card session, a creator with no guest and no swipes still sees the share screen with "Start swiping".
-- **R22** The build adds no data migration and no special handling for sessions that, at deploy, have no shared deck but have picks (D11). Opening such a session must never show an error or crash, for either participant or a visitor. At worst a participant stays on "Getting your cards ready…" (or the waiting screen) until the session expires; then it shows the expired screen like any other, and cleanup deletes it with its picks. If the general rules (R3, R4) happen to give such a participant a deck, that is acceptable too (Open question 1).
+- **R22** The build adds no data migration, cutoff or special-case code for sessions that, at deploy, have no shared deck but have picks (D11). The general rules apply: a participant with picks and no deck gets their own deck through the repair in R4 on their next page load or poll, and then continues as in any new session; a participant without picks gets the picks screen. Opening such a session must never show an error, for either participant or a visitor. If nobody returns, it expires after 7 days like any other session and cleanup deletes it with its picks.
 - **R23** Expiry is unchanged: a session expires 7 days after creation and shows the expired screen in any round, to everyone. Picks, decks and swipes are deleted with the session (daily cleanup, so at most about 8 days).
 - **R24** "Swipe again" still creates a new session with the person tapping it as creator (R1); the other person makes their picks again.
 - **R25** Visitors and access are unchanged (core-loop R4–R6, preferences R6). A visitor can't see, build or swipe any deck. A participant of another session is a visitor here.
@@ -218,7 +222,7 @@ Abuse scenarios considered:
 ### Existing sessions, unchanged behaviour
 - **AT38** (R21) Given a legacy 25-card session where the creator is on card 10, When they reopen after deploy, Then they see card 11 of 25. When both finish with zero matches, Then they get near-misses and "Swipe again" straight away, with no round 2. A creator of a legacy session with no guest and no swipes still sees the share screen, and its button goes to card 1 of 25 (no picks).
 - **AT39** (R21) Given a preferences-era session with a shared 5-card deck and both mid-swipe, When both finish with zero matches, Then they see near-misses, with no round 2.
-- **AT40** (R22) Given a session created before deploy with no shared deck, where the creator submitted picks and the guest has joined and picked, or hasn't joined, or hasn't picked: When either participant or a visitor opens or polls the link after deploy, Then the page renders a normal screen with no error, never an error page. At 7 days and 1 minute after creation, Then everyone sees "This session has expired". After cleanup runs, the session, its participants and its picks no longer exist. No migration in the build PR touches these sessions.
+- **AT40** (R22) Given a session created before deploy with no shared deck, where the creator submitted picks and is on "waiting for picks": When their screen polls after deploy, Then within 5 seconds they see card 1 of 5 of their own deck, with no error. Given the guest had also picked, Then the guest's next load gives them their own deck too; given the guest hadn't joined or picked, Then they get the join or picks screen. Given nobody returns, Then at 7 days and 1 minute everyone sees "This session has expired", and after cleanup the session, its participants and picks no longer exist. No migration in the build PR touches these sessions.
 - **AT41** (R24) Given the results screen, When either person taps "Swipe again", Then a new session is created with them as creator, and they land on its start screen, and Start goes to picks.
 - **AT42** (R26) Given the whole flow, Then no step asks for a name, email, phone or location.
 - **AT43** (R27) *Review on the build PR.* Given the diff, Then CLAUDE.md principle 3 carries the approved round-2 wording, *Current status* and the architecture notes describe per-person decks and rounds, and the three earlier specs have a dated history line naming what's superseded.
@@ -259,7 +263,7 @@ Brand voice as the design snapshot: one emoji leading the heading, none in sente
 - **Getting ready (R4):** ⏳ "Getting your cards ready…"
 - **Done screen, guest not joined (R13, R15):** ✅ heading "You're done. Now send this to the person you're deciding with." Sub-line: "Come back to this link on this browser to see what you both liked." Then the share controls. Native share text: "Help me decide what we should do" (unchanged).
 - **Start screen (R1):** 💌 heading "Send this to the person you're deciding with." Sub-line: "Or start now. They can join whenever." Buttons: **Copy link** / **Share** / **Start**.
-- **Done screen, guest joined (R13, R15, R16):** ✅ heading "You're done." Status line: "They haven't finished yet." (fits picking, swiping and not-yet-started alike; Open question 2). Sub-line: "Come back to this link on this browser to see what you both liked." Button: **Nudge them**. Share text: "I'm done, your turn:" plus the link. Fallback confirmation: "Copied! Paste it in your chat."
+- **Done screen, guest joined (R13, R15, R16):** ✅ heading "You're done." Status line: "They haven't finished yet." (fits picking, swiping and not-yet-started alike; D16). Sub-line: "Come back to this link on this browser to see what you both liked." Button: **Nudge them**. Share text: "I'm done, your turn:" plus the link. Fallback confirmation: "Copied! Paste it in your chat."
 - **Round 2 line (R9):** "No match yet. Here are a few more ideas."
 - **Results nudge (R17):** secondary button **Tell them the results are in**. Share text: "Our results are in:" plus the link.
 - **CLAUDE.md principle 3 (R27), proposed:** "**Results only after both finish.** Two exceptions: (a) when you like a card the other person has already liked, you're told it's a match for that card at that moment (live-match spec); (b) if both finish their own deck with no match, each then swipes the other's remaining cards, which tells both there was no match yet (async-swipe spec). Nothing else is shown before both finish, and the person who liked first sees nothing until results."
@@ -272,7 +276,7 @@ Brand voice as the design snapshot: one emoji leading the heading, none in sente
 - **Finish markers:** `recordSwipe` sets round 1's marker when the own deck is complete, and round 2's when the round-2 cards are complete. An empty round 2 counts as finished, either set at the moment round 2 starts or derived. The existing `finishSwiping` repair applies per round.
 - **Live match:** `handleSwipe`'s card check becomes "in the caller's current round cards". `isLiveMatch` is unchanged.
 - **Views:** `share` stays for every session (start screen, R1), with the button relabelled; its existing rule (creator, no guest, not yet past it) is unchanged. `waiting_picks` becomes the R4 "getting ready" screen. The done screen extends `waiting.tsx`: `ShareControls` while no guest has joined, otherwise the status line and the nudge. The round-2 line goes on the swipe view. The nudge can reuse `ShareControls`' Web Share and clipboard code with a message parameter; no new dependency.
-- **In-flight sessions (D11, R22):** nothing to migrate. Check only that every view tolerates "picks, no shared deck, no per-person deck" without throwing. If the R4 repair would build their decks, that's the outcome under Open question 1 (a).
+- **In-flight sessions (D11, R22):** nothing to migrate. The R4 repair resumes them with per-person decks (D11); no cutoff. Check that every view tolerates "picks, no shared deck, no per-person deck" without throwing until the repair runs.
 - **Deploy order:** `npx supabase db push` before merge. The migration has to be compatible with the running code (additive columns).
 
 ## Assumptions
@@ -280,18 +284,9 @@ Brand voice as the design snapshot: one emoji leading the heading, none in sente
 - **A5:** The done screen is the same in round 1 and round 2 (R13). Different copy per round would add nothing the person doesn't already know.
 
 ## Open questions
-1. **In-flight sessions vs the general repair (D11).** The repair in R4 (build a missing deck on the next load, needed for new sessions whose build fails) can't tell an in-flight session from a new one with a failed build. So "do nothing" in practice means those participants get their own deck and carry on, instead of stalling.
-   - (a) Accept that: no migration, no special-case code; they either resume under the new rules or, at worst, wait and expire. **Recommended:** simplest, and safe either way.
-   - (b) Make them stall on purpose: tell them apart with a "created before deploy" cutoff and skip the repair for them. That's extra code that only matters for 7 days.
-   - (c) Drop the R4 repair altogether. A failed build would then leave new sessions stuck too. Not recommended.
-2. **Status line wording on the done screen** (other person joined, not finished). It must fit someone still picking, swiping, or who hasn't tapped Start yet.
-   - (a) "They haven't finished yet." **Recommended:** true in every case, says nothing about what they're doing.
-   - (b) "They're still swiping." Your suggestion, but it's untrue while they're picking or haven't started.
-   - (c) "Waiting for the other person to finish…" (today's waiting copy).
-3. **Nudge alongside the status line.** You listed the nudge with the share link (guest not joined). Should the "Nudge them" button ("I'm done, your turn: <link>") also show once the guest has joined?
-   - (a) Yes, status line plus Nudge them. **Recommended:** that's the case where a reminder helps most (D7).
-   - (b) No, status line only once they've joined.
+None. All questions are answered (D10–D17).
 
 ## History
 - 2026-11-15 draft written from the user's decisions D1–D9.
 - 2026-11-15 revised with the user's answers: D10 (principle 3 as a second named exception), D11 (in-flight sessions: no migration or special handling, must be safe until expiry; R22, AT40 rewritten), D6 revised (non-blocking start screen with share link and "Start"; done screen shows the share link or a neutral status line; R1, R14, R15, R16, AT1, AT3, AT26 updated, AT44 and AT45 added), D13 (other device accepted, "on this browser" copy), D14 (results nudge for the last finisher), D15 (round-2 line, no new screen). Assumptions A2, A3, A4, A6 became decisions. Old open questions removed; three new ones.
+- 2026-11-15 revised with the user's answers to the second draft: D11 reworded (the general repair resumes in-flight sessions with per-person decks; no cutoff or special code; R22 and AT40 rewritten), D16 (status line "They haven't finished yet."), D17 (status line plus "Nudge them" once the guest has joined). No open questions remain.
