@@ -1,7 +1,7 @@
 # T06: Daily cleanup purges `llm_calls`
 
 Feature: llm-call-log
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
 Covers: AT15 (end to end, manual; rule tested in T01)
@@ -65,3 +65,5 @@ The 30-day rule itself is tested in pgTAP (T01: 29d23h kept, 30d1h purged). The 
 - Changing the session-expiry rule.
 
 ## Notes / blocked reason
+
+M-T06 steps 1-4 done on local Supabase: output "Deleted 0 expired session(s)." and "Deleted 1 LLM call log row(s) older than 30 days.", exit 0; only ...f1 remained, then deleted. Step 5 (failure isolation) not run.
