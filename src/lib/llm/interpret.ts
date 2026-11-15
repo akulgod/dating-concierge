@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { matchFreeText } from "@/lib/core/free-text";
 import { logEvent, type LlmFailure } from "@/lib/core/log-event";
+import type { LlmCallRecord } from "@/lib/core/llm-call-log";
 import { ModelOutputSchema, resolveModelIds } from "@/lib/core/model-output";
 
 // The ONE place the model id and its reasoning effort live (spec D11a). If OpenAI deprecates the
@@ -20,7 +21,13 @@ export type LlmCatalogueEntry = {
   blurb: string;
   position: number;
 };
-export type InterpretOptions = { apiKey: string | undefined; fetch: typeof fetch; timeoutMs?: number };
+export type InterpretOptions = {
+  apiKey: string | undefined;
+  fetch: typeof fetch;
+  timeoutMs?: number;
+  record?: (call: LlmCallRecord) => void; // llm-call-log; called once per real attempt, never for no_key
+  now?: () => number; // ms clock for latency; default () => performance.now()
+};
 export type InterpretResult = { ok: true; slugs: string[] } | { ok: false; reason: LlmFailure };
 
 const QUOTA_ERROR_CODES = new Set([
@@ -104,72 +111,112 @@ function isQuotaBody(raw: string): boolean {
   }
 }
 
-/** One attempt, never throws. Never logs or returns text or response bodies. */
+type AttemptResult = { ok: true; slugs: string[] } | { ok: false; reason: Exclude<LlmFailure, "no_key"> };
+
+// All of the request/response logic. Never throws. `response` is the raw body text, null if none arrived.
+async function attempt(
+  body: string,
+  opts: InterpretOptions,
+): Promise<{ result: AttemptResult; response: string | null; latencyMs: number }> {
+  const now = opts.now ?? (() => performance.now());
+  const controller = new AbortController();
+  let timedOut = false;
+  let raw: string | null = null;
+  let start = now();
+  let stop: number | null = null;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, opts.timeoutMs ?? LLM_TIMEOUT_MS);
+  const done = (result: AttemptResult) => {
+    stop ??= now();
+    return { result, response: raw, latencyMs: Math.max(0, Math.round(stop - start)) };
+  };
+  try {
+    let status: number;
+    try {
+      start = now();
+      const res = await opts.fetch(OPENAI_CHAT_COMPLETIONS_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
+        body,
+        signal: controller.signal,
+      });
+      status = res.status;
+      raw = await res.text();
+      stop = now();
+    } catch {
+      return done({ ok: false, reason: timedOut ? "timeout" : "network" });
+    }
+
+    if (status === 429) return done({ ok: false, reason: isQuotaBody(raw) ? "quota" : "rate_limit" });
+    if (status === 401 || status === 403) return done({ ok: false, reason: "auth" });
+    if (status >= 500) return done({ ok: false, reason: "server_error" });
+    if (status < 200 || status >= 300) return done({ ok: false, reason: "http_error" });
+
+    let json: unknown;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      return done({ ok: false, reason: "invalid_response" });
+    }
+    const parsed = ResponseSchema.safeParse(json);
+    if (!parsed.success) return done({ ok: false, reason: "invalid_response" });
+    const choice = parsed.data.choices[0];
+    if (choice.finish_reason === "length") return done({ ok: false, reason: "truncated" });
+    if (
+      choice.finish_reason === "content_filter" ||
+      (typeof choice.message.refusal === "string" && choice.message.refusal !== "")
+    ) {
+      return done({ ok: false, reason: "refusal" });
+    }
+    const content = choice.message.content;
+    if (content === null || content.trim() === "") return done({ ok: false, reason: "empty" });
+    let output: unknown;
+    try {
+      output = JSON.parse(content);
+    } catch {
+      return done({ ok: false, reason: "invalid_response" });
+    }
+    const checked = ModelOutputSchema.safeParse(output);
+    if (!checked.success) return done({ ok: false, reason: "invalid_response" });
+    return done({ ok: true, slugs: checked.data.ids });
+  } catch {
+    return done({ ok: false, reason: "invalid_response" });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * One attempt, never throws. Never logs or returns text or response bodies. An injected `record`
+ * (llm-call-log) receives the request and raw response once per real attempt; it is never called
+ * for no_key.
+ */
 export async function interpretFreeText(
   text: string,
   catalogue: readonly LlmCatalogueEntry[],
   opts: InterpretOptions,
 ): Promise<InterpretResult> {
   if (!opts.apiKey) return { ok: false, reason: "no_key" };
-  const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, opts.timeoutMs ?? LLM_TIMEOUT_MS);
-  try {
-    let status: number;
-    let raw: string;
+  const request = buildInterpretRequest(text, catalogue);
+  const body = JSON.stringify(request);
+  const a = await attempt(body, opts);
+  if (opts.record) {
     try {
-      const res = await opts.fetch(OPENAI_CHAT_COMPLETIONS_URL, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(buildInterpretRequest(text, catalogue)),
-        signal: controller.signal,
+      opts.record({
+        request,
+        response: a.response,
+        latencyMs: a.latencyMs,
+        model: LLM_MODEL.id,
+        outcome: a.result.ok ? "ok" : a.result.reason,
+        chosenSlugs: a.result.ok ? [...a.result.slugs] : null,
       });
-      status = res.status;
-      raw = await res.text();
     } catch {
-      return { ok: false, reason: timedOut ? "timeout" : "network" };
+      logEvent("llm_log_failed");
     }
-
-    if (status === 429) return { ok: false, reason: isQuotaBody(raw) ? "quota" : "rate_limit" };
-    if (status === 401 || status === 403) return { ok: false, reason: "auth" };
-    if (status >= 500) return { ok: false, reason: "server_error" };
-    if (status < 200 || status >= 300) return { ok: false, reason: "http_error" };
-
-    let json: unknown;
-    try {
-      json = JSON.parse(raw);
-    } catch {
-      return { ok: false, reason: "invalid_response" };
-    }
-    const parsed = ResponseSchema.safeParse(json);
-    if (!parsed.success) return { ok: false, reason: "invalid_response" };
-    const choice = parsed.data.choices[0];
-    if (choice.finish_reason === "length") return { ok: false, reason: "truncated" };
-    if (
-      choice.finish_reason === "content_filter" ||
-      (typeof choice.message.refusal === "string" && choice.message.refusal !== "")
-    ) {
-      return { ok: false, reason: "refusal" };
-    }
-    const content = choice.message.content;
-    if (content === null || content.trim() === "") return { ok: false, reason: "empty" };
-    let output: unknown;
-    try {
-      output = JSON.parse(content);
-    } catch {
-      return { ok: false, reason: "invalid_response" };
-    }
-    const checked = ModelOutputSchema.safeParse(output);
-    if (!checked.success) return { ok: false, reason: "invalid_response" };
-    return { ok: true, slugs: checked.data.ids };
-  } catch {
-    return { ok: false, reason: "invalid_response" };
-  } finally {
-    clearTimeout(timer);
   }
+  return a.result;
 }
 
 /** Activity ids for a person's free text. Falls back to word matching on any failure. Never throws. */

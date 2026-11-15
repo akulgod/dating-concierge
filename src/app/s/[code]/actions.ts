@@ -90,7 +90,7 @@ const picksDeps: SubmitPicksDeps = {
     return { view: s.view, sessionId: s.session?.id ?? null, participantId: s.caller?.id ?? null };
   },
   claim: claimPicks,
-  matchInterests: async (text) => matchInterestsWithEnv(text, await listActiveCatalogue()),
+  matchInterests: async (text, sessionId) => matchInterestsWithEnv(text, await listActiveCatalogue(), sessionId),
   fill: fillMatchedIds,
   ensureDeck: ensureSessionDeck,
   log: logEvent,

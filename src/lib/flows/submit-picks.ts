@@ -6,7 +6,7 @@ import type { View } from "@/lib/core/view";
 export type SubmitPicksDeps = {
   loadView(code: string): Promise<{ view: View; sessionId: string | null; participantId: string | null }>;
   claim(participantId: string, categories: Category[], pending: boolean): Promise<"claimed" | "exists">;
-  matchInterests(text: string): Promise<string[]>;
+  matchInterests(text: string, sessionId: string): Promise<string[]>;
   fill(participantId: string, matchedIds: string[]): Promise<void>;
   ensureDeck(sessionId: string): Promise<void>;
   log(event: LogEvent): void;
@@ -16,7 +16,7 @@ export type SubmitPicksOutcome = "invalid" | "failed" | "done";
 
 /**
  * Validate, claim the picks row (first submission wins, so at most one LLM call
- * per participant), match the free text, store ids only, then try to build the
+ * per participant), match the free text (passing the session id for the optional llm-call-log), store ids only, then try to build the
  * deck. Never logs errors or text.
  */
 export async function handlePicksSubmission(
@@ -43,7 +43,7 @@ export async function handlePicksSubmission(
   if (text !== null) {
     let ids: string[];
     try {
-      ids = await deps.matchInterests(text);
+      ids = await deps.matchInterests(text, sessionId);
     } catch {
       deps.log("picks_match_failed");
       ids = [];

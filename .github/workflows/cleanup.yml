@@ -1,6 +1,7 @@
 name: Cleanup expired sessions
 
-# Enforces the 7-day retention rule on the hosted database. Needs two repo
+# Enforces the 7-day session retention rule and the 30-day llm_calls retention
+# rule (llm-call-log) on the hosted database. Needs two repo
 # secrets (Settings > Secrets and variables > Actions): SUPABASE_URL and
 # SUPABASE_SECRET_KEY. The daily database call also keeps the free-tier
 # Supabase project from pausing for inactivity.
