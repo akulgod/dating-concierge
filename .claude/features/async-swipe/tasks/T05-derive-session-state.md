@@ -1,7 +1,7 @@
 # T05: deriveSessionState
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04
 Covers: AT1, AT2, AT4, AT10, AT17, AT21, AT25, AT26, AT27, AT28, AT31, AT36, AT38, AT40, AT41, AT44, AT45 (state parts)
