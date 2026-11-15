@@ -5,13 +5,14 @@ import { z } from "zod";
 import { isValidCode } from "@/lib/core/code";
 import { logEvent } from "@/lib/core/log-event";
 import type { PicksState } from "@/lib/core/picks-input";
-import { checkSwipe, isComplete } from "@/lib/core/swipe";
-import { SwipeInputSchema, type SwipeResult } from "@/lib/core/swipe-input";
+import { isComplete } from "@/lib/core/swipe";
+import type { SwipeResult } from "@/lib/core/swipe-input";
 import { listActiveCatalogue } from "@/lib/db/catalogue";
 import { claimPicks, fillMatchedIds } from "@/lib/db/picks";
 import { insertGuest } from "@/lib/db/sessions";
-import { insertSwipe, markFinished } from "@/lib/db/swipes";
+import { getSavedAnswers, insertSwipe, markFinished } from "@/lib/db/swipes";
 import { ensureSessionDeck } from "@/lib/ensure-session-deck";
+import { handleSwipe, type RecordSwipeDeps } from "@/lib/flows/record-swipe";
 import { handlePicksSubmission, type SubmitPicksDeps } from "@/lib/flows/submit-picks";
 import { matchInterestsWithEnv } from "@/lib/llm/server";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
@@ -39,26 +40,33 @@ export async function joinSession(code: unknown): Promise<never> {
   redirect(`/s/${parsed.data}`);
 }
 
+const swipeDeps: RecordSwipeDeps = {
+  loadView: async (code) => {
+    const s = await loadSessionView(code, { skipShare: true });
+    if (s.view === "not_found") {
+      return { view: "not_found", callerId: null, callerFinishedAt: null, otherId: null, deck: [], swipedIds: [] };
+    }
+    const caller = s.caller;
+    return {
+      view: s.view,
+      callerId: caller?.id ?? null,
+      callerFinishedAt: caller?.finishedAt ?? null,
+      otherId: caller ? (s.participants.find((p) => p.id !== caller.id)?.id ?? null) : null,
+      deck: s.deck,
+      swipedIds: s.swipedIds,
+    };
+  },
+  insertSwipe,
+  markFinished,
+  getSavedAnswers,
+};
+
 /**
- * Save one swipe (R8–R10). Acts only when resolveView says 'swipe' for this
- * caller (skipShare: a creator's first swipe may come from the share screen).
- * Returns nothing about the other person.
+ * Save one swipe (core-loop R8–R10). Logic in handleSwipe; the reply's `match`
+ * is the live-match signal (live-match R1–R6).
  */
 export async function recordSwipe(input: unknown): Promise<SwipeResult> {
-  const parsed = SwipeInputSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, reason: "invalid" };
-  const { code, activityId, liked } = parsed.data;
-
-  const state = await loadSessionView(code, { skipShare: true });
-  if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
-
-  const check = checkSwipe(state.caller, state.deck, activityId);
-  if (check !== "ok") return { ok: false, reason: check };
-
-  await insertSwipe(state.caller.id, activityId, liked);
-  const finished = isComplete(state.deck, [...state.swipedIds, activityId]);
-  if (finished) await markFinished(state.caller.id);
-  return { ok: true, finished };
+  return handleSwipe(swipeDeps, input);
 }
 
 /** Repair path: all cards swiped but finished_at never got set (e.g. the last call failed). */
@@ -72,7 +80,7 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
     return { ok: false, reason: "not_allowed" };
   }
   await markFinished(state.caller.id);
-  return { ok: true, finished: true };
+  return { ok: true, finished: true, match: false };
 }
 
 const picksDeps: SubmitPicksDeps = {
