@@ -1,7 +1,7 @@
 # Async swipe: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: draft <!-- draft → approved (user only) → building → done -->
+Status: building <!-- draft → approved (user only) → building → done -->
 
 ## Base
 Branch `feat/async-swipe`, on top of live-match (built). Everything below builds on what exists today:
@@ -362,8 +362,4 @@ States: loading = the existing `Loading…` Suspense fallback; polling screens (
 Parallel: group A (T01, T02) and group B (T03, T04) touch disjoint files. In group F, T08 and T09 are disjoint; in group G, T10 and T11 are disjoint. Run parallel tasks only in separate worktrees or cloud sessions; otherwise run in ID order.
 
 ## Questions for the user
-1. **Deck rotation (R5):** when a matched card (tier 1) is already in a category, should it count as that category's first card when filling from chips? Options: (a) yes, count it (recommended; it's the literal reading of "no category gets a second card before every chosen category has one", and spreads the deck wider); (b) no, each tier rotates on its own.
-2. **Results order for preferences-era shared 5-card sessions** changes from deck order to catalogue order (A1 applied to every session). Options: (a) accept (recommended; one rule, both people still see the same list); (b) keep deck order for shared-deck sessions (extra branch).
-3. **"Nudge them" style:** (a) primary button on the done screen, secondary on results (recommended: it's the only action on the done screen); (b) secondary everywhere.
-4. **Start screen sub-line "Or start now. They can join whenever."** on legacy shared-deck sessions too? (a) yes, same screen, only the button label differs (recommended); (b) only on new sessions.
-5. **Results nudge on an exact finish-time tie** (practically only same-millisecond): (a) both see it (recommended; harmless); (b) neither.
+All answered by the user on 2026-11-15, each with option (a): Q1 typed matches count toward category rotation; Q2 catalogue order for all results, including shared 5-card sessions; Q3 "Nudge them" primary on the done screen, secondary on results; Q4 the same start-screen sub-line on legacy sessions; Q5 both see the results nudge on an exact tie.
