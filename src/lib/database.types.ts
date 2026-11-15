@@ -103,6 +103,7 @@ export type Database = {
           finished_at: string | null;
           id: string;
           role: string;
+          round2_finished_at: string | null;
           session_id: string;
           token_hash: string;
         };
@@ -112,6 +113,7 @@ export type Database = {
           finished_at?: string | null;
           id?: string;
           role: string;
+          round2_finished_at?: string | null;
           session_id: string;
           token_hash: string;
         };
@@ -120,6 +122,7 @@ export type Database = {
           finished_at?: string | null;
           id?: string;
           role?: string;
+          round2_finished_at?: string | null;
           session_id?: string;
           token_hash?: string;
         };
@@ -137,6 +140,7 @@ export type Database = {
         Row: {
           categories: string[];
           created_at: string;
+          deck: string[] | null;
           matched_ids: string[] | null;
           participant_id: string;
         };
@@ -144,12 +148,14 @@ export type Database = {
         Insert: {
           categories: string[];
           created_at?: string;
+          deck?: string[] | null;
           matched_ids?: string[] | null;
           participant_id: string;
         };
         Update: {
           categories?: string[];
           created_at?: string;
+          deck?: string[] | null;
           matched_ids?: string[] | null;
           participant_id?: string;
         };

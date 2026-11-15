@@ -1,7 +1,7 @@
 # T01: Schema: picks.deck and round2_finished_at
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT20, AT28 (DB part), R22 (no data migration)
@@ -79,3 +79,4 @@ File `supabase/tests/async_swipe.test.sql`, `begin; … select plan(N); … sele
 - Running `npx supabase db push` against the hosted project (the user does that before merge).
 
 ## Notes / blocked reason
+- Also touched `supabase/tests/picks.test.sql`: its `columns_are` list for `picks` now includes `deck` (the old list would fail after this migration).

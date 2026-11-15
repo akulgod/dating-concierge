@@ -41,7 +41,7 @@ select throws_ok($$select public.is_distinct_text_array(array['a'])$$, '42501', 
 reset role;
 
 -- Schema (R8 / AT21)
-select columns_are('public', 'picks', array['participant_id', 'categories', 'matched_ids', 'created_at'],
+select columns_are('public', 'picks', array['participant_id', 'categories', 'matched_ids', 'created_at', 'deck'],
   'picks has no free-text column (R8)');
 
 -- Deck nullable (R19, AT31)
