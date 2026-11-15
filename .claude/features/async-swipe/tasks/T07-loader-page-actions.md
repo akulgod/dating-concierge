@@ -1,7 +1,7 @@
 # T07: loadSessionView, page and actions on the new state
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T06
 Covers: AT21 (repair), AT37 (catalogue order), AT40 (repair); makes M1–M11 possible
@@ -104,3 +104,4 @@ export async function getActivitiesInCatalogueOrder(ids: string[]): Promise<Deck
 - New copy, the round-2 line, nudges, `ShareView`/`WaitingPicksView`/`WaitingView`/`ResultsView` props (T09, T10).
 
 ## Notes / blocked reason
+Done. Interim mappings from T04/T06 removed; `finishSwiping` marks the caller's current round. Not smoke-tested with two browsers (no UI in this session); M1/M3/M5 left for manual verification.

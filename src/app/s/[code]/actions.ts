@@ -59,10 +59,9 @@ const swipeDeps: RecordSwipeDeps = {
       view: s.view,
       callerId: caller?.id ?? null,
       otherId: caller ? (s.participants.find((p) => p.id !== caller.id)?.id ?? null) : null,
-      // Interim (async-swipe T06): the old loader only knows the shared deck; T07 maps round/cards from SessionView.
-      round: 1,
-      cards: s.deck,
-      roundFinishedAt: caller?.finishedAt ?? null,
+      round: s.round,
+      cards: s.cards,
+      roundFinishedAt: caller ? (s.round === 1 ? caller.finishedAt : caller.round2FinishedAt) : null,
       swipedIds: s.swipedIds,
     };
   },
@@ -86,10 +85,10 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
 
   const state = await loadSessionView(parsed.data, { skipShare: true });
   if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
-  if (!isComplete(state.deck, state.swipedIds)) {
+  if (!isComplete(state.cards, state.swipedIds)) {
     return { ok: false, reason: "not_allowed" };
   }
-  await markFinished(state.caller.id, 1);
+  await markFinished(state.caller.id, state.round);
   return { ok: true, finished: true, match: false };
 }
 

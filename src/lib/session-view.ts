@@ -1,6 +1,9 @@
 import "server-only";
 import { isValidCode } from "@/lib/core/code";
-import { resolveView, type View } from "@/lib/core/view";
+import { deriveSessionState, needsLikes, type SessionStateInput } from "@/lib/core/session-state";
+import type { View } from "@/lib/core/view";
+import { getPickDecks } from "@/lib/db/picks";
+import { getLikedIds } from "@/lib/db/results";
 import {
   getParticipantsAndCaller,
   getSessionByCode,
@@ -8,8 +11,7 @@ import {
   type ParticipantRow,
   type SessionRow,
 } from "@/lib/db/sessions";
-import { getSubmittedParticipantIds } from "@/lib/db/picks";
-import { ensureSessionDeck } from "@/lib/ensure-session-deck";
+import { ensureParticipantDeck } from "@/lib/ensure-participant-deck";
 import { readCallerTokenHash } from "@/lib/participant";
 
 export type SessionView =
@@ -18,21 +20,27 @@ export type SessionView =
       view: Exclude<View, "not_found">;
       session: SessionRow;
       caller: ParticipantRow | null;
-      /** Deck ids the caller hasn't swiped yet, in deck order (whole deck for visitors). Only the caller's own swipes are read. */
+      /** 1 while the caller hasn't finished round 1, else 2. */
+      round: 1 | 2;
+      /** The caller's whole current-round card list; [] unless view is swipe. */
+      cards: string[];
+      /** cards the caller hasn't swiped, in order. */
       remaining: string[];
-      /** The session's deck, or [] while it isn't built (views other than swipe, waiting and results). */
-      deck: string[];
-      /** Activity ids the caller has swiped. Server-side only. */
+      /** The caller's swiped ids. Server-side only. */
       swipedIds: string[];
-      callerSwipeCount: number;
       /** Both participants. Server-side only: never pass to a client component. */
       participants: ParticipantRow[];
+      /** Both decks. Server-side only: never pass to a client component. */
+      decks: { creator: string[] | null; guest: string[] | null };
+      /** Results only: the caller finished last (R17). */
+      finishedLast: boolean;
     };
 
 /**
- * Load what resolveView needs for this link and the caller's cookie, and return
- * its verdict. Shared by the /s/[code] page and Server Actions so both enforce
- * the same rules. Reads cookies, so call it only at request time.
+ * Load what deriveSessionState needs for this link and the caller's cookie, and
+ * return its verdict. Shared by the /s/[code] page and Server Actions so both
+ * enforce the same rules. Reads cookies, so call it only at request time.
+ * Both people's likes are read only once both have finished round 1 (needsLikes).
  */
 export async function loadSessionView(
   code: string,
@@ -41,49 +49,54 @@ export async function loadSessionView(
   const notFound = { view: "not_found", session: null, caller: null } as const;
   if (!isValidCode(code)) return notFound;
 
-  let session = await getSessionByCode(code);
+  const session = await getSessionByCode(code);
   if (!session) return notFound;
 
   const tokenHash = await readCallerTokenHash(session.id);
   const { participants, caller } = await getParticipantsAndCaller(session.id, tokenHash);
-  // Picks only matter until the deck exists; skip the query for built-deck sessions (every swipe and poll).
-  const submitted =
-    session.deck === null ? await getSubmittedParticipantIds(participants.map((p) => p.id)) : new Set<string>();
+  const ids = participants.map((p) => p.id);
+  // Picks only matter for per-person decks; skip the query for shared-deck sessions.
+  let pickDecks = session.deck === null ? await getPickDecks(ids) : new Map<string, string[] | null>();
 
-  // Repair (R14): both picks are in but the deck was never built (e.g. a failed build).
+  // Repair (R4, R22): the caller's picks are in but their deck was never built (e.g. a failed build).
   if (
     session.deck === null &&
+    caller &&
     new Date() < session.expiresAt &&
-    participants.length === 2 &&
-    submitted.size === 2
+    pickDecks.has(caller.id) &&
+    pickDecks.get(caller.id) === null
   ) {
-    await ensureSessionDeck(session.id);
-    session = await getSessionByCode(code);
-    if (!session) return notFound;
+    await ensureParticipantDeck(caller.id);
+    pickDecks = await getPickDecks(ids);
   }
 
-  const deck = session.deck ?? [];
   const swipedIds = caller ? await getSwipedActivityIds(caller.id) : [];
-  const deckIds = new Set(deck);
-  const callerSwipeCount = swipedIds.filter((id) => deckIds.has(id)).length;
-
-  const view = resolveView({
-    session,
+  const base: Omit<SessionStateInput, "likes"> = {
+    session: { expiresAt: session.expiresAt, sharedDeck: session.deck },
     participants,
-    caller,
-    callerSwipeCount,
+    callerId: caller?.id ?? null,
+    pickDecks,
+    callerSwipedIds: swipedIds,
     now: new Date(),
     skipShare,
-    // Interim (async-swipe T04): reproduces the shared-deck behaviour until T07 switches to deriveSessionState.
-    sharedDeck: session.deck !== null,
-    callerDeckBuilt: session.deck !== null,
-    round1Match: participants.length === 2 && participants.every((p) => p.finishedAt !== null) ? false : null,
-    callerRound2Empty: true,
-    otherRound2Empty: true,
-    callerSubmittedPicks: caller ? submitted.has(caller.id) : false,
-  });
-  if (view === "not_found") return notFound;
-  const swiped = new Set(swipedIds);
-  const remaining = deck.filter((id) => !swiped.has(id));
-  return { view, session, caller, remaining, deck, swipedIds, callerSwipeCount, participants };
+  };
+  const creator = participants.find((p) => p.role === "creator");
+  const guest = participants.find((p) => p.role === "guest");
+  const likes =
+    creator && guest && needsLikes(base) ? await getLikedIds([creator.id, guest.id]) : null;
+
+  const state = deriveSessionState({ ...base, likes });
+  if (state.view === "not_found") return notFound;
+  return {
+    view: state.view,
+    session,
+    caller,
+    round: state.round,
+    cards: state.cards,
+    remaining: state.remaining,
+    swipedIds,
+    participants,
+    decks: state.decks,
+    finishedLast: state.finishedLast,
+  };
 }

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { computeResults } from "@/lib/core/results";
 import { getLikedIds } from "@/lib/db/results";
-import { getDeckActivities } from "@/lib/db/swipes";
+import { unionDecks } from "@/lib/core/rounds";
+import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
 import { JoinView } from "./views/join";
@@ -60,25 +61,25 @@ async function SessionScreen({
     case "waiting_picks":
       return <WaitingPicksView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />;
     case "swipe": {
-      const { deck } = state;
       const cards = await getDeckActivities(state.remaining);
-      const startIndex = deck.length - state.remaining.length;
-      return <SwipeView code={code} cards={cards} total={deck.length} startIndex={startIndex} />;
+      const startIndex = state.cards.length - state.remaining.length;
+      return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} />;
     }
     case "waiting":
       return <WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />;
     case "results": {
       // Per-person likes go straight into computeResults; only the overlap reaches the view.
-      const [p1, p2] = state.participants;
-      const liked = await getLikedIds(state.participants.map((p) => p.id));
+      const creator = state.participants.find((p) => p.role === "creator")!;
+      const guest = state.participants.find((p) => p.role === "guest")!;
+      const liked = await getLikedIds([creator.id, guest.id]);
       const { matches, nearMisses } = computeResults(
-        state.deck,
-        liked.get(p1.id) ?? [],
-        liked.get(p2.id) ?? [],
+        unionDecks(state.decks.creator ?? [], state.decks.guest ?? []),
+        liked.get(creator.id) ?? [],
+        liked.get(guest.id) ?? [],
       );
       const [matchCards, nearMissCards] = await Promise.all([
-        getDeckActivities(matches),
-        getDeckActivities(nearMisses),
+        getActivitiesInCatalogueOrder(matches),
+        getActivitiesInCatalogueOrder(nearMisses),
       ]);
       return <ResultsView matches={matchCards} nearMisses={nearMissCards} />;
     }

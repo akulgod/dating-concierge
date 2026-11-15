@@ -45,6 +45,18 @@ export async function getDeckActivities(ids: string[]): Promise<DeckActivity[]> 
   });
 }
 
+/** Activities for these ids in catalogue order (A1). Retired activities are included. */
+export async function getActivitiesInCatalogueOrder(ids: string[]): Promise<DeckActivity[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await db()
+    .from("activities")
+    .select("id, title, category, emoji, blurb")
+    .in("id", ids)
+    .order("position");
+  if (error) throw error;
+  return data;
+}
+
 /** Saved answers on one card for the given participants (the caller and the other person of the same session). Only for the live-match check. */
 export async function getSavedAnswers(
   activityId: string,
