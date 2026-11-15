@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CATALOGUE } from "@/lib/core/catalogue.fixture";
 import type { LogEvent } from "@/lib/core/log-event";
-import { selectDeck } from "@/lib/core/select-deck";
+import { selectSharedDeck } from "@/lib/core/select-deck";
 import { ensureDeck, PICK_STALE_MS, type EnsureDeckDeps, type StoredPick } from "./ensure-deck";
 
 const NOW = new Date("2026-11-12T12:00:00Z");
@@ -70,7 +70,7 @@ describe("ensureDeck", () => {
     const ids = new Set(CATALOGUE.map((a) => a.id));
     store.deck!.forEach((id) => expect(ids.has(id)).toBe(true));
     expect(store.deck).toEqual(
-      selectDeck(CATALOGUE, { categories: cPick.categories, matchedIds: [] }, { categories: gPick.categories, matchedIds: [] }, SID),
+      selectSharedDeck(CATALOGUE, { categories: cPick.categories, matchedIds: [] }, { categories: gPick.categories, matchedIds: [] }, SID),
     );
   });
 

@@ -1,7 +1,7 @@
 # T02: Per-person selectDeck
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT4 (deck part), AT12, AT13, AT14, AT15, AT16, AT17 (deck part), AT18 (pure part), AT19
@@ -83,3 +83,4 @@ The renamed legacy tests must still pass unchanged apart from the function name.
 - Changing `seededRandom`.
 
 ## Notes / blocked reason
+Plan Q1 (a) applied: a tier 1 (typed-match) card counts toward its category in the rotation, exactly as the pinned algorithm does. No deviations.

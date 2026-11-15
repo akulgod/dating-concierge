@@ -1,4 +1,4 @@
-// Builds the shared deck from both people's interests (spec R12, R13).
+// Builds a deck from interests (spec R12, R13; async-swipe R5, R6).
 // Pure and deterministic: the same inputs and seed always give the same deck.
 import { seededRandom } from "./random";
 
@@ -24,7 +24,8 @@ function shuffle<T>(items: readonly T[], rng: () => number): T[] {
   return out;
 }
 
-export function selectDeck(
+// Legacy two-person deck: still used by flows/ensure-deck.ts until T08 deletes both.
+export function selectSharedDeck(
   catalogue: readonly DeckCandidate[],
   creator: Interest,
   guest: Interest,
@@ -93,4 +94,56 @@ export function selectDeck(
 
   const picked = [...both, ...alternated, ...neither].slice(0, DECK_SIZE);
   return shuffle(picked, rng).map((a) => a.id);
+}
+
+/** One person's deck from their own picks only (async-swipe R5, R6). */
+export function selectDeck(
+  catalogue: readonly DeckCandidate[],
+  interest: Interest,
+  seed: string,
+): string[] {
+  const rng = seededRandom(seed);
+  const eligible = catalogue
+    .filter((a) => a.active)
+    .sort((a, b) => a.position - b.position);
+
+  const rank = new Map<string, number>();
+  shuffle(eligible, rng).forEach((a, i) => rank.set(a.id, i));
+
+  const deck: DeckCandidate[] = [];
+  const inDeck = new Set<string>();
+  const perCategory = new Map<string, number>();
+
+  // Take cards from the pool, always from the category with the fewest cards
+  // in the deck so far (ties: the category whose best card ranks lowest).
+  const fill = (pool: readonly DeckCandidate[]) => {
+    while (deck.length < DECK_SIZE) {
+      let best: DeckCandidate | undefined;
+      for (const a of pool) {
+        if (inDeck.has(a.id)) continue;
+        if (!best) {
+          best = a;
+          continue;
+        }
+        const na = perCategory.get(a.category) ?? 0;
+        const nb = perCategory.get(best.category) ?? 0;
+        if (
+          na < nb ||
+          (na === nb && rank.get(a.id)! < rank.get(best.id)!)
+        ) {
+          best = a;
+        }
+      }
+      if (!best) return;
+      deck.push(best);
+      inDeck.add(best.id);
+      perCategory.set(best.category, (perCategory.get(best.category) ?? 0) + 1);
+    }
+  };
+
+  fill(eligible.filter((a) => interest.matchedIds.includes(a.id)));
+  fill(eligible.filter((a) => interest.categories.includes(a.category)));
+  fill(eligible);
+
+  return shuffle(deck, rng).map((a) => a.id);
 }

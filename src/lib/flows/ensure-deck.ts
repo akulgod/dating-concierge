@@ -1,6 +1,6 @@
 // Builds the session deck exactly once, and only when both people's picks are ready (spec R11, R14, R25).
 // No server-only import and no db imports: dependencies are injected so this is unit-testable.
-import { selectDeck, type DeckCandidate } from "@/lib/core/select-deck";
+import { selectSharedDeck, type DeckCandidate } from "@/lib/core/select-deck";
 import type { LogEvent } from "@/lib/core/log-event";
 
 export const PICK_STALE_MS = 30_000;
@@ -48,7 +48,7 @@ export async function ensureDeck(deps: EnsureDeckDeps, input: EnsureDeckInput): 
     return "no_activities";
   }
 
-  const deck = selectDeck(
+  const deck = selectSharedDeck(
     catalogue,
     { categories: creatorPick.categories, matchedIds: resolved[0] },
     { categories: guestPick.categories, matchedIds: resolved[1] },
