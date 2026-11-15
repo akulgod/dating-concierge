@@ -1,7 +1,7 @@
 # T01: `llm_calls` table, purge function, pgTAP, types
 
 Feature: llm-call-log
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT5 (schema part), AT13, AT15 (rule), AT24 (SQL side), AT25
@@ -154,3 +154,4 @@ Delete by session (AT25):
 - Editing any applied migration.
 
 ## Notes / blocked reason
+Migration is `20261115072653_llm_calls.sql`, verbatim from the design. pgTAP plan is 32 tests. All 4 pgTAP files pass (88 tests). `npm run check` first failed because `@vercel/analytics` was missing from node_modules (environment); `npm ci` fixed it, no repo change. Hosted `db push` not done (deploy step).

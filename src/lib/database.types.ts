@@ -60,6 +60,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      llm_calls: {
+        Row: {
+          chosen_slugs: string[] | null;
+          created_at: string;
+          id: string;
+          latency_ms: number;
+          model: string;
+          outcome: string;
+          request: NonNullable<Json>;
+          response: string | null;
+          session_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chosen_slugs?: string[] | null;
+          created_at?: string;
+          id?: string;
+          latency_ms: number;
+          model: string;
+          outcome: string;
+          request: NonNullable<Json>;
+          response?: string | null;
+          session_hash: string;
+        };
+        Update: {
+          chosen_slugs?: string[] | null;
+          created_at?: string;
+          id?: string;
+          latency_ms?: number;
+          model?: string;
+          outcome?: string;
+          request?: NonNullable<Json>;
+          response?: string | null;
+          session_hash?: string;
+        };
+        Relationships: [];
+      };
       participants: {
         Row: {
           created_at: string;
@@ -194,6 +231,7 @@ export type Database = {
     };
     Functions: {
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
+      purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
     };
     Enums: {
       [_ in never]: never;
