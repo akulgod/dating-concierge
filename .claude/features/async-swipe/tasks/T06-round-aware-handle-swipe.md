@@ -1,7 +1,7 @@
 # T06: Round-aware handleSwipe
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03, T05
 Covers: AT3, AT5, AT6, AT7, AT8, AT9, AT10, AT11, AT20, AT24, AT25, AT27, AT28, AT33, AT34, AT38, AT39 (flow level)
@@ -101,3 +101,4 @@ New describe `"handleSwipe: rounds (async-swipe)"`:
 - `isLiveMatch` (unchanged), `SwipeDeck` and the client match queue (unchanged).
 
 ## Notes / blocked reason
+Done. Test fake `memorySession` also exposes `walk`, `setDeck`, `likesLoads` and a `sawRound2` flag (set if anyone is ever in the swipe view of round 2 after a swipe call). `actions.ts` keeps the interim round-1 mapping until T07. The existing live-match tests now use `memorySession({ shared })`.

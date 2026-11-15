@@ -15,12 +15,18 @@ export async function insertSwipe(participantId: string, activityId: string, lik
   if (error) throw error;
 }
 
-export async function markFinished(participantId: string): Promise<void> {
-  const { error } = await db()
-    .from("participants")
-    .update({ finished_at: new Date().toISOString() })
-    .eq("id", participantId)
-    .is("finished_at", null);
+export async function markFinished(participantId: string, round: 1 | 2): Promise<void> {
+  const now = new Date().toISOString();
+  const q =
+    round === 1
+      ? db().from("participants").update({ finished_at: now }).eq("id", participantId).is("finished_at", null)
+      : db()
+          .from("participants")
+          .update({ round2_finished_at: now })
+          .eq("id", participantId)
+          .is("round2_finished_at", null)
+          .not("finished_at", "is", null);
+  const { error } = await q;
   if (error) throw error;
 }
 
