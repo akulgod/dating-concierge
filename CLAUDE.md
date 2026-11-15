@@ -26,7 +26,7 @@ There are no accounts. A participant is a random token in an httpOnly cookie, an
 1. **No personal data.** No names, email, phone, location or accounts unless a spec explicitly justifies it. Exception: the preferences free text (≤ 200 chars) is sent to OpenAI to choose catalogue cards; it's never logged by us, and stored by us only under the llm-call-log exception below.
    - Exception (llm-call-log, prototype): when `LLM_CALL_LOG=on`, the preferences free text and OpenAI's raw response are stored in `llm_calls` together with a SHA-256 hash of the session id, and deleted after 30 days. Remove with the feature.
 2. **Nobody sees the other person's individual swipes.** Only the overlap is shown (matches), plus unattributed near-misses when there's no match. That's what lets people say "no" without pressure.
-3. **Results only after both finish.** One exception: when you like a card the other person has already liked, you're told it's a match for that card at that moment (live-match spec). Nothing else is shown before both finish, and the person who liked first sees nothing until results.
+3. **Results only after both finish.** Two exceptions: (a) when you like a card the other person has already liked, you're told it's a match for that card at that moment (live-match spec); (b) if both finish their own deck with no match, each then swipes the other's remaining cards, which tells both there was no match yet (async-swipe spec). Nothing else is shown before both finish, and the person who liked first sees nothing until results.
 4. **Links are unguessable and a session has exactly 2 people.**
 5. **Short retention.** Sessions expire after 7 days and are then deleted.
    - Known exception (preferences, spec D9/D9a): free text sent to OpenAI may be kept by OpenAI beyond our 7 days. OpenAI's API data docs say abuse-monitoring logs are "retained for up to 30 days, unless longer retention is required by law, or is reasonably necessary to protect our services or any third party from harm." (https://developers.openai.com/api/docs/guides/your-data, checked 2026-11-12). Every request sends `store: false`. If zero data retention is granted, remove this exception.
@@ -43,7 +43,9 @@ The preferences feature (picks → 5-card shared deck) is shipped; its spec and 
 
 The design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) is shipped (merged); its spec and plan are in `.claude/features/design-system/`.
 
-The live match ("It's a match!" pop-up for whoever likes a card second, as the reply to their own swipe; no polling or storage) is built on this branch; its spec and plan are in `.claude/features/live-match/`.
+The live match ("It's a match!" pop-up for whoever likes a card second, as the reply to their own swipe; no polling or storage) is shipped; its spec and plan are in `.claude/features/live-match/`.
+
+Async swipe (per-person decks, an automatic swap round on zero matches, results whenever the second person finishes, a share nudge) is built on this branch; its spec and plan are in `.claude/features/async-swipe/`.
 
 The LLM call log (`LLM_CALL_LOG=on` stores free text and OpenAI responses in `llm_calls` for 30 days) is a prototype tool, to be removed once the owner has judged the model's accuracy; its spec and plan are in `.claude/features/llm-call-log/`.
 
@@ -57,20 +59,21 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
   - `resolveView`: decides what a link shows. It's the security boundary.
   - `computeResults`: matches and near-misses.
   - `nextCardIndex`, `checkSwipe`, `generateCode`.
-  - `selectDeck`, `matchFreeText`, `resolveModelIds`, `PicksInputSchema`.
+  - `selectDeck(catalogue, interest, seed)` (one person's deck, seeded by participant id), `matchFreeText`, `resolveModelIds`, `PicksInputSchema`.
+  - `rounds.ts` (`round2Cards`, `hasRound1Match`, `unionDecks`, `isLastFinisher`), `deriveSessionState` / `needsLikes` (`session-state.ts`: the pure part of `loadSessionView`), `nudgeText`;
   - `isLiveMatch` (match only when both saved answers are likes and the other's was saved strictly first) and the client `match-queue` reducer.
 
   Put new rules here, not in components or actions.
 - **`src/lib/db/`**: a thin data layer that uses the Supabase secret key from a `server-only` module.
 - **Server Actions** (`createSession`, `joinSession`, `recordSwipe`) resolve the caller's participant from the cookie, call the core functions, then read or write through `src/lib/db/`. `submitPicks` records a participant's picks. `recordSwipe` delegates to `handleSwipe` (`src/lib/flows/record-swipe.ts`) and its reply carries `match`.
-- **`src/lib/flows/`**: dependency-injected orchestration (`handlePicksSubmission`, `ensureDeck`, `handleSwipe`, `saveWithRetry`), unit-tested with fakes. Keep it free of `server-only` and db imports.
+- **`src/lib/flows/`**: dependency-injected orchestration (`handlePicksSubmission`, `buildParticipantDeck`, `handleSwipe` (checks the caller's current-round cards), `saveWithRetry`), unit-tested with fakes. Keep it free of `server-only` and db imports.
 - **`src/lib/llm/`**: OpenAI Chat Completions via plain `fetch` + Zod, with model `gpt-6-luna` at reasoning effort `none`, a strict JSON schema of catalogue slugs, a `3 s` abort and no retry. Any failure falls back to word matching.
   - The model id and effort are one constant, `LLM_MODEL` in `src/lib/llm/interpret.ts`. If OpenAI deprecates the model (check https://developers.openai.com/api/docs/deprecations), change it there and the defaults in `scripts/llm-latency-check.mjs`, then re-run `npm run llm:latency` (AT51). A different model needs the user's OK.
   - `interpret.ts` takes the key and `fetch` as parameters; `server.ts` (`server-only`) is the only reader of `OPENAI_API_KEY`.
   - `interpretFreeText` also takes an optional injected `record` (like `fetch`), called once per real attempt (never for `no_key`) with the request object, raw response, latency, model and outcome. `server.ts` is the only reader of `LLM_CALL_LOG` and the only place that wires the DB writer: `llmCallRecorder` (`src/lib/flows/llm-call-log.ts`) scheduled with `after()` from `next/server`, writing through `insertLlmCall` (`src/lib/db/llm-calls.ts`). The request body and `store: false` are identical with logging on or off.
 - **One route** `/s/[code]` renders whichever view `resolveView` returns. `/` is the landing page.
-- **Schema:** `activities`, `sessions` (with a `deck uuid[]` snapshot), `participants` (`unique(session_id, role)`), `swipes`. RLS is on with no policies and no grants for `anon`/`authenticated`. `sessions.deck` is null until both participants submit picks; `picks` has one row per participant (`matched_ids` null = pending). Legacy sessions keep their 25-card deck. `llm_calls` (llm-call-log prototype: request/response/outcome/latency/session hash; no FKs; 30-day purge function `purge_old_llm_calls()`).
-- **`resolveView`** has new views `picks` and `waiting_picks`.
+- **Schema:** `activities`, `sessions`, `participants` (`unique(session_id, role)`), `swipes`, `picks`. RLS is on with no policies and no grants for `anon`/`authenticated`. `sessions.deck` non-null marks a legacy shared-deck session (both participants' decks are that deck, so round 2 is always empty). New sessions keep it null; each participant's deck is `picks.deck` (set once, ≤ 5 ids), built from their own picks on submit. `picks` has one row per participant (`matched_ids` null = pending). `participants.finished_at` = round 1 finished, `round2_finished_at` = round 2 finished (an empty round 2 counts as finished). `llm_calls` (llm-call-log prototype: request/response/outcome/latency/session hash; no FKs; 30-day purge function `purge_old_llm_calls()`).
+- **`resolveView`** views `picks` and `waiting_picks`: `waiting_picks` means the caller's own deck isn't built yet ("Getting your cards ready…"); `waiting` is the done screen in both rounds; round 2 is `swipe` with `round = 2`. Fails closed to `waiting` when both finished round 1 but likes weren't loaded.
 - **OpenAI API:** approved for the preferences feature only (model `gpt-6-luna`, constant `LLM_MODEL` in `src/lib/llm/interpret.ts`).
   - `OPENAI_API_KEY` is server-only: set in Vercel (Production and Preview) and your local `.env.local` only. Never in claude.ai/code environment variables, CI (`ci.yml`) or `NEXT_PUBLIC_*`. Without it, the app silently uses word matching.
   - Spending is capped only by the OpenAI project's budget limit (set by hand). Preview deployments have the key too, so every branch preview spends from the same budget. Quota and billing errors are HTTP 429s and fall back to word matching.
@@ -97,6 +100,7 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
   - `activity-card.tsx`: `ActivityCard`, `Chip`, `categoryArt`;
   - `action-button.tsx`, `pick-tile.tsx`, `text-field.tsx`;
   - `share-controls.tsx` (the LinkBox);
+  - `nudge-button.tsx` (`NudgeButton`: Web Share, falling back to clipboard; logs nothing);
   - the result rows in `results.tsx`.
   - `picks-copy.test.ts` reads `picks-form.tsx`, so picks strings stay in that file.
 
@@ -109,8 +113,9 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **Cookies can only be set in Server Actions or Route Handlers**, never while a Server Component renders. Call `redirect()` outside try/catch, because it works by throwing.
 - **`server-only` throws outside React Server**, so Vitest can't import modules that use it. Keep testable logic in `src/lib/core/`, `src/lib/flows/` or `src/lib/llm/interpret.ts` and inject dependencies.
 - **Never `console.error(err)` in preferences code:** errors and responses can carry the user's text. Log only through `logEvent` (`src/lib/core/log-event.ts`), whose type allows only fixed event names. `llm_log_failed` is the fixed `logEvent` name for a dropped call-log write. The `llm_calls` table is the only place free text may land (never server logs, error messages or analytics), and the session hash (`sessionIdHash`) is never logged, thrown or sent to a client. The scheduled log write must never reject: Next logs rejected `after()` callbacks, and Postgres errors quote the failing row.
-- **Live match reads one card of the other person.** Only `handleSwipe` may read the other participant's swipe, for the one activity in the request, only for a like and only in the `swipe` view; it never logs. Pass replies must stay identical whatever the other did (live-match R4).
-- **`loadSessionView` may write:** it builds a missing deck once both picks exist (idempotent `where deck is null`). That's allowed in a Server Component render; cookie writes are not.
+- **Live match reads one card of the other person.** Only `handleSwipe` may read the other participant's swipe, for the one activity in the request, only for a like and only in the `swipe` view, for a card in the caller's current round; it never logs. Pass replies must stay identical whatever the other did (live-match R4).
+- **`loadSessionView` may write:** it builds the **caller's** missing deck (picks submitted, no `picks.deck`) idempotently (`where deck is null`). That's allowed in a Server Component render; cookie writes are not.
+- **The other person's likes are read only when both have finished round 1** (`needsLikes` in `src/lib/core/session-state.ts`); never load them anywhere else.
 - **Deploy order for schema plus env changes:** OpenAI spending limit (before the key is in any Vercel environment, since previews spend too) → `npx supabase db push` → Vercel env var (Production and Preview) → merge. For llm-call-log: `npx supabase db push` (creates `llm_calls` and `purge_old_llm_calls`) before merging, because the daily cleanup from `main` calls the function, and before setting `LLM_CALL_LOG=on` in Vercel Production.
 - **Page and actions share one gate:** `loadSessionView(code)` in `src/lib/session-view.ts` loads state and calls `resolveView`. Server Actions call it and act only on the view it returns, rather than trusting the client.
 - **Views live in `src/app/s/[code]/views/<view>.tsx`.** Build a screen in its own file; `page.tsx` only switches on the view, so tasks rarely conflict there.

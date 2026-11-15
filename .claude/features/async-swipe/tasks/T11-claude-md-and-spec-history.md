@@ -1,7 +1,7 @@
 # T11: CLAUDE.md and earlier-spec history
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T08
 Covers: AT43, AT42 (review note)
@@ -54,3 +54,4 @@ Spec history lines (append to each `## History`, dated 2026-11-15; wording can b
 - Any code. Setting spec/plan `Status:` (the main session does that).
 
 ## Notes / blocked reason
+Docs only. Principle 3 text, status, architecture, schema, resolveView, gotchas and NudgeButton edited as listed; History lines appended to the three specs. AT42: no input fields added.
