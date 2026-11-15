@@ -1,7 +1,7 @@
 # T09: Start, getting-ready and round-2 screens
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T07
 Covers: AT1 (copy), AT6 (round-2 line), AT35 (manual), AT36 (copy part, these files)

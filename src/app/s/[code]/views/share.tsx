@@ -1,11 +1,15 @@
 import { ScreenHeader } from "./ui";
 import { ShareControls } from "./share-controls";
 
-export function ShareView({ code }: { code: string }) {
+export function ShareView({ code, sharedDeck }: { code: string; sharedDeck: boolean }) {
   return (
     <div className="flex w-full flex-col items-center gap-6" data-view="share">
-      <ScreenHeader emoji="💌" title="Send this to the person you're deciding with." />
-      <ShareControls code={code} startLabel="Pick what you're into" />
+      <ScreenHeader
+        emoji="💌"
+        title="Send this to the person you're deciding with."
+        subtitle="Or start now. They can join whenever."
+      />
+      <ShareControls code={code} startLabel={sharedDeck ? "Start swiping" : "Start"} />
     </div>
   );
 }
