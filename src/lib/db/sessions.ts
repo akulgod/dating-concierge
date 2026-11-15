@@ -6,13 +6,23 @@ import { db } from "./client";
 // leave this module, and nothing here reads another participant's swipes.
 
 export type SessionRow = { id: string; code: string; deck: string[] | null; expiresAt: Date };
-export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null };
+export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
 
 const toDate = (s: string | null) => (s === null ? null : new Date(s));
 
-function toParticipant(row: { id: string; role: string; finished_at: string | null }): ParticipantRow {
+function toParticipant(row: {
+  id: string;
+  role: string;
+  finished_at: string | null;
+  round2_finished_at: string | null;
+}): ParticipantRow {
   if (row.role !== "creator" && row.role !== "guest") throw new Error(`unknown role ${row.role}`);
-  return { id: row.id, role: row.role, finishedAt: toDate(row.finished_at) };
+  return {
+    id: row.id,
+    role: row.role,
+    finishedAt: toDate(row.finished_at),
+    round2FinishedAt: toDate(row.round2_finished_at),
+  };
 }
 
 export async function getSessionByCode(code: string): Promise<SessionRow | null> {
@@ -36,7 +46,7 @@ export async function getParticipantsAndCaller(
 ): Promise<{ participants: ParticipantRow[]; caller: ParticipantRow | null }> {
   const { data, error } = await db()
     .from("participants")
-    .select("id, role, finished_at, token_hash")
+    .select("id, role, finished_at, round2_finished_at, token_hash")
     .eq("session_id", sessionId);
   if (error) throw error;
   const participants = data.map(toParticipant);

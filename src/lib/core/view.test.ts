@@ -8,8 +8,16 @@ const session = { expiresAt: new Date(created.getTime() + 7 * DAY) };
 const DECK = 25;
 const later = new Date(created.getTime() + DAY);
 
-const creator = (finishedAt: Date | null = null): ViewParticipant => ({ role: "creator", finishedAt });
-const guest = (finishedAt: Date | null = null): ViewParticipant => ({ role: "guest", finishedAt });
+const creator = (finishedAt: Date | null = null, round2FinishedAt: Date | null = null): ViewParticipant => ({
+  role: "creator",
+  finishedAt,
+  round2FinishedAt,
+});
+const guest = (finishedAt: Date | null = null, round2FinishedAt: Date | null = null): ViewParticipant => ({
+  role: "guest",
+  finishedAt,
+  round2FinishedAt,
+});
 const done = new Date(created.getTime() + 60 * MIN);
 
 function view(overrides: Partial<ViewInput>) {
@@ -20,8 +28,13 @@ function view(overrides: Partial<ViewInput>) {
     callerSwipeCount: 0,
     now: later,
     skipShare: false,
-    deckBuilt: true,
+    // A legacy shared-deck session; round1Match is ignored by rules 1–4.
+    sharedDeck: true,
+    callerDeckBuilt: true,
     callerSubmittedPicks: false,
+    round1Match: false,
+    callerRound2Empty: true,
+    otherRound2Empty: true,
     ...overrides,
   });
 }
@@ -211,7 +224,7 @@ describe("resolveView: skipShare (Start swiping)", () => {
 });
 
 describe("resolveView: picks (preferences)", () => {
-  const nodeck = { deckBuilt: false };
+  const nodeck = { sharedDeck: false, callerDeckBuilt: false };
   const at = (ms: number) => new Date(created.getTime() + ms);
 
   it("AT1: creator on share, no guest, taps 'Pick what you're into' (skipShare) -> picks", () => {
@@ -291,11 +304,11 @@ describe("resolveView: picks (preferences)", () => {
   });
   it("deck built: picks inputs are ignored (core-loop rules)", () => {
     expect(
-      view({ deckBuilt: true, callerSubmittedPicks: true, participants: [creator(), guest()], caller: guest() }),
+      view({ sharedDeck: true, callerDeckBuilt: true, callerSubmittedPicks: true, participants: [creator(), guest()], caller: guest() }),
     ).toBe("swipe");
   });
   it("AT34: legacy session (deck built, no picks rows): creator on card 11 -> swipe; new guest -> swipe", () => {
-    const base = { deckBuilt: true, callerSubmittedPicks: false, participants: [creator(), guest()] };
+    const base = { sharedDeck: true, callerDeckBuilt: true, callerSubmittedPicks: false, participants: [creator(), guest()] };
     expect(view({ ...base, caller: creator(), callerSwipeCount: 10 })).toBe("swipe");
     expect(view({ ...base, caller: guest(), callerSwipeCount: 0 })).toBe("swipe");
   });
@@ -307,11 +320,159 @@ describe("resolveView: picks (preferences)", () => {
       callerSwipeCount: 0,
       now: later,
       skipShare: false,
-      deckBuilt: true,
+      sharedDeck: true,
+      callerDeckBuilt: true,
       callerSubmittedPicks: false,
+      round1Match: null,
+      callerRound2Empty: true,
+      otherRound2Empty: true,
       // @ts-expect-error the other person's picks can't be an input
       otherPicks: ["a"],
     };
     expect(typeof input.callerSubmittedPicks).toBe("boolean");
+  });
+});
+
+describe("resolveView: rounds (async-swipe)", () => {
+  const own = { sharedDeck: false, callerDeckBuilt: true } as const;
+  const r2 = new Date(created.getTime() + 2 * 60 * MIN);
+  const at = (ms: number) => new Date(created.getTime() + ms);
+  // Both finished round 1, no match, both have round-2 cards.
+  const noMatch = { ...own, round1Match: false, callerRound2Empty: false, otherRound2Empty: false };
+
+  it("AT2: own deck built, creator alone, 0 swipes, no skipShare → swipe (no share)", () => {
+    expect(view({ ...own, participants: [creator()], caller: creator() })).toBe("swipe");
+  });
+
+  it("legacy shared deck, creator alone, 0 swipes → share; skipShare → swipe", () => {
+    const base = { sharedDeck: true, callerDeckBuilt: true, participants: [creator()], caller: creator() };
+    expect(view(base)).toBe("share");
+    expect(view({ ...base, skipShare: true })).toBe("swipe");
+  });
+
+  it("deck not built, picks submitted → waiting_picks, with or without a guest", () => {
+    const base = { sharedDeck: false, callerDeckBuilt: false, callerSubmittedPicks: true };
+    expect(view({ ...base, participants: [creator()], caller: creator() })).toBe("waiting_picks");
+    expect(view({ ...base, participants: [creator(), guest()], caller: creator() })).toBe("waiting_picks");
+    expect(view({ ...base, participants: [creator(), guest()], caller: guest() })).toBe("waiting_picks");
+  });
+
+  it("round 1: caller not finished → swipe, whatever the other did", () => {
+    for (const otherFinished of [null, done]) {
+      for (const round1Match of [null, false, true]) {
+        for (const caller of [creator(), guest()]) {
+          const other = caller.role === "creator" ? guest(otherFinished) : creator(otherFinished);
+          expect(view({ ...own, round1Match, participants: [caller, other], caller })).toBe("swipe");
+        }
+      }
+    }
+  });
+
+  it("AT25: caller finished, other not → waiting even if round1Match were true", () => {
+    for (const round1Match of [null, false, true]) {
+      for (const caller of [creator(done), guest(done)]) {
+        const other = caller.role === "creator" ? guest() : creator();
+        expect(view({ ...own, round1Match, participants: [caller, other], caller })).toBe("waiting");
+      }
+    }
+  });
+
+  it("caller finished, no guest → waiting", () => {
+    for (const round1Match of [null, false, true]) {
+      expect(view({ ...own, round1Match, participants: [creator(done)], caller: creator(done) })).toBe(
+        "waiting",
+      );
+    }
+  });
+
+  it("both finished, round1Match null → waiting (fail closed)", () => {
+    const both = [creator(done, r2), guest(done, r2)];
+    for (const caller of both) {
+      expect(view({ ...own, round1Match: null, participants: both, caller })).toBe("waiting");
+      expect(
+        view({ ...own, round1Match: null, callerRound2Empty: true, otherRound2Empty: true, participants: both, caller }),
+      ).toBe("waiting");
+    }
+  });
+
+  it("AT5: both finished, round1Match true → results", () => {
+    const both = [creator(done), guest(done)];
+    for (const caller of both) {
+      expect(
+        view({ ...own, round1Match: true, callerRound2Empty: false, otherRound2Empty: false, participants: both, caller }),
+      ).toBe("results");
+    }
+  });
+
+  it("AT6/AT7: no match, caller has round-2 cards and no marker → swipe", () => {
+    const both = [creator(done), guest(done)];
+    for (const caller of both) {
+      expect(view({ ...noMatch, participants: both, caller })).toBe("swipe");
+      expect(view({ ...noMatch, otherRound2Empty: true, participants: both, caller })).toBe("swipe");
+    }
+  });
+
+  it("AT8: caller finished round 2, other has cards and no marker → waiting; other marker set → results", () => {
+    const waiting = [creator(done, r2), guest(done)];
+    expect(view({ ...noMatch, participants: waiting, caller: waiting[0] })).toBe("waiting");
+    const both = [creator(done, r2), guest(done, r2)];
+    expect(view({ ...noMatch, participants: both, caller: both[0] })).toBe("results");
+    expect(view({ ...noMatch, participants: both, caller: both[1] })).toBe("results");
+  });
+
+  it("AT10: no match, both round 2 empty → results", () => {
+    const both = [creator(done), guest(done)];
+    for (const caller of both) {
+      expect(
+        view({ ...own, round1Match: false, callerRound2Empty: true, otherRound2Empty: true, participants: both, caller }),
+      ).toBe("results");
+    }
+  });
+
+  it("caller round 2 empty, other has cards → waiting until other's marker", () => {
+    const base = { ...noMatch, callerRound2Empty: true };
+    const before = [creator(done), guest(done)];
+    expect(view({ ...base, participants: before, caller: before[0] })).toBe("waiting");
+    const after = [creator(done), guest(done, r2)];
+    expect(view({ ...base, participants: after, caller: after[0] })).toBe("results");
+  });
+
+  it("other's round-2 marker alone never gives results while the caller still has round-2 cards", () => {
+    const both = [creator(done), guest(done, r2)];
+    expect(view({ ...noMatch, participants: both, caller: both[0] })).toBe("swipe");
+    expect(view({ ...noMatch, otherRound2Empty: true, participants: both, caller: both[0] })).toBe("swipe");
+  });
+
+  it("AT28: expired wins in round 2", () => {
+    const both = [creator(done), guest(done)];
+    const base = { ...noMatch, participants: both, caller: both[0] };
+    expect(view({ ...base, now: at(7 * DAY + MIN) })).toBe("expired");
+    expect(view({ ...base, now: at(6 * DAY + 23 * 60 * MIN) })).toBe("swipe");
+  });
+
+  it("visitors see full/join in any round", () => {
+    for (const round1Match of [null, false, true]) {
+      expect(
+        view({ ...noMatch, round1Match, participants: [creator(done, r2), guest(done, r2)], caller: null }),
+      ).toBe("full");
+      expect(view({ ...noMatch, round1Match, participants: [creator(done, r2)], caller: null })).toBe("join");
+    }
+  });
+
+  it("legacy: both finished, no match → results", () => {
+    const both = [creator(done), guest(done)];
+    for (const caller of both) {
+      expect(
+        view({
+          sharedDeck: true,
+          callerDeckBuilt: true,
+          round1Match: false,
+          callerRound2Empty: true,
+          otherRound2Empty: true,
+          participants: both,
+          caller,
+        }),
+      ).toBe("results");
+    }
   });
 });

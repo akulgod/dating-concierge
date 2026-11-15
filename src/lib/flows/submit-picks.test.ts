@@ -71,7 +71,15 @@ describe("handlePicksSubmission", () => {
     expect(f.calls.claim).toEqual([["p1", raw.categories, true]]);
     expect(f.calls.match).toEqual([["Bowling!!", "s1"]]);
     expect(f.calls.fill).toEqual([["p1", ["id-bowling"]]]);
-    expect(f.calls.ensureDeck).toEqual([["s1"]]);
+    expect(f.calls.ensureDeck).toEqual([["p1"]]);
+  });
+
+  it("ensureDeck gets the participant id, not the session id", async () => {
+    for (const text of ["Bowling!!", "   "]) {
+      const f = fake();
+      await handlePicksSubmission(f.deps, { ...raw, text });
+      expect(f.calls.ensureDeck).toEqual([["p1"]]);
+    }
   });
 
   it("AT46: no text -> claim with pending=false, no LLM", async () => {

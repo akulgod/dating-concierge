@@ -11,7 +11,7 @@ const swipeScreen = [deck, view, popup];
 describe("swipe screen privacy (live-match)", () => {
   it("AT12: the swipe screen gets only the caller's own cards", () => {
     expect(page).toContain(
-      "<SwipeView code={code} cards={cards} total={deck.length} startIndex={startIndex} />",
+      "<SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />",
     );
   });
 
@@ -38,5 +38,27 @@ describe("swipe screen privacy (live-match)", () => {
   it("R9: focus returns to the Like button", () => {
     expect(deck).toContain("ref={likeRef}");
     expect(deck).toContain("likeRef.current?.focus()");
+  });
+
+  it("AT14 (async-swipe): likes are loaded only behind needsLikes", () => {
+    const loader = read("../../../../lib/session-view.ts");
+    expect(loader).toContain("needsLikes(");
+    expect(loader.match(/getLikedIds\(/g)?.length).toBe(1);
+    expect(loader).toMatch(/needsLikes\([^)]*\)\s*\?\s*await getLikedIds\(/);
+  });
+
+  it("R25: the repair builds only the caller's deck", () => {
+    const loader = read("../../../../lib/session-view.ts");
+    expect(loader).toContain("ensureParticipantDeck(caller.id)");
+    expect(loader.match(/ensureParticipantDeck\(/g)?.length).toBe(1);
+  });
+
+  it("A1: results use catalogue order", () => {
+    expect(page).toContain("getActivitiesInCatalogueOrder(");
+    expect(page).toContain("state.results");
+    // Per-person likes are loaded only in session-view.ts (behind needsLikes), never here.
+    expect(page).not.toContain("getLikedIds");
+    const results = page.slice(page.indexOf('case "results"'));
+    expect(results).not.toContain("getDeckActivities(");
   });
 });

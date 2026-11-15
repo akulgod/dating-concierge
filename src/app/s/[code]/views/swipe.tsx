@@ -9,22 +9,35 @@ export function SwipeView({
   cards,
   total,
   startIndex,
+  round,
 }: {
   code: string;
   cards: DeckActivity[];
   total: number;
   startIndex: number;
+  round: 1 | 2;
 }) {
-  if (cards.length === 0) return <FinishSwiping code={code} />;
+  const note =
+    round === 2 ? <p className="text-body text-ink-muted">No match yet. Here are a few more ideas.</p> : null;
+  if (cards.length === 0)
+    return (
+      <>
+        {note}
+        <FinishSwiping code={code} />
+      </>
+    );
   // Keyed on the cards: router.refresh() keeps client state, so a new set of
   // remaining cards must remount the deck rather than reuse a stale index.
   return (
-    <SwipeDeck
-      key={cards.map((c) => c.id).join(",")}
-      code={code}
-      cards={cards}
-      total={total}
-      startIndex={startIndex}
-    />
+    <>
+      {note}
+      <SwipeDeck
+        key={cards.map((c) => c.id).join(",")}
+        code={code}
+        cards={cards}
+        total={total}
+        startIndex={startIndex}
+      />
+    </>
   );
 }

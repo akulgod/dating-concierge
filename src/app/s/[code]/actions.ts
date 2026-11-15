@@ -11,7 +11,7 @@ import { listActiveCatalogue } from "@/lib/db/catalogue";
 import { claimPicks, fillMatchedIds } from "@/lib/db/picks";
 import { insertGuest } from "@/lib/db/sessions";
 import { getSavedAnswers, insertSwipe, markFinished } from "@/lib/db/swipes";
-import { ensureSessionDeck } from "@/lib/ensure-session-deck";
+import { ensureParticipantDeck } from "@/lib/ensure-participant-deck";
 import { handleSwipe, type RecordSwipeDeps } from "@/lib/flows/record-swipe";
 import { handlePicksSubmission, type SubmitPicksDeps } from "@/lib/flows/submit-picks";
 import { matchInterestsWithEnv } from "@/lib/llm/server";
@@ -44,15 +44,24 @@ const swipeDeps: RecordSwipeDeps = {
   loadView: async (code) => {
     const s = await loadSessionView(code, { skipShare: true });
     if (s.view === "not_found") {
-      return { view: "not_found", callerId: null, callerFinishedAt: null, otherId: null, deck: [], swipedIds: [] };
+      return {
+        view: "not_found",
+        callerId: null,
+        otherId: null,
+        round: 1,
+        cards: [],
+        roundFinishedAt: null,
+        swipedIds: [],
+      };
     }
     const caller = s.caller;
     return {
       view: s.view,
       callerId: caller?.id ?? null,
-      callerFinishedAt: caller?.finishedAt ?? null,
       otherId: caller ? (s.participants.find((p) => p.id !== caller.id)?.id ?? null) : null,
-      deck: s.deck,
+      round: s.round,
+      cards: s.cards,
+      roundFinishedAt: caller ? (s.round === 1 ? caller.finishedAt : caller.round2FinishedAt) : null,
       swipedIds: s.swipedIds,
     };
   },
@@ -76,10 +85,10 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
 
   const state = await loadSessionView(parsed.data, { skipShare: true });
   if (state.view !== "swipe" || !state.caller) return { ok: false, reason: "not_allowed" };
-  if (!isComplete(state.deck, state.swipedIds)) {
+  if (!isComplete(state.cards, state.swipedIds)) {
     return { ok: false, reason: "not_allowed" };
   }
-  await markFinished(state.caller.id);
+  await markFinished(state.caller.id, state.round);
   return { ok: true, finished: true, match: false };
 }
 
@@ -92,7 +101,7 @@ const picksDeps: SubmitPicksDeps = {
   claim: claimPicks,
   matchInterests: async (text, sessionId) => matchInterestsWithEnv(text, await listActiveCatalogue(), sessionId),
   fill: fillMatchedIds,
-  ensureDeck: ensureSessionDeck,
+  ensureDeck: ensureParticipantDeck,
   log: logEvent,
 };
 

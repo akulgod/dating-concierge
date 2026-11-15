@@ -6,19 +6,21 @@ import type { View } from "@/lib/core/view";
 export type SwipeContext = {
   view: View;
   callerId: string | null;
-  callerFinishedAt: Date | null;
   /** The other participant of this session, if joined. */
   otherId: string | null;
-  /** [] when not built. */
-  deck: readonly string[];
-  /** The caller's own swiped ids. */
+  round: 1 | 2;
+  /** The caller's cards for the current round, in order; [] unless view is swipe. */
+  cards: readonly string[];
+  /** finishedAt in round 1, round2FinishedAt in round 2. */
+  roundFinishedAt: Date | null;
+  /** The caller's own swiped ids (all rounds). */
   swipedIds: readonly string[];
 };
 
 export type RecordSwipeDeps = {
   loadView(code: string): Promise<SwipeContext>;
   insertSwipe(participantId: string, activityId: string, liked: boolean): Promise<void>;
-  markFinished(participantId: string): Promise<void>;
+  markFinished(participantId: string, round: 1 | 2): Promise<void>;
   getSavedAnswers(activityId: string, participantIds: string[]): Promise<Map<string, SavedAnswer>>;
 };
 
@@ -37,12 +39,12 @@ export async function handleSwipe(deps: RecordSwipeDeps, input: unknown): Promis
   if (ctx.view !== "swipe" || ctx.callerId === null) return { ok: false, reason: "not_allowed" };
   const callerId = ctx.callerId;
 
-  const check = checkSwipe({ finishedAt: ctx.callerFinishedAt }, ctx.deck, activityId);
+  const check = checkSwipe({ finishedAt: ctx.roundFinishedAt }, ctx.cards, activityId);
   if (check !== "ok") return { ok: false, reason: check };
 
   await deps.insertSwipe(callerId, activityId, liked);
-  const finished = isComplete(ctx.deck, [...ctx.swipedIds, activityId]);
-  if (finished) await deps.markFinished(callerId);
+  const finished = isComplete(ctx.cards, [...ctx.swipedIds, activityId]);
+  if (finished) await deps.markFinished(callerId, ctx.round);
 
   let match = false;
   if (liked) {

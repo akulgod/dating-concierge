@@ -8,7 +8,7 @@ export type SubmitPicksDeps = {
   claim(participantId: string, categories: Category[], pending: boolean): Promise<"claimed" | "exists">;
   matchInterests(text: string, sessionId: string): Promise<string[]>;
   fill(participantId: string, matchedIds: string[]): Promise<void>;
-  ensureDeck(sessionId: string): Promise<void>;
+  ensureDeck(participantId: string): Promise<void>;
   log(event: LogEvent): void;
 };
 
@@ -56,7 +56,7 @@ export async function handlePicksSubmission(
   }
 
   try {
-    await deps.ensureDeck(sessionId);
+    await deps.ensureDeck(participantId);
   } catch {
     deps.log("deck_build_failed");
   }

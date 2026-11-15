@@ -207,3 +207,4 @@ No open questions remain.
 - 2026-11-13 revised: the user answered all five open questions with the recommendations, recorded as D1–D5. Assumptions about the chosen design moved into Decisions, the opt-out was dropped from Later, and the results reveal moved to out of scope and Later. Status stays draft until the user explicitly approves.
 - 2026-11-13 approved by the user.
 - 2026-11-13 refined after planning, approved by the user (status stays approved): D6 second-liker rule by strict save order (R1, R3 wording; AT14, AT21 updated; AT27 added), D7 solid `surface` backdrop (A1, A2), D8 no logging on a failed match check (R11, AT18), D9 design-system now on main (header).
+- 2026-11-15 async-swipe widens R6 to "a card in the caller's current round" (async-swipe R19); R12's next screen can now be round 2; "same deck, same order" in Options considered holds only for legacy sessions.
