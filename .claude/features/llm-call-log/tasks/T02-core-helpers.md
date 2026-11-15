@@ -1,7 +1,7 @@
 # T02: Core: outcomes, record types, switch, session hash, `llm_log_failed`
 
 Feature: llm-call-log
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT11 (switch rule), AT24 (code side), AT2 (outcome list)
