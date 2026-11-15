@@ -1,6 +1,6 @@
 # Async swipe: per-person decks, a swap round, results whenever the second person finishes
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: async-swipe
 Build order: new (after live-match)
 Depends on: core-loop (shipped), preferences (shipped; this spec changes its deck model), live-match (built; this spec widens where it can fire), design-system (shipped)

@@ -1,7 +1,7 @@
 # Async swipe: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 ## Base
 Branch `feat/async-swipe`, on top of live-match (built). Everything below builds on what exists today:
