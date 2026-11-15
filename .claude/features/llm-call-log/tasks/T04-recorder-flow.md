@@ -1,7 +1,7 @@
 # T04: Best-effort recorder flow (`llmCallRecorder`)
 
 Feature: llm-call-log
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03
 Covers: AT1 (composed), AT4 (composed), AT5 (row level), AT6, AT7, AT8, AT9, AT11, AT12, AT17, AT23, AT27
@@ -168,3 +168,4 @@ Typing note for all tests here and in T03/T05: `LlmCallRecord.request` is `Recor
 - Changing `handlePicksSubmission` (T05).
 
 ## Notes / blocked reason
+No deviations. Mutation check: removing `controller.abort()` fails the AT7 test. The composed AT1 test also covers AT5 (one run, one row).
