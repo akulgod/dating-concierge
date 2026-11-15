@@ -1,7 +1,7 @@
 # T03: Record hook in `interpretFreeText`
 
 Feature: llm-call-log
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02
 Covers: AT1 (call level), AT2, AT3, AT4 (call level), AT10, AT21 (call level), R5 (no headers/key in the record)
