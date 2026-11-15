@@ -1,5 +1,6 @@
 import "server-only";
 import type { StoredPick } from "@/lib/flows/ensure-deck";
+import type { ParticipantPick } from "@/lib/flows/build-participant-deck";
 import { db } from "./client";
 
 /** Ids (of the given participants) that have a picks row. Ids only: never categories or matches. */
@@ -74,6 +75,42 @@ export async function setDeckIfUnset(sessionId: string, deck: string[]): Promise
     .eq("id", sessionId)
     .is("deck", null)
     .select("id");
+  if (error) throw error;
+  return data.length === 1 ? "set" : "already_set";
+}
+
+/** Present key = submitted picks; value = their deck or null while not built. */
+export async function getPickDecks(participantIds: string[]): Promise<Map<string, string[] | null>> {
+  if (participantIds.length === 0) return new Map();
+  const { data, error } = await db().from("picks").select("participant_id, deck").in("participant_id", participantIds);
+  if (error) throw error;
+  return new Map(data.map((row) => [row.participant_id, row.deck]));
+}
+
+/** Only buildParticipantDeck may call this; its output must never reach a component. */
+export async function getPickForBuild(participantId: string): Promise<ParticipantPick | null> {
+  const { data, error } = await db()
+    .from("picks")
+    .select("categories, matched_ids, created_at, deck")
+    .eq("participant_id", participantId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    categories: data.categories,
+    matchedIds: data.matched_ids,
+    createdAt: new Date(data.created_at),
+    deck: data.deck,
+  };
+}
+
+export async function setParticipantDeckIfUnset(participantId: string, deck: string[]): Promise<"set" | "already_set"> {
+  const { data, error } = await db()
+    .from("picks")
+    .update({ deck })
+    .eq("participant_id", participantId)
+    .is("deck", null)
+    .select("participant_id");
   if (error) throw error;
   return data.length === 1 ? "set" : "already_set";
 }

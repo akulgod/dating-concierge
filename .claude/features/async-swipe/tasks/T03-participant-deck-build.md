@@ -1,7 +1,7 @@
 # T03: Per-participant deck build and picks wiring
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T02
 Covers: AT2 (submit part), AT18 (flow part), AT21 (flow part), AT22 (flow part), AT23, AT36 (picks data never read back)

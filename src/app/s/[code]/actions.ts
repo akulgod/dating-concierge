@@ -11,7 +11,7 @@ import { listActiveCatalogue } from "@/lib/db/catalogue";
 import { claimPicks, fillMatchedIds } from "@/lib/db/picks";
 import { insertGuest } from "@/lib/db/sessions";
 import { getSavedAnswers, insertSwipe, markFinished } from "@/lib/db/swipes";
-import { ensureSessionDeck } from "@/lib/ensure-session-deck";
+import { ensureParticipantDeck } from "@/lib/ensure-participant-deck";
 import { handleSwipe, type RecordSwipeDeps } from "@/lib/flows/record-swipe";
 import { handlePicksSubmission, type SubmitPicksDeps } from "@/lib/flows/submit-picks";
 import { matchInterestsWithEnv } from "@/lib/llm/server";
@@ -92,7 +92,7 @@ const picksDeps: SubmitPicksDeps = {
   claim: claimPicks,
   matchInterests: async (text, sessionId) => matchInterestsWithEnv(text, await listActiveCatalogue(), sessionId),
   fill: fillMatchedIds,
-  ensureDeck: ensureSessionDeck,
+  ensureDeck: ensureParticipantDeck,
   log: logEvent,
 };
 
