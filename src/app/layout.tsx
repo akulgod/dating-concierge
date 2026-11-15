@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
+import { MaskedAnalytics } from "./analytics";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -18,7 +19,10 @@ export const viewport: Viewport = { colorScheme: "light dark" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${bricolage.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <MaskedAnalytics />
+      </body>
     </html>
   );
 }
