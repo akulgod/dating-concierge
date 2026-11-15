@@ -55,7 +55,9 @@ describe("swipe screen privacy (live-match)", () => {
 
   it("A1: results use catalogue order", () => {
     expect(page).toContain("getActivitiesInCatalogueOrder(");
-    expect(page).toContain("unionDecks(");
+    expect(page).toContain("state.results");
+    // Per-person likes are loaded only in session-view.ts (behind needsLikes), never here.
+    expect(page).not.toContain("getLikedIds");
     const results = page.slice(page.indexOf('case "results"'));
     expect(results).not.toContain("getDeckActivities(");
   });

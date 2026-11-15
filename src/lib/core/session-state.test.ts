@@ -124,7 +124,7 @@ describe("deriveSessionState", () => {
   });
 
   it("AT26: the done screen state doesn't depend on the other person", () => {
-    const expected = { view: "waiting", round: 2, cards: [], remaining: [], finishedLast: false };
+    const expected = { view: "waiting", round: 2, cards: [], remaining: [], finishedLast: false, results: null };
     const strip = (r: ReturnType<typeof deriveSessionState>) => {
       const { decks: _decks, ...rest } = r;
       void _decks;
@@ -260,6 +260,28 @@ describe("deriveSessionState", () => {
       "remaining",
       "decks",
       "finishedLast",
+      "results",
     ]);
+  });
+
+  it("results: only the overlap over both decks, null on other views", () => {
+    // Round 1 match: both liked a card that is in both decks.
+    const shared = A[0];
+    const creatorDeck = [shared, "c2", "c3"];
+    const guestDeck = [shared, "g2", "g3"];
+    const likes = new Map<string, readonly string[]>([
+      ["c", [shared, "c2"]],
+      ["g", [shared, "g2"]],
+    ]);
+    const s = deriveSessionState(
+      state({
+        participants: [C(t(5)), G(t(6))],
+        pickDecks: new Map([["c", creatorDeck], ["g", guestDeck]]),
+        likes,
+      }),
+    );
+    expect(s.view).toBe("results");
+    expect(s.results?.matches).toEqual([shared]);
+    expect(deriveSessionState(state()).results).toBeNull();
   });
 });

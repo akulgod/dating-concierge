@@ -1,7 +1,8 @@
 // deriveSessionState: pure turn of raw session rows into what one caller sees
 // (view, round, their cards) plus the server-only decks. T06/T07 call it.
 // Spec: R1, R4, R7–R15, R17, R21, R22 (.claude/features/async-swipe/spec.md).
-import { hasRound1Match, isLastFinisher, round2Cards } from "./rounds";
+import { computeResults, type Results } from "./results";
+import { hasRound1Match, isLastFinisher, round2Cards, unionDecks } from "./rounds";
 import { resolveView, type Role, type View } from "./view";
 
 export type StateParticipant = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
@@ -32,6 +33,8 @@ export type SessionState = {
   decks: { creator: string[] | null; guest: string[] | null };
   /** results only: isLastFinisher for the caller; false on every other view. */
   finishedLast: boolean;
+  /** results only: matches and near-misses over both decks; null on every other view. Only the overlap, never per-person likes. */
+  results: Results | null;
 };
 
 function findCallerAndOther(input: Omit<SessionStateInput, "likes">) {
@@ -114,5 +117,14 @@ export function deriveSessionState(input: SessionStateInput): SessionState {
         )
       : false;
 
-  return { view, round, cards, remaining, decks, finishedLast };
+  const results =
+    view === "results" && likes && creator && guest
+      ? computeResults(
+          unionDecks(creatorDeck ?? [], guestDeck ?? []),
+          likes.get(creator.id) ?? [],
+          likes.get(guest.id) ?? [],
+        )
+      : null;
+
+  return { view, round, cards, remaining, decks, finishedLast, results };
 }

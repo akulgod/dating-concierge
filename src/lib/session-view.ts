@@ -34,6 +34,8 @@ export type SessionView =
       decks: { creator: string[] | null; guest: string[] | null };
       /** Results only: the caller finished last (R17). */
       finishedLast: boolean;
+      /** Results only: the overlap (matches, near-misses); null on other views. */
+      results: { matches: string[]; nearMisses: string[] } | null;
     };
 
 /**
@@ -98,5 +100,6 @@ export async function loadSessionView(
     participants,
     decks: state.decks,
     finishedLast: state.finishedLast,
+    results: state.results,
   };
 }

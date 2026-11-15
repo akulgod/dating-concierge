@@ -1,7 +1,4 @@
 import { Suspense } from "react";
-import { computeResults } from "@/lib/core/results";
-import { getLikedIds } from "@/lib/db/results";
-import { unionDecks } from "@/lib/core/rounds";
 import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
@@ -68,15 +65,8 @@ async function SessionScreen({
     case "waiting":
       return <WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />;
     case "results": {
-      // Per-person likes go straight into computeResults; only the overlap reaches the view.
-      const creator = state.participants.find((p) => p.role === "creator")!;
-      const guest = state.participants.find((p) => p.role === "guest")!;
-      const liked = await getLikedIds([creator.id, guest.id]);
-      const { matches, nearMisses } = computeResults(
-        unionDecks(state.decks.creator ?? [], state.decks.guest ?? []),
-        liked.get(creator.id) ?? [],
-        liked.get(guest.id) ?? [],
-      );
+      // Only the overlap comes back from loadSessionView; per-person likes never leave it.
+      const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
       const [matchCards, nearMissCards] = await Promise.all([
         getActivitiesInCatalogueOrder(matches),
         getActivitiesInCatalogueOrder(nearMisses),
