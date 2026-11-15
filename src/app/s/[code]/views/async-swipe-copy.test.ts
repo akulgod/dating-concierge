@@ -1,10 +1,15 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const read = (f: string) => readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+const read = (f: string) =>
+  readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
 const share = read("share.tsx");
 const waitingPicks = read("waiting-picks.tsx");
 const swipe = read("swipe.tsx");
+const waiting = read("waiting.tsx");
+const results = read("results.tsx");
+const nudgeButton = read("nudge-button.tsx");
+const page = readFileSync(new URL("../page.tsx", import.meta.url), "utf8");
 
 describe("async-swipe copy", () => {
   it("AT1: the start screen says Start, legacy keeps Start swiping", () => {
@@ -18,7 +23,9 @@ describe("async-swipe copy", () => {
   it("R4: getting ready screen", () => {
     expect(waitingPicks).toContain("Getting your cards ready…");
     expect(waitingPicks).toContain("<RefreshPoller");
-    expect(waitingPicks).not.toMatch(/ShareControls|guestJoined|other person|participants/);
+    expect(waitingPicks).not.toMatch(
+      /ShareControls|guestJoined|other person|participants/,
+    );
     expect(waitingPicks).toMatch(/export function WaitingPicksView\(\)/);
   });
 
@@ -34,5 +41,67 @@ describe("async-swipe copy", () => {
       .filter((l) => !l.startsWith("import"))
       .join("\n");
     expect(code).not.toMatch(/round 2|second round|their|swap/i);
+  });
+
+  it("AT3: done screen copy without a guest", () => {
+    expect(waiting).toContain(
+      "You're done. Now send this to the person you're deciding with.",
+    );
+    expect(waiting).toContain(
+      "Come back to this link on this browser to see what you both liked.",
+    );
+    expect(waiting).toContain(
+      "<ShareControls code={code} showStart={false} />",
+    );
+  });
+
+  it("R15/D16: done screen copy with a guest", () => {
+    expect(waiting).toContain('"You\'re done."');
+    expect(waiting.split("They haven't finished yet.").length - 1).toBe(1);
+    expect(waiting).toContain('label="Nudge them"');
+    expect(waiting).toContain("NUDGE_DONE_MESSAGE");
+  });
+
+  it("AT26: the done screen depends only on code and guestJoined", () => {
+    expect(waiting).toContain(
+      "export function WaitingView({ code, guestJoined }: { code: string; guestJoined: boolean })",
+    );
+    const body = waiting
+      .split("\n")
+      .filter((l) => !l.startsWith("import"))
+      .join("\n");
+    expect(body).not.toMatch(/round|finishedAt|participants|swipe|count|deck/i);
+    expect(page).toContain(
+      '<WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />',
+    );
+  });
+
+  it("AT31: results nudge only when finishedLast", () => {
+    expect(page).toContain("nudge={state.finishedLast}");
+    expect(results).toMatch(/\{nudge && \(/);
+    expect(results).toContain('label="Tell them the results are in"');
+    expect(results).toContain("NUDGE_RESULTS_MESSAGE");
+  });
+
+  it("AT32/R18: the nudge never talks to anyone", () => {
+    expect(nudgeButton).not.toMatch(
+      /console\.|fetch\(|@vercel\/analytics|track\(|from "\.\.\/actions"|"use server"/,
+    );
+    expect(nudgeButton).toContain("navigator.share(");
+    expect(nudgeButton).toContain("navigator.clipboard.writeText(");
+    expect(nudgeButton).toContain("AbortError");
+  });
+
+  it("AT36/R20: no attribution wording anywhere in the session screens", () => {
+    const root = new URL("../", import.meta.url);
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter(
+      (f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      expect(readFileSync(new URL(f, root), "utf8"), f).not.toMatch(
+        /their picks|their deck|they chose|picked for you/i,
+      );
+    }
   });
 });

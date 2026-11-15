@@ -81,7 +81,7 @@ async function SessionScreen({
         getActivitiesInCatalogueOrder(matches),
         getActivitiesInCatalogueOrder(nearMisses),
       ]);
-      return <ResultsView matches={matchCards} nearMisses={nearMissCards} />;
+      return <ResultsView code={code} matches={matchCards} nearMisses={nearMissCards} nudge={state.finishedLast} />;
     }
   }
 }

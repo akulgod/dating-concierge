@@ -1,7 +1,7 @@
 # T10: Done screen, nudge and results nudge
 
 Feature: async-swipe
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09
 Covers: AT3 (copy), AT26 (props), AT29 (manual), AT30, AT31 (render), AT32, AT36 (copy scan), AT45 (manual)
@@ -81,3 +81,4 @@ Manual (flag for the PR; plan.md M2, M3, M7, M8):
 - Any analytics event, server action, or stored nudge state.
 
 ## Notes / blocked reason
+Manual checks (AT29, AT30 browser, AT32, AT45/M7, AT31/M3) not run here; flag for the PR. The done screen is now wrapped in a div with data-view="waiting". Results nudge is inline in both branches of results.tsx so the copy test sees the guard.
