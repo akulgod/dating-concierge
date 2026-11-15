@@ -1,7 +1,7 @@
 # T07: Docs: CLAUDE.md, preferences AT21/R8, `.env.example`, manual checks
 
 Feature: llm-call-log
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T05, T06
 Covers: AT18, AT19 (docs side), preferences AT21/R8 edits (spec D7, *Test notes* edit 1); lists manual checks for AT14, AT16, AT20, AT21, AT25, AT26
@@ -104,3 +104,10 @@ Setup for M1–M6: local Supabase running with the T01 migration applied. In `.e
 - Changing the spec's `Status:`. The main session does that.
 
 ## Notes / blocked reason
+- Edits 1-7 applied to CLAUDE.md, AT21/R8 amended in the preferences spec, `LLM_CALL_LOG=` added to `.env.example`.
+- The spec's sentence "Overrides the 'never stored or logged by us' wording above" was dropped on purpose (edit 1 changes that wording); mention in the PR.
+- Gates passed: `npm run check`, `npm test` (383), `npm run build`, `npm run db:test`.
+- Manual checks M1-M6 and M9 (need a real OPENAI_API_KEY, `LLM_CALL_LOG=on` and two browsers): for the user, not run. Also M-T06 from T06: for the user.
+- M7 (CLAUDE.md edits 1-7 in the diff): done, verified in the diff.
+- M8 (AT19): `.env.example` gains only `LLM_CALL_LOG`; package.json untouched by this task; run `git diff main -- package.json package-lock.json` and `git grep -n PEPPER` for the PR.
+- M3 also: `git diff main -- src/app/analytics.tsx` should be empty.
