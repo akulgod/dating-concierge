@@ -27,10 +27,12 @@ export async function handlePicksSubmission(
   if (!parsed.success) return "invalid";
   const { code, categories, text } = parsed.data;
 
+  let sessionId: string;
   let participantId: string;
   try {
     const v = await deps.loadView(code);
     if (v.view !== "picks" || !v.participantId || !v.sessionId) return "done";
+    sessionId = v.sessionId;
     participantId = v.participantId;
     if ((await deps.claim(participantId, categories, text !== null)) === "exists") return "done";
   } catch {
