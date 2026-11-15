@@ -13,7 +13,7 @@ The abstraction is **activities**, not restaurants: food & drink, movies, bowlin
 
 It should feel playful, fast, simple, social, low-friction and visually engaging, never like a form or a recommendation-engine config screen. It's a real product built in small increments: prefer simple architecture, clear abstractions and working functionality. Avoid microservices, complex infra, fancy ranking, heavy auth and premature optimisation.
 
-**Working with the user:** one task at a time. Inspect, recommend, and wait for a go-ahead before building anything major. Don't build features ahead of need. Explain tradeoffs briefly and let the user decide when a choice affects the product. Point out ambiguity and unnecessary complexity.
+**Working with the user:** one task at a time. Inspect, recommend, and wait for a go-ahead before building anything major. Don't build features ahead of need. Explain tradeoffs briefly and let the user decide when a choice affects the product. Point out ambiguity and unnecessary complexity. **Ask questions one at a time, each with 2–4 options (recommended first)**, never a long list of questions at once; the user dislikes answering big batches.
 
 ## Roles
 - **Creator:** starts a session.
