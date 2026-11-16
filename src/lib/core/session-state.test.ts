@@ -284,4 +284,63 @@ describe("deriveSessionState", () => {
     expect(s.results?.matches).toEqual([shared]);
     expect(deriveSessionState(state()).results).toBeNull();
   });
+
+  describe("real-places pool", () => {
+    const P = Array.from({ length: 8 }, (_, i) => `p${i}`);
+    const pool = (o: Partial<SessionStateInput> = {}) =>
+      state({ session: { expiresAt, sharedDeck: P, poolPending: false }, participants: [C(), G()], ...o });
+
+    it("AT18: a built pool is a shared deck", () => {
+      const c = deriveSessionState(pool());
+      expect(c.view).toBe("swipe");
+      expect(c.round).toBe(1);
+      expect(c.cards).toEqual(P);
+      expect(deriveSessionState(pool({ callerId: "g" })).cards).toEqual(P);
+    });
+
+    it("AT38: zero matches → results, no round 2", () => {
+      const likes = new Map([["c", ["p0"]], ["g", ["p1"]]]);
+      const r = deriveSessionState(pool({ participants: [C(t(1)), G(t(2))], likes }));
+      expect(r.view).toBe("results");
+      expect(r.results!.matches).toEqual([]);
+      expect(r.results!.nearMisses).toEqual(["p0", "p1"]);
+    });
+
+    it("AT38: matches in pool order", () => {
+      const likes = new Map([["c", ["p5", "p2"]], ["g", ["p2", "p5"]]]);
+      const r = deriveSessionState(pool({ participants: [C(t(1)), G(t(2))], likes }));
+      expect(r.results!.matches).toEqual(["p2", "p5"]);
+    });
+
+    it("AT31: fallback → per-person decks and round 2", () => {
+      const r = deriveSessionState(
+        state({
+          session: { expiresAt, sharedDeck: null, poolPending: false },
+          participants: [C(t(1)), G(t(2))],
+          pickDecks: both,
+          likes: noMatchLikes,
+        }),
+      );
+      expect(r.view).toBe("swipe");
+      expect(r.round).toBe(2);
+    });
+
+    it("AT45: pre-deploy shared-deck session unchanged", () => {
+      const legacy = Array.from({ length: 25 }, (_, i) => `l${i}`);
+      const r = deriveSessionState(state({ session: { expiresAt, sharedDeck: legacy } }));
+      expect(r.view).toBe("share");
+    });
+
+    it("pending hides decks", () => {
+      const r = deriveSessionState(
+        state({
+          session: { expiresAt, sharedDeck: null, poolPending: true },
+          participants: [C(), G()],
+          pickDecks: both,
+        }),
+      );
+      expect(r.view).toBe("waiting_pool");
+      expect(r.cards).toEqual([]);
+    });
+  });
 });

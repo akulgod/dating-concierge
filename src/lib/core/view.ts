@@ -17,7 +17,8 @@ export type View =
   | "waiting" // caller finished, the other hasn't (or hasn't joined) (R11, R12)
   | "results" // both finished (R12)
   | "picks" // participant, no deck yet, hasn't submitted picks
-  | "waiting_picks"; // submitted picks; deck not built yet
+  | "waiting_picks" // submitted picks; deck not built yet
+  | "waiting_pool"; // submitted picks; the session's pool isn't decided yet (real-places R13)
 
 export type ViewParticipant = {
   role: Role;
@@ -49,6 +50,8 @@ export type ViewInput = {
   /** Only read when round1Match === false. */
   callerRound2Empty: boolean;
   otherRound2Empty: boolean;
+  /** The session has an area and its pool isn't decided (real-places). Absent = false. */
+  poolPending?: boolean;
 };
 
 export function resolveView(input: ViewInput): View {
@@ -61,6 +64,13 @@ export function resolveView(input: ViewInput): View {
   const guest = participants.find((p) => p.role === "guest") ?? null;
 
   if (!caller) return guest ? "full" : "join";
+
+  // real-places R13, R14: until the pool is decided nobody swipes, whatever decks exist.
+  if (input.poolPending) {
+    if (input.callerSubmittedPicks) return "waiting_pool";
+    if (caller.role === "creator" && !guest && !skipShare) return "share";
+    return "picks";
+  }
 
   // Without a deck there is nothing to swipe, so swipe/waiting/results are
   // unreachable; swipe count and finish markers are ignored here.

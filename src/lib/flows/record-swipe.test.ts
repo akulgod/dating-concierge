@@ -169,6 +169,17 @@ const reply = (match: boolean, finished = false) => ({ ok: true, finished, match
 const NOT_ALLOWED = { ok: false, reason: "not_allowed" };
 
 describe("handleSwipe", () => {
+  it("AT19 waiting_pool: no swipe is recorded", async () => {
+    const { s, a } = pair();
+    const deps = s.deps(a);
+    const r = await handleSwipe(
+      { ...deps, loadView: async () => ({ ...(await deps.loadView("abcdefghij12")), view: "waiting_pool" }) },
+      { code: "abcdefghij12", activityId: c1, liked: true },
+    );
+    expect(r).toStrictEqual(NOT_ALLOWED);
+    expect(s.inserts).toBe(0);
+  });
+
   it("AT1: second liker gets match", async () => {
     const { s, a, b } = pair();
     expect(await s.swipe(a, c2, true)).toStrictEqual(reply(false));

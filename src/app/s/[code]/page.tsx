@@ -57,6 +57,8 @@ async function SessionScreen({
       return <PicksView code={code} />;
     case "waiting_picks":
       return <WaitingPicksView />;
+    case "waiting_pool":
+      return <WaitingPicksView />; // interim; T16 adds the real screen
     case "swipe": {
       const cards = await getDeckActivities(state.remaining);
       const startIndex = state.cards.length - state.remaining.length;

@@ -1,7 +1,7 @@
 # T06: Core: places view rule and pool state
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01b (must be `done`)
 Parallel group: B (with T02, T03, T16b; disjoint files)
@@ -89,3 +89,5 @@ Covers: AT8 (view part), AT17 (view part), AT18 (state part), AT19, AT29 (stuck 
 - The real waiting screen (T16).
 
 ## Notes / blocked reason
+
+No deviations. Files outside the list: none. Unrelated lint warnings exist in design-system reference bundle.js. The `waiting_pool` page case renders `WaitingPicksView` until T16.

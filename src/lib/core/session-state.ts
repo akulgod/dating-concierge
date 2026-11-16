@@ -8,7 +8,7 @@ import { resolveView, type Role, type View } from "./view";
 export type StateParticipant = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
 
 export type SessionStateInput = {
-  session: { expiresAt: Date; sharedDeck: readonly string[] | null } | null;
+  session: { expiresAt: Date; sharedDeck: readonly string[] | null; poolPending?: boolean } | null;
   participants: readonly StateParticipant[];
   callerId: string | null;
   /** participant id → their picks.deck (null = submitted, not built). Absent key = no picks. Ignored when sharedDeck is set. */
@@ -98,6 +98,7 @@ export function deriveSessionState(input: SessionStateInput): SessionState {
     callerDeckBuilt: callerDeck !== null,
     callerSubmittedPicks: caller ? pickDecks.has(caller.id) : false,
     round1Match,
+    poolPending: session?.poolPending ?? false,
     callerRound2Empty: callerR2.length === 0,
     otherRound2Empty: otherR2.length === 0,
   });
