@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { placeDeckActivity } from "@/lib/core/place-view";
+import { getPoolCards } from "@/lib/db/pool";
 import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
@@ -60,7 +62,9 @@ async function SessionScreen({
     case "waiting_pool":
       return <WaitingPicksView />; // interim; T16 adds the real screen
     case "swipe": {
-      const cards = await getDeckActivities(state.remaining);
+      const cards = state.pool
+        ? (await getPoolCards(state.session.id, state.remaining)).map(placeDeckActivity)
+        : await getDeckActivities(state.remaining);
       const startIndex = state.cards.length - state.remaining.length;
       return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
     }
@@ -69,10 +73,12 @@ async function SessionScreen({
     case "results": {
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
-      const [matchCards, nearMissCards] = await Promise.all([
-        getActivitiesInCatalogueOrder(matches),
-        getActivitiesInCatalogueOrder(nearMisses),
-      ]);
+      const [matchCards, nearMissCards] = state.pool
+        ? await Promise.all([
+            getPoolCards(state.session.id, matches).then((r) => r.map(placeDeckActivity)),
+            getPoolCards(state.session.id, nearMisses).then((r) => r.map(placeDeckActivity)),
+          ])
+        : await Promise.all([getActivitiesInCatalogueOrder(matches), getActivitiesInCatalogueOrder(nearMisses)]);
       return <ResultsView code={code} matches={matchCards} nearMisses={nearMissCards} nudge={state.finishedLast} />;
     }
   }

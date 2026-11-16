@@ -1,8 +1,12 @@
 import "server-only";
 import { isValidCode } from "@/lib/core/code";
+import { logEvent } from "@/lib/core/log-event";
+import type { ChipSet } from "@/lib/core/places";
+import { isPoolStuck, visibleArea } from "@/lib/core/pool-state";
 import { deriveSessionState, needsLikes, type SessionStateInput } from "@/lib/core/session-state";
 import type { View } from "@/lib/core/view";
-import { getPickDecks } from "@/lib/db/picks";
+import { getPickDecks, getPickSubmittedAt } from "@/lib/db/picks";
+import { getPoolCardIds, savePoolFallback } from "@/lib/db/pool";
 import { getLikedIds } from "@/lib/db/results";
 import {
   getParticipantsAndCaller,
@@ -36,6 +40,11 @@ export type SessionView =
       finishedLast: boolean;
       /** Results only: the overlap (matches, near-misses); null on other views. */
       results: { matches: string[]; nearMisses: string[] } | null;
+      chipSet: ChipSet;
+      /** The area text, only while the pool is pending or built (R6, R23). */
+      area: string | null;
+      /** The shared deck is a built place pool: card ids are pool_cards ids. */
+      pool: boolean;
     };
 
 /**
@@ -51,20 +60,38 @@ export async function loadSessionView(
   const notFound = { view: "not_found", session: null, caller: null } as const;
   if (!isValidCode(code)) return notFound;
 
-  const session = await getSessionByCode(code);
-  if (!session) return notFound;
+  const loaded = await getSessionByCode(code);
+  if (!loaded) return notFound;
+  let session = loaded;
 
   const tokenHash = await readCallerTokenHash(session.id);
   const { participants, caller } = await getParticipantsAndCaller(session.id, tokenHash);
   const ids = participants.map((p) => p.id);
+  const now = new Date();
+
+  // Stuck (R24): a participant's load falls back to curated cards; visitors never trigger it.
+  let poolStatus = session.poolStatus;
+  if (poolStatus === "pending" && caller && now < session.expiresAt) {
+    const times = await getPickSubmittedAt(ids);
+    if (isPoolStuck(times, now)) {
+      if (await savePoolFallback(session.id)) logEvent("places_fallback:stuck");
+      // Re-read: a build may have won the race.
+      poolStatus = (await getSessionByCode(code))?.poolStatus ?? poolStatus;
+    }
+  }
+  session = { ...session, poolStatus };
+
+  // A built pool is the shared deck (its ids are pool_cards ids).
+  const sharedDeck = session.deck ?? (poolStatus === "built" ? await getPoolCardIds(session.id) : null);
+
   // Picks only matter for per-person decks; skip the query for shared-deck sessions.
-  let pickDecks = session.deck === null ? await getPickDecks(ids) : new Map<string, string[] | null>();
+  let pickDecks = sharedDeck === null ? await getPickDecks(ids) : new Map<string, string[] | null>();
 
   // Repair (R4, R22): the caller's picks are in but their deck was never built (e.g. a failed build).
   if (
-    session.deck === null &&
+    sharedDeck === null &&
     caller &&
-    new Date() < session.expiresAt &&
+    now < session.expiresAt &&
     pickDecks.has(caller.id) &&
     pickDecks.get(caller.id) === null
   ) {
@@ -74,12 +101,12 @@ export async function loadSessionView(
 
   const swipedIds = caller ? await getSwipedActivityIds(caller.id) : [];
   const base: Omit<SessionStateInput, "likes"> = {
-    session: { expiresAt: session.expiresAt, sharedDeck: session.deck },
+    session: { expiresAt: session.expiresAt, sharedDeck, poolPending: poolStatus === "pending" },
     participants,
     callerId: caller?.id ?? null,
     pickDecks,
     callerSwipedIds: swipedIds,
-    now: new Date(),
+    now,
     skipShare,
   };
   const creator = participants.find((p) => p.role === "creator");
@@ -101,5 +128,8 @@ export async function loadSessionView(
     decks: state.decks,
     finishedLast: state.finishedLast,
     results: state.results,
+    chipSet: session.chipSet,
+    area: visibleArea(session.areaText, poolStatus),
+    pool: poolStatus === "built",
   };
 }

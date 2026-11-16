@@ -1,7 +1,7 @@
 # T12: loadSessionView and page data for places sessions
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T06 (view rule, `isPoolStuck`, `visibleArea`), T10 (`getPoolCardIds`, `getPoolCards`, `savePoolFallback`; T05's `placeDeckActivity`)
 Parallel group: F
@@ -63,14 +63,19 @@ The shared gate loads each session's chip set, area and pool status, decides the
 - **Manual** (PR, M9): step 3 (a)–(c).
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes (including the unchanged page-pinning tests)
-- [ ] `npm run build` passes
-- [ ] Manual checks 3 (a)–(c) give the stated results (record them in *Notes*)
-- [ ] One commit on the feature branch: `T12: loadSessionView and page data for places sessions`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npm run check` passes
+- [x] `npm test` passes (including the unchanged page-pinning tests)
+- [x] `npm run build` passes
+- [x] Manual checks 3 (a)–(c) give the stated results (record them in *Notes*)
+- [x] One commit on the feature branch: `T12: loadSessionView and page data for places sessions`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Picks submit and scheduling the build (T13). Fetching details (T14b, T17, T18). Area lines, chips and the waiting screen (T16).
 
 ## Notes / blocked reason
+Manual checks 3 (a)-(c) run against local Supabase with curl and cookies:
+- (a) pending, creator picks only: "Getting your cards ready…" on repeated loads.
+- (b) both picks, created_at 21 s ago: the load swipes with 5 curated cards (total 5), `[preferences] places_fallback:stuck` logged, `pool_status` = `fallback`.
+- (c) built pool of 8 rows: swipe with total 8, cards titled "Restaurant" (interim, no Google content).
+Notes: the picks check constraint needs 3-6 chips, so the manual guest picks used three. `SessionView.session` is returned with the possibly updated `poolStatus`. The AT37 scan matches `.from("pool_cards").select(...)` calls in `src/lib/db/pool.ts`. No files outside the list were touched. Test data was deleted afterwards.
