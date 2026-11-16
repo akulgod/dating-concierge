@@ -68,6 +68,7 @@ describe("request contents", () => {
       "X-Goog-Api-Key": KEY,
       "X-Goog-FieldMask": SEARCH_FIELD_MASK,
     });
+    expect(init.redirect).toBe("error");
     expect(JSON.parse(String(init.body))).toEqual({
       textQuery: "ramen",
       pageSize: 20,

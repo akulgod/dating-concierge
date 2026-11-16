@@ -102,6 +102,8 @@ export async function getPlaceDetails(placeId: string, o: PlacesOptions): Promis
       {
         method: "GET",
         headers: { "X-Goog-Api-Key": o.apiKey, "X-Goog-FieldMask": DETAILS_FIELD_MASK },
+        // Keyed request: refuse redirects so the key never leaves places.googleapis.com.
+        redirect: "error",
         cache: "no-store",
       },
       o.timeoutMs ?? DETAILS_TIMEOUT_MS,

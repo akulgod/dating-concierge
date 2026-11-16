@@ -121,6 +121,8 @@ async function post<T>(
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Goog-Api-Key": o.apiKey, "X-Goog-FieldMask": mask },
         body: JSON.stringify(body),
+        // Keyed request: refuse redirects so the key never leaves places.googleapis.com.
+        redirect: "error",
         cache: "no-store",
       },
       o.timeoutMs ?? PLACES_TIMEOUT_MS,

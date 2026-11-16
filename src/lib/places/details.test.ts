@@ -68,6 +68,7 @@ describe("requests", () => {
     expect(url).toBe("https://places.googleapis.com/v1/places/ChIJabc?languageCode=en");
     expect(init.method).toBe("GET");
     expect(init.headers).toEqual({ "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": DETAILS_FIELD_MASK });
+    expect(init.redirect).toBe("error");
     expect(init.body).toBeUndefined();
     expect(init.cache).toBe("no-store");
     const serialized = JSON.stringify(init).toLowerCase();
