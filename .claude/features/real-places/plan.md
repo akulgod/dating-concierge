@@ -35,7 +35,7 @@ New migration `supabase/migrations/<ts>_real_places.sql` (`npx supabase migratio
 alter table public.sessions
   add column chip_set text not null default 'classic' check (chip_set in ('classic', 'places')),
   add column area_text text check (area_text is null or char_length(area_text) between 2 and 60),
-  add column area_place_id text check (area_place_id is null or area_place_id ~ '^[A-Za-z0-9_-]{1,300}$'),
+  add column area_place_id text check (area_place_id is null or (char_length(area_place_id) <= 300 and area_place_id ~ '^[A-Za-z0-9_-]+$')),
   add column area_south double precision check (area_south between -90 and 90),
   add column area_west double precision check (area_west between -180 and 180),
   add column area_north double precision check (area_north between -90 and 90),
@@ -76,7 +76,7 @@ create table public.pool_cards (
   id uuid primary key default gen_random_uuid(),
   session_id uuid not null references public.sessions (id) on delete cascade,
   position smallint not null check (position between 1 and 8),
-  place_id text not null check (place_id ~ '^[A-Za-z0-9_-]{1,300}$'),
+  place_id text not null check (char_length(place_id) <= 300 and place_id ~ '^[A-Za-z0-9_-]+$'),
   kind text not null check (kind in ('restaurant','bar','cafe','bowling_alley','arcade','escape_room','park','museum')),
   created_at timestamptz not null default now(),  -- ours, not Google content; used by the AT51 timing query
   unique (session_id, position),
