@@ -3,34 +3,43 @@
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T15 (`StartButton` `fromCode`), T17 (`PlacePhoto`, `DeckCard` in views); **precondition:** the refreshed design snapshot with a **place result row with a small photo** is committed (R41b).
+Depends on: T14b (`loadPlaceViews`), T15 (`StartButton` `fromCode`), T16b (`PlacePhoto`, `GoogleMapsText`, `PhotoCredit`, `GoogleLink`), T17 (page.tsx order); **precondition:** the refreshed design snapshot with a **place result row with a small photo** (and its couldn't-load row) is committed (R41b).
 Parallel group: J
-Covers: AT6 (results of a no-area session), AT35 (results photos), AT38, AT40 (UI); R6, R27, R30, R32
+Covers: AT6 (results of a no-area session), AT35 (results photos), AT38, AT40 (UI), AT55 (row), AT56 (row attribution); R6, R27, R30, R32, R45–R47
 
 ## Goal
-On results, matched places show the snapshot's place result row: small photo, name, area, rating, price, Maps link, attribution. Near-miss places use the kind's emoji tile. The header shows "Ideas around …" while the area is visible. "Swipe again" / "Start a new one" post the old code, so the server copies the area (or creates a no-area session) without a lookup.
+On results of a built pool, each listed place is fetched fresh (one details request per row) and shown as the snapshot's place result row:
+- **match rows**: small photo (row size), name, area, rating, price, "Open in Google Maps", the text "Google Maps", and "Photo: <author>" (no avatar) with "View photo";
+- **near-miss rows**: the kind's emoji tile, the same text and "Google Maps", no photo and no photo credit (A4);
+- **couldn't-load rows**: kind tile, label, "Couldn't load details.", "Open in Google Maps", no attribution.
+
+The header shows "Ideas around …" while the area is visible. "Swipe again" / "Start a new one" post the old code, so the server copies or re-resolves the area (R48) without a user-visible lookup error.
 
 ## Context to read first
 - `CLAUDE.md` (Design system; results show only the overlap)
 - `.claude/features/design-system/reference/` → the refreshed place result row doc; `components/ResultRow.md`
-- `.claude/features/real-places/tasks/T01-verify-google-terms.md` → *Hand-off → Attribution* (row photo form)
-- `.claude/features/real-places/spec.md`: R6, R27, R30, R32, A4, A6, A9, AT38, AT40
-- `.claude/features/real-places/plan.md` → *UI* (Results row)
-- `src/app/s/[code]/views/results.tsx`, `src/app/s/[code]/page.tsx`, `src/app/start-button.tsx` (T15), `views/place-photo.tsx` and `views/place-card.tsx` (T17), `views/async-swipe-copy.test.ts`, `views/places-copy.test.ts` (T16)
+- `.claude/features/real-places/spec.md`: R6, R27, R30, R32, R45–R47, A4, A6, A9, A12, *Proposed copy → Result row, Couldn't load*, AT38, AT40, AT55, AT56
+- `.claude/features/real-places/plan.md` → *UI* (Results row, attribution form, row states)
+- `src/app/s/[code]/views/results.tsx`, `src/app/s/[code]/page.tsx`, `src/app/start-button.tsx` (T15), `views/place-photo.tsx` and `views/google-maps-attribution.tsx` (T16b), `views/async-swipe-copy.test.ts`, `views/swipe-privacy.test.ts`, `views/places-copy.test.ts` (T16)
+- `src/lib/core/place-view.ts` (T05), `src/lib/place-view-loader.ts` (T14b), `src/lib/db/pool.ts` (`getPoolCards`)
 
 ## Design (copied from plan.md)
-- **`views/results.tsx`**:
-  - `ResultsView({ code, matches, nearMisses, nudge, area }: { code: string; matches: DeckCard[]; nearMisses: DeckCard[]; nudge: boolean; area: string | null })`.
-  - Header: unchanged copy; when `area` is set, add `<p className="text-body text-ink-muted">Ideas around {area}</p>` right after the `ScreenHeader`.
-  - Rows: `ActivityRows` renders each item as:
-    - `item.place` and it's a **match** → `PlaceRow` with `PlacePhoto src={item.place.photo?.rowSrc ?? null} kind={item.place.kind} size="row"`, the name (`text-row-title`), the short area, rating and price (as on the card), the "Open in Google Maps" link (same `target`/`rel`/`referrerPolicy`) and the row attribution form from T01;
-    - `item.place` and it's a **near-miss** → the same row with the kind's emoji tile instead of a photo (no `<img>`, no photo request, A4);
-    - no `place` → today's activity row, unchanged.
+**`src/app/s/[code]/page.tsx`**, `results` case:
+- When `state.pool`: `[mRefs, nRefs] = await Promise.all([getPoolCards(sid, matches), getPoolCards(sid, nearMisses)])`; `[mViews, nViews] = await Promise.all([loadPlaceViews({ code, sessionId: sid, cards: mRefs, photo: "row" }), loadPlaceViews({ code, sessionId: sid, cards: nRefs, photo: "none" })])`; render `<ResultsView code={code} matches={[]} nearMisses={[]} places={{ matches: mViews, nearMisses: nViews }} nudge={state.finishedLast} area={state.area} />`. (Near-misses only exist when there are no matches, so at most one list is non-empty.)
+- Otherwise: today's `getActivitiesInCatalogueOrder(…)` path with `places={null}` and `area={state.area}`.
+- Keep `nudge={state.finishedLast}`, `getActivitiesInCatalogueOrder(` and `state.results`; never `getDeckActivities(` in this case.
 
-    Pass a `photos: boolean` flag (`true` for matches, `false` for near-misses) from `ResultsView` to the row list.
-  - Both `StartButton`s get `fromCode={code}` (labels unchanged: "Start a new one" / "Swipe again"). Everything else is unchanged (nudge, copy, order).
-- **`src/app/s/[code]/page.tsx`**: the `results` case passes `area={state.area}` (keep `nudge={state.finishedLast}`). Lists are already in pool order from T12.
-- Update `views/places-copy.test.ts` "AT8/R6": `area={state.area}` now appears exactly **4** times (share, picks, waiting_pool, results).
+**`views/results.tsx`**:
+- `ResultsView({ code, matches, nearMisses, places, nudge, area }: { code: string; matches: DeckActivity[]; nearMisses: DeckActivity[]; places: { matches: PlaceView[]; nearMisses: PlaceView[] } | null; nudge: boolean; area: string | null })`.
+- "Has matches" = `places ? places.matches.length > 0 : matches.length > 0` (same for near-misses). Copy, nudge and buttons unchanged.
+- Header: when `area` is set, `<p className="text-body text-ink-muted">Ideas around {area}</p>` right after the `ScreenHeader`.
+- Rows: `places` → `<PlaceRows items={…} photos={true} />` for matches and `photos={false}` for near-misses; else today's `ActivityRows`, unchanged.
+- `PlaceRow` (in `results.tsx`), ported from the snapshot's place result row:
+  - `view.status === "unavailable"` → `PlacePhoto src={null}` tile, `<p className="text-row-title">{view.label}</p>`, `<p>Couldn't load details.</p>`, `<GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>`; **no** attribution.
+  - ok → `{photos ? <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="row" /> : <tile with view.emoji>}`, name (`text-row-title`), short area, rating, price (`aria-label`), `GoogleLink` "Open in Google Maps", `<GoogleMapsText />`, and `{photos && view.photo && <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar={false} />}`; the Google content in its own container per the snapshot (R47 d).
+  - Near-miss rows never render an `<img>` (the loader passed `photo: "none"`, so `view.photo` is null too).
+- Both `StartButton`s get `fromCode={code}` (labels unchanged: "Start a new one" / "Swipe again").
+- Update `views/places-copy.test.ts` "AT8/R6": `area={state.area}` now appears exactly **5** times in `page.tsx` (share, picks, waiting_pool, and the two results branches), or assert per case as you prefer, as long as join, full, expired, not_found, swipe and waiting get no area.
 
 ## Files
 - Modify: `src/app/s/[code]/views/results.tsx`, `src/app/s/[code]/page.tsx`, `src/app/s/[code]/views/places-copy.test.ts`
@@ -39,22 +48,25 @@ On results, matched places show the snapshot's place result row: small photo, na
 1. Confirm the snapshot precondition. Write or extend the tests; see them fail.
 2. Implement.
 3. **Manual** (M6; two browsers, real keys, a built pool):
-   1. Both like places 3 and 6 → both see "You both said yes to:" with those two in pool order, each with a small photo (≤ 200 px, `?size=row`), name, area, rating, price (the card's own currency symbol, same as on its swipe card; `$` when it has none), Maps link and attribution; "Ideas around <area>" shows.
-   2. The network panel on results with 2 matches (and no near-misses) → exactly 2 `/photo/` requests.
-   3. Zero matches → "No perfect match this time.", near-miss rows with emoji tiles and **no** `/photo/` request, and "Swipe again". No round 2.
-   4. "Swipe again" → a new start screen with the same "Ideas around <area>"; the server made no lookup (with a key: no new Text Search in Google Cloud metrics within the minute; with no key: the log shows nothing).
-   5. With psql, set the old session's `pool_status = 'fallback'`, open its results (curated cards), tap "Swipe again" → a new places session with the same area.
-   6. A no-area session (created with no key) → results show no area line; "Swipe again" → a new session with no area line.
+   1. Both like places 3 and 6 → both see "You both said yes to:" with those two in pool order, each with a small photo (≤ 200 px, from `/photo/`), name, area, rating, price (the place's own currency symbol, `$` with none), "Open in Google Maps", "Google Maps", "Photo: <author>" (no avatar) and "View photo"; "Ideas around <area>" shows.
+   2. Network panel on results with 2 matches → exactly 2 row `/photo/` requests (no avatars); no request to any Google host.
+   3. Zero matches → "No perfect match this time.", near-miss rows with emoji tiles, fetched names and "Google Maps", **no** `/photo/` request, "Swipe again"; no round 2.
+   4. psql: break one matched card's `place_id` → that row shows "Couldn't load details." and the Maps link; the other rows still show; the log has `places_details_failed` once per reload.
+   5. "Swipe again" → a new start screen with the same "Ideas around <area>" (no lookup if the bounds are ≤ 20 days old).
+   6. psql: set the old session's `pool_status = 'fallback'`, open its results (curated cards), tap "Swipe again" → a new places session with the same area.
+   7. A no-area session (created with no key) → no area line; "Swipe again" → a new session with no area line.
 4. `npm test`, `npm run check`, `npm run build`.
 
 ## Tests
 `src/app/s/[code]/views/places-copy.test.ts` (add):
 - "AT40: Swipe again posts the old code": `results.tsx` contains `fromCode={code}` twice.
-- "AT38/A4: near-misses have no photos": `results.tsx` passes `photos={false}` (or the equivalent flag) for near-misses and `photos={true}` for matches. `PlacePhoto` is rendered only behind that flag.
-- "R6: results area line": `results.tsx` contains `Ideas around {area}`; `page.tsx` has 4 `area={state.area}`.
-- The existing `async-swipe-copy.test.ts` (nudge lines), `swipe-privacy.test.ts` ("A1: results use catalogue order": `getActivitiesInCatalogueOrder(` still present) and `design-system-scan.test.ts` pass unchanged.
+- "AT38/A4/AT35: near-misses have no photos": `results.tsx` passes `photos={false}` for near-misses and `photos={true}` for matches; `PlacePhoto` with a non-null `src` and `PhotoCredit` render only behind `photos`; `page.tsx` calls `loadPlaceViews(` with `photo: "row"` for matches and `photo: "none"` for near-misses.
+- "AT56: row attribution": `results.tsx` contains `<GoogleMapsText />`, `showAvatar={false}`, and no `GoogleMapsLogo`.
+- "AT55: couldn't-load row": `results.tsx` contains `Couldn't load details.` (or `Couldn&apos;t …`), and the unavailable branch has no `GoogleMapsText` or `PhotoCredit`.
+- "R6: results area line": `results.tsx` contains `Ideas around {area}`; `page.tsx` area count as updated above.
+- The existing `async-swipe-copy.test.ts` (nudge lines), `swipe-privacy.test.ts` ("A1": `getActivitiesInCatalogueOrder(`, `state.results`, no `getDeckActivities(` in results) and `design-system-scan.test.ts` pass unchanged.
 
-**Manual:** steps 3.1–3.6 (PR, M6).
+**Manual:** steps 3.1–3.7 (PR, M6).
 
 ## Done when
 - [ ] The design-snapshot commit precedes this task's commit
@@ -65,7 +77,6 @@ On results, matched places show the snapshot's place result row: small photo, na
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- The server side of Swipe again (T11) and results computation (T06, T12).
-- CLAUDE.md and spec history (T19).
+- The server side of Swipe again (T11) and results computation (T06, T12). CLAUDE.md and spec history (T19).
 
 ## Notes / blocked reason

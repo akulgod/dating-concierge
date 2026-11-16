@@ -1,22 +1,22 @@
-# T07: Google Places client and new log events
+# T07: Google client: area lookup, Text Search, log events, key wrapper
 
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03 (types `RawPlace`, `AreaCandidate`, `TextSearchRequest`, `Bounds`)
 Parallel group: C (with T04, T08; disjoint files)
-Covers: AT6 (no key → no call), AT21 (request contents), AT27 (status mapping), AT34 (photo client part), AT37 (no Details), AT41 (client never logs), AT46, AT47 (key confinement), AT48 (no Details); R16, R26, R33, R39, R40
+Covers: AT6 (no key → no call), AT21 (lookup and search request contents), AT27 (status mapping), AT33 (no Google hosts in `src/app`), AT41 (client never logs), AT46, AT47 (key confinement); R16, R26, R33, R39
 
 ## Goal
-A dependency-injected Google Places (New) client for the area lookup, Text Search and photo media, mirroring `src/lib/llm/interpret.ts`. A `server-only` wrapper is the only reader of `GOOGLE_PLACES_API_KEY`. Add every new fixed `logEvent` name the feature uses, the `.env.example` entry, and a source-scan privacy test.
+A dependency-injected Google Places (New) client for the area lookup and Text Search, mirroring `src/lib/llm/interpret.ts`, with shared request/status helpers that T07b reuses for Place Details and media. A `server-only` wrapper is the only reader of `GOOGLE_PLACES_API_KEY`. Add every new fixed `logEvent` name the feature uses, the `.env.example` entry, and a source-scan privacy test.
 
 ## Context to read first
 - `CLAUDE.md` (OpenAI API section: the pattern to mirror; Next 16 gotchas: `server-only`, never log errors)
-- `.claude/features/real-places/spec.md`: R4, R16, R23, R26, R27, R33, R39, R40
-- `.claude/features/real-places/plan.md` → *Integrations' pure parts* (Google client, server wrapper)
-- `.claude/features/real-places/tasks/T01-verify-google-terms.md` → *Notes → Plan corrections* (field names, enum strings, URL, headers, 429 body). **Apply them.**
+- `.claude/features/real-places/spec.md`: R4, R16, R23, R26, R33, R39
+- `.claude/features/real-places/plan.md` → *Integrations' pure parts* (Google client, server wrapper), *Fixed lists* (price level)
+- `.claude/features/real-places/tasks/T01b-verify-details-avatars-logo.md` → *Notes → Plan corrections* (apply any that touch this file)
 - `src/lib/llm/interpret.ts` (abort/timeout pattern, never throws), `src/lib/llm/server.ts`, `src/lib/llm/interpret.test.ts` (stub `fetch` helper, console spies)
-- `src/lib/core/log-event.ts`, `.env.example`
+- `src/lib/core/log-event.ts`, `.env.example`, `src/app/s/[code]/views/async-swipe-copy.test.ts` (how source tests read files)
 
 ## Design (copied from plan.md)
 **`src/lib/core/log-event.ts`**: add
@@ -26,19 +26,17 @@ export type PlacesFailure = "no_key" | "timeout" | "network" | "rate_limit" | "q
 export type PlacesFallbackReason = PlacesFailure | "too_few" | "stuck";
 // LogEvent gains:
 //   `places_fallback:${PlacesFallbackReason}` | "area_unresolved" | "area_too_precise" | "area_lookup_failed"
-//   | "places_photo_failed" | "places_rank_fallback" | "places_build_failed" | "session_create_failed"
+//   | "places_details_failed" | "places_photo_failed" | "places_rank_fallback" | "places_build_failed" | "session_create_failed"
 ```
-Update its header comment to also name real-places (never log area, free text, query, Google bodies, place names or photo references). `places_build_failed` and `session_create_failed` go beyond R33's list by the user's decision of 2026-11-16 (spec *Amendments*): `places_build_failed` = an unexpected exception in the pool build or its scheduling; `session_create_failed` = any failure in `createSession`, replacing its `console.error(err)`.
+Update its header comment: real-places too; never log the area, free text, query, Google bodies, place names, photo names or avatar URLs. `places_build_failed` = an unexpected exception in the pool build or its scheduling; `session_create_failed` = any failure in `createSession`, replacing its `console.error(err)`.
 
 **`src/lib/places/google.ts`** (no `server-only`; key and fetch injected):
 ```ts
 export const PLACES_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText";
 export const PLACES_TIMEOUT_MS = 3000;
-export const PHOTO_TIMEOUT_MS = 4000;
-export const PHOTO_MAX_BYTES = 5_000_000;
 export const AREA_FIELD_MASK = "places.id,places.types,places.viewport";
 export const SEARCH_FIELD_MASK = "places.id,places.displayName,places.types,places.location,places.businessStatus,"
-  + "places.rating,places.userRatingCount,places.priceLevel,places.priceRange,places.photos,places.addressComponents";
+  + "places.rating,places.userRatingCount,places.priceLevel";
 export type PlacesOptions = { apiKey: string | undefined; fetch: typeof fetch; timeoutMs?: number };
 export type PlacesResult<T> = { ok: true; value: T } | { ok: false; reason: PlacesFailure };
 export function buildAreaBody(text: string): Record<string, unknown>;   // { textQuery: text, pageSize: 1, languageCode: "en" }
@@ -48,43 +46,30 @@ export function buildSearchBody(req: TextSearchRequest): Record<string, unknown>
 //   ...(includedType ? { includedType, strictTypeFiltering: true } : {}) }
 export async function lookupArea(text: string, o: PlacesOptions): Promise<PlacesResult<AreaCandidate | null>>;
 export async function searchText(req: TextSearchRequest, o: PlacesOptions): Promise<PlacesResult<RawPlace[]>>;
-export async function fetchPhoto(photoName: string, maxWidthPx: number, o: PlacesOptions):
-  Promise<{ ok: true; contentType: string; body: ArrayBuffer } | { ok: false; reason: PlacesFailure }>;
+// Shared helpers (T07b uses them):
+export async function timedFetch(url: string, init: RequestInit, timeoutMs: number, f: typeof fetch):
+  Promise<{ ok: true; res: Response } | { ok: false; reason: "timeout" | "network" }>;
+export function failureForStatus(status: number, bodyText: string): PlacesFailure;
+// 429 → /quota/i.test(bodyText) ? "quota" : "rate_limit"; 401/403 → "auth"; ≥ 500 → "server_error"; other non-2xx → "http_error"
+export function parsePriceLevel(v: unknown): 1 | 2 | 3 | 4 | null;
+// PRICE_LEVEL_INEXPENSIVE 1, _MODERATE 2, _EXPENSIVE 3, _VERY_EXPENSIVE 4; PRICE_LEVEL_FREE, _UNSPECIFIED, anything else → null
 ```
 - **No key** (`!apiKey`) → `{ ok: false, reason: "no_key" }` and `fetch` is never called.
-- **One attempt.** Abort after `timeoutMs ?? PLACES_TIMEOUT_MS` (photos: `PHOTO_TIMEOUT_MS`) with an `AbortController`. No retry. **Never throws, never logs**, and never puts a body, key or input text into a returned value or error.
-- **POST** (`lookupArea`, `searchText`): `method: "POST"`, headers **exactly** `{ "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": mask }`, `body: JSON.stringify(build…Body(...))`, `cache: "no-store"`, `signal`.
-- **Photo:**
-  - If `photoName` doesn't match `/^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/` → `invalid_response` with no fetch.
-  - Otherwise GET `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${maxWidthPx}` with headers exactly `{ "X-Goog-Api-Key": key }`, `redirect: "follow"`, `cache: "no-store"`, `signal`.
-  - OK only when status 200, `content-type` starts with one of `image/jpeg`, `image/png`, `image/webp`, `image/gif`, and the body is ≤ `PHOTO_MAX_BYTES` (check `content-length` first when present, then the actual size); otherwise `invalid_response`.
-- **Status mapping** (shared helper):
-  - fetch rejects → `timeout` if our timer aborted, else `network`;
-  - 429 → `quota` if the body text matches `/quota/i`, else `rate_limit`;
-  - 401/403 → `auth`;
-  - ≥ 500 → `server_error`;
-  - other non-2xx → `http_error`;
-  - unparsable JSON or schema mismatch → `invalid_response`.
+- **One attempt.** `timedFetch` aborts after `timeoutMs` with an `AbortController` (`timeout` if our timer aborted, else `network`). No retry. **Never throws, never logs**, never puts a body, key or input text into a returned value.
+- **POST:** `method: "POST"`, headers **exactly** `{ "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": mask }`, `body: JSON.stringify(build…Body(...))`, `cache: "no-store"`, `signal`.
 - **Parsing** (Zod, tolerant per field):
-  - A missing `places` → `[]` (Google sends `{}` for no results). `places` present but not an array → `invalid_response`. A place without a string `id` is dropped.
-  - `name = displayName?.text ?? null`; `types ?? []`.
-  - `location = { lat: location.latitude, lng: location.longitude }` when both are finite numbers, else null.
-  - `businessStatus ?? null`; `rating` (number) ?? null; `ratingCount = userRatingCount ?? null`.
-  - `priceLevel`: `PRICE_LEVEL_INEXPENSIVE`→1, `PRICE_LEVEL_MODERATE`→2, `PRICE_LEVEL_EXPENSIVE`→3, `PRICE_LEVEL_VERY_EXPENSIVE`→4, anything else → null.
-  - `priceCurrency = priceRange?.startPrice?.currencyCode ?? null`.
-  - `shortArea` = the `longText` of the first `addressComponents` entry whose `types` include `neighborhood`; else `sublocality_level_1`; else `sublocality`; else `locality`; else null.
-  - `photo` = `photos?.[0]` → `{ name, authorName: authorAttributions?.[0]?.displayName ?? null, authorUri: authorAttributions?.[0]?.uri ?? null }`, or null when there's no photo with a string `name`.
-  - Area (`lookupArea`): the first place → `{ id, types ?? [], viewport }`, where `viewport = { south: low.latitude, west: low.longitude, north: high.latitude, east: high.longitude }` if all four are finite, else null. No places → `{ ok: true, value: null }`.
-- No Place Details, Autocomplete or Nearby call exists in this module.
+  - A missing `places` → `[]`. `places` present but not an array → `invalid_response`. Unparsable JSON → `invalid_response`. A place without a string `id` is dropped.
+  - `name = displayName?.text ?? null`; `types ?? []`; `location = { lat, lng }` when both finite, else null; `businessStatus ?? null` (any string kept as given); `rating` (number) ?? null; `ratingCount = userRatingCount ?? null`; `priceLevel = parsePriceLevel(priceLevel)`.
+  - Area: the first place → `{ id, types ?? [], viewport }`, `viewport = { south: low.latitude, west: low.longitude, north: high.latitude, east: high.longitude }` if all four finite, else null. No places → `{ ok: true, value: null }`.
+- The search mask has no photos, address or price range (names come fresh from Place Details on view, R45); the ranking uses rating, count and price level from these results in memory (R19).
 
 **`src/lib/places/server.ts`** (`import "server-only"`; the **only** file that reads `process.env.GOOGLE_PLACES_API_KEY`):
 ```ts
 export function hasPlacesKey(): boolean;
 export function lookupAreaWithEnv(text: string): Promise<PlacesResult<AreaCandidate | null>>;
 export function searchTextWithEnv(req: TextSearchRequest): Promise<PlacesResult<RawPlace[]>>;
-export function fetchPhotoWithEnv(photoName: string, maxWidthPx: number): ReturnType<typeof fetchPhoto>;
 ```
-Comment at the top: server-only, never `NEXT_PUBLIC_`, not set in CI or cloud sessions (everything then falls back, R39).
+Each passes `{ apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch }`. Top comment: server-only, never `NEXT_PUBLIC_`, not set in CI or cloud sessions (everything then falls back, R39). T07b and T14 add functions here.
 
 **`.env.example`**: add after `LLM_CALL_LOG=`:
 ```
@@ -95,13 +80,12 @@ Comment at the top: server-only, never `NEXT_PUBLIC_`, not set in CI or cloud se
 GOOGLE_PLACES_API_KEY=
 ```
 
-**`src/app/places-privacy.test.ts`** (new source scan; T12, T14 and T17 add to it later):
-- `GOOGLE_PLACES_API_KEY` appears in exactly one file under `src/` (`src/lib/places/server.ts`), besides this test.
-- No file under `src/` contains `NEXT_PUBLIC_GOOGLE`.
-- No non-test file under `src/app/` contains `googleapis.com`, `googleusercontent.com` or `gstatic.com`.
-- No file under `src/` contains `navigator.geolocation` or `getCurrentPosition` (R7).
-- `src/lib/places/google.ts` contains no `console.` and no `logEvent`.
-- The only Google URLs in `src/lib/places/google.ts` are `places:searchText` and the photo `/media` path (no `places/{id}` details GET, no `:autocomplete`, no `:searchNearby`).
+**`src/app/places-privacy.test.ts`** (new source scan; later tasks put their scans in their own files):
+- "AT46/AT47: key only in places/server.ts": `GOOGLE_PLACES_API_KEY` appears in exactly one non-test file under `src/` (`src/lib/places/server.ts`).
+- "AT47: no NEXT_PUBLIC_GOOGLE": no file under `src/` contains `NEXT_PUBLIC_GOOGLE`.
+- "AT33: no Google hosts in src/app": no non-test file under `src/app/` contains `googleapis.com`, `googleusercontent.com` or `gstatic.com`.
+- "R7: no geolocation": no file under `src/` contains `navigator.geolocation` or `getCurrentPosition`.
+- "R33: the Google client never logs": no file under `src/lib/places/` (non-test) contains `console.` or `logEvent`.
 
 ## Files
 - Create: `src/lib/places/google.ts`, `src/lib/places/google.test.ts`, `src/lib/places/server.ts`
@@ -114,50 +98,30 @@ GOOGLE_PLACES_API_KEY=
 3. `npx vitest run src/lib/places src/app/places-privacy.test.ts`, `npm test`, `npm run check`.
 
 ## Tests
-`src/lib/places/google.test.ts`, using a stub `fetch` (copy the `stub()` helper and console spies from `interpret.test.ts`). `B = { south: 18.53, west: 73.88, north: 18.55, east: 73.91 }`.
-- "AT6/AT46: no key → no_key, zero calls" for all three functions (`apiKey: undefined` and `""`).
-- "AT21: search request contents":
-  - `searchText({ textQuery: "ramen", includedType: null, bounds: B }, …)` → exactly one call, URL `PLACES_SEARCH_URL`, method POST;
-  - headers deep-equal the three expected headers;
-  - the body deep-equals `{ textQuery: "ramen", pageSize: 20, languageCode: "en", locationRestriction: { rectangle: { low: { latitude: 18.53, longitude: 73.88 }, high: { latitude: 18.55, longitude: 73.91 } } } }`;
-  - the serialized request (URL + headers + body) contains no `"Cookie"`, `"User-Agent"` or `"Referer"` key.
-- "kind search adds includedType": `includedType: "restaurant"` → the body also has `includedType: "restaurant"` and `strictTypeFiltering: true`.
-- "area request": `lookupArea("Koregaon Park, Pune")` → body `{ textQuery: "Koregaon Park, Pune", pageSize: 1, languageCode: "en" }`, field mask `AREA_FIELD_MASK`.
-- "AT27: status mapping", for each of `searchText` and `lookupArea`:
-  - timeout (fake timers; the stub never resolves until aborted) → `timeout`;
-  - rejecting fetch → `network`;
-  - 429 with body `{"error":{"message":"Quota exceeded for quota metric ..."}}` → `quota`;
-  - 429 with `{"error":{"status":"RESOURCE_EXHAUSTED"}}` → `rate_limit`;
-  - 401 and 403 → `auth`; 500 and 503 → `server_error`; 404 → `http_error`;
-  - 200 with `not json` → `invalid_response`; 200 with `{"places": 5}` → `invalid_response`.
-- "honours the 3 s abort, no retry": stub resolves after 3.1 s → `timeout`, one call.
-- "parses a full place": a fixture place with every field →
-  - the exact `RawPlace` (price `PRICE_LEVEL_MODERATE` → 2, currency `INR`, shortArea from `neighborhood` over `locality`, photo name and author);
-  - a place with `priceLevel` but no `priceRange` → `priceLevel` set and `priceCurrency: null`; `priceRange` with only `endPrice` → `priceCurrency: null` (only `startPrice.currencyCode` is read);
-  - a place with only `id` → all nulls / `[]`;
-  - a place without `id` is dropped;
-  - `{}` → `[]`.
-- "parses the area": `{ places: [{ id, types, viewport: { low, high } }] }` → `AreaCandidate` with bounds; `{}` → `value: null`; a viewport missing `high` → `viewport: null`.
-- "AT34 (client): photo":
-  - a valid name → one GET to `…/v1/places/x/photos/y/media?maxWidthPx=800` with headers exactly `{ "X-Goog-Api-Key": key }`, and the bytes plus content type returned;
-  - `"../secret"` → `invalid_response`, zero calls;
-  - `text/html` → `invalid_response`; `content-length` 6,000,000 → `invalid_response`; 500 → `server_error`.
-- "AT41: never logs": across all the cases above, every console spy has zero calls; a returned failure object has only the key `ok` and `reason`; no input text (`"ramen"`, the area) appears in any returned value for failures.
-- "fixed log names" (in `google.test.ts`, importing `logEvent`): `logEvent("places_build_failed")` and `logEvent("session_create_failed")` each produce exactly one `console.warn` call, `[preferences] places_build_failed` / `[preferences] session_create_failed` (typecheck proves both are in `LogEvent`).
-- "AT37/AT48: no details endpoint": the module's exports are exactly the documented names (`Object.keys(await import("./google"))` sorted).
+`src/lib/places/google.test.ts`, with a stub `fetch` (copy `stub()` and the console spies from `interpret.test.ts`). `B = { south: 18.53, west: 73.88, north: 18.55, east: 73.91 }`.
+- "AT6/AT46: no key → no_key, zero calls" for `lookupArea` and `searchText` (`apiKey: undefined` and `""`).
+- "AT21: search request contents": `searchText({ textQuery: "ramen", includedType: null, bounds: B }, …)` → one call to `PLACES_SEARCH_URL`, POST; headers deep-equal the three; body deep-equals `{ textQuery: "ramen", pageSize: 20, languageCode: "en", locationRestriction: { rectangle: { low: { latitude: 18.53, longitude: 73.88 }, high: { latitude: 18.55, longitude: 73.91 } } } }`; the serialized request has no `Cookie`, `User-Agent` or `Referer` key; the field mask equals `SEARCH_FIELD_MASK` and contains no `photos`, `addressComponents` or `priceRange`.
+- "kind search adds includedType": `includedType: "video_arcade"` → body also has `includedType: "video_arcade"`, `strictTypeFiltering: true`.
+- "AT21: area request": `lookupArea("Koregaon Park, Pune")` → body `{ textQuery: "Koregaon Park, Pune", pageSize: 1, languageCode: "en" }`, mask `AREA_FIELD_MASK`.
+- "AT27: status mapping", for both functions: timeout (fake timers; the stub resolves only on abort) → `timeout`; rejecting fetch → `network`; 429 with `{"error":{"message":"Quota exceeded for quota metric …"}}` → `quota`; 429 with `{"error":{"status":"RESOURCE_EXHAUSTED"}}` → `rate_limit`; 401, 403 → `auth`; 500, 503 → `server_error`; 404 → `http_error`; 200 `not json` → `invalid_response`; 200 `{"places": 5}` → `invalid_response`.
+- "honours the 3 s abort, no retry": resolving after 3.1 s → `timeout`, one call.
+- "parses a full place": all fields → the exact `RawPlace`; `PRICE_LEVEL_MODERATE` → 2; `PRICE_LEVEL_FREE` and `PRICE_LEVEL_UNSPECIFIED` → null; `FUTURE_OPENING` kept as the status string; a place with only `id` → nulls / `[]`; a place without `id` dropped; `{}` → `[]`.
+- "parses the area": `{ places: [{ id, types, viewport: { low, high } }] }` → `AreaCandidate`; `{}` → `value: null`; a viewport missing `high` → `viewport: null`.
+- "parsePriceLevel" and "failureForStatus" direct cases as above.
+- "AT41: never logs": across every case, every console spy has zero calls; a failure object has only the keys `ok` and `reason`; no input text (`"ramen"`, the area) appears in any failure value.
+- "fixed log names" (importing `logEvent`): `logEvent("places_details_failed")`, `logEvent("places_build_failed")` and `logEvent("session_create_failed")` each produce one `console.warn` with `[preferences] <name>`.
 
-`src/app/places-privacy.test.ts`: the six scans listed under *Design* (read files with `readdirSync(..., { recursive: true })`, excluding `*.test.ts`, as `async-swipe-copy.test.ts` does), named "AT46/AT47: key only in places/server.ts", "AT47: no NEXT_PUBLIC_GOOGLE", "AT33: no Google hosts in src/app", "R7: no geolocation", "R33: google.ts never logs", "AT48: no details endpoint".
+`src/app/places-privacy.test.ts`: the five scans under *Design* (read files with `readdirSync(..., { recursive: true })`, excluding `*.test.ts`).
 
 ## Done when
 - [ ] `npm run check` passes
 - [ ] `npx vitest run src/lib/places src/app/places-privacy.test.ts` passes, and `npm test` passes
 - [ ] `grep -rn "GOOGLE_PLACES_API_KEY" src .github` lists only `src/lib/places/server.ts` and the test
-- [ ] One commit on the feature branch: `T07: Google Places client and new log events`
+- [ ] One commit on the feature branch: `T07: Google client: area lookup, Text Search, log events, key wrapper`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- Using the client anywhere (T10, T11, T14).
-- Classification of the area result (T04 `classifyArea`) or eligibility (T04).
-- Any real Google request (no key exists here; automated tests never call Google, R39).
+- Place Details, photo media and avatars (T07b). Using the client anywhere (T10, T11).
+- Area classification or eligibility (T04). Any real Google request (R39).
 
 ## Notes / blocked reason

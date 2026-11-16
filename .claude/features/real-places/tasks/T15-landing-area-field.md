@@ -3,8 +3,8 @@
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T11 (server accepts `area`); **precondition:** the user has committed the refreshed design snapshot (R41b, D16). If `.claude/features/design-system/reference/` has no place card and place result row, set `Status: blocked` ("waiting for design snapshot") and stop.
-Parallel group: H (with T16; disjoint files)
+Depends on: T11 (server accepts `area`), T16b; **precondition:** the user has committed the refreshed design snapshot (R41b, D16) and T16b is done (it makes the token parity test green again). If `.claude/features/design-system/reference/` has no place card (with its couldn't-load state), place result row, attribution token and Google Maps logo files, set `Status: blocked` ("waiting for design snapshot") and stop.
+Parallel group: E or H (with T10, T14, or with T16; disjoint files)
 Covers: AT1, AT2 (UI parts), AT49 (commit order); R1, R2, R7
 
 ## Goal

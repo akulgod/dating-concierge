@@ -3,8 +3,8 @@
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T13 (submit works for places), T12 (`state.chipSet`, `state.area`); **precondition:** the refreshed design snapshot is committed (R41b). If not, set `Status: blocked` ("waiting for design snapshot") and stop.
-Parallel group: H (with T15; disjoint files)
+Depends on: T13 (submit works for places), T12 (`state.chipSet`, `state.area`), T16b; **precondition:** the refreshed design snapshot is committed (R41b) and T16b is done (token parity test green). If not, set `Status: blocked` ("waiting for design snapshot") and stop.
+Parallel group: H (with T15 if it hasn't run; disjoint files)
 Covers: AT3 (area line), AT8 (no area on dead ends, share/nudge), AT9 (chips UI), AT17, AT18 (UI), AT43; R6, R8, R13, R37
 
 ## Goal

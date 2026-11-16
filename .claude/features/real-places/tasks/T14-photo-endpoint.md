@@ -1,99 +1,134 @@
-# T14: Photo endpoint and referrer policy
+# T14: Photo tokens, photo and avatar endpoint, referrer policy
 
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
-Model: sonnet
-Depends on: T02 (`pool_cards`), T07 (`fetchPhotoWithEnv`, `places_photo_failed`)
-Parallel group: D (with T05, T09, T11; disjoint files)
-Covers: AT8 (photo part), AT33, AT34, AT35 (server part), AT44 (photo after expiry), AT47; R26, R27, R28 (referrer header), R35
+Model: opus <!-- security-sensitive: an authenticated-encryption token format, a gate that must make no Google call on any rejection path, and SSRF limits on the avatar fetch; mistakes here leak data or open a proxy -->
+Depends on: T02 (`pool_cards`), T05 (`isAvatarUrl` in `place-view.ts`), T07b (`fetchPhotoMediaWithEnv`, `fetchAvatarWithEnv`)
+Parallel group: E (with T10, T15; disjoint files)
+Covers: AT8 (photo part), AT33 (no Google refs in URLs), AT34, AT35 (server part), AT44 (photo after expiry), AT47; R26, R27, R28 (referrer header), R33, R35
 
 ## Goal
-A Route Handler at `/s/[code]/photo/[card]?size=card|row` serves a pool card's photo only to a participant of a live session whose pool is built. It fetches the bytes from Google server-side and returns them with `private, no-store`. Everyone else gets 404 with no Google call. Session routes send `Referrer-Policy: no-referrer`.
+Photo names can't be stored and the endpoint may not call Place Details (R27), so the page hands each photo name or avatar URL to the endpoint inside a **sealed token** (AES-256-GCM) bound to the session, card and size. A Route Handler at `/s/[code]/photo/[card]?t=<token>` opens the token, checks that the caller is a participant of a live session whose pool is built, that the card is in that pool and that the ref belongs to that place (or is an avatar on Google's image host), then streams the bytes from Google with `private, no-store`. Everyone else gets 404 with no Google call. Session routes send `Referrer-Policy: no-referrer`.
 
 ## Context to read first
 - `CLAUDE.md` (cookie path `/s/<code>`: why the route lives under the session path; `server-only`; Next 16 gotchas)
 - `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/route.md` (Route Handlers, `RouteContext`, dynamic behaviour with `cacheComponents`), and `…/04-functions/cookies.md`
-- `.claude/features/real-places/spec.md`: R26–R28, R35, A5, A9, AT33–AT35
-- `.claude/features/real-places/plan.md` → *Pure core* (`photo-access.ts`), *Data layer* (`db/photo.ts`, `photo-gate.ts`), *Actions and routes → Photo route*, `next.config.ts`
-- `.claude/features/real-places/tasks/T01-verify-google-terms.md` → *Hand-off → Photo Cache-Control verdict* (keep `private, no-store` regardless; record the verdict in *Notes*)
-- `src/lib/db/sessions.ts` (`getParticipantsAndCaller`: token-hash comparison stays in the db module), `src/lib/participant.ts` (`readCallerTokenHash`), `src/lib/places/server.ts`, `next.config.ts`, `src/app/places-privacy.test.ts`
+- Node `crypto` docs for `createCipheriv("aes-256-gcm")` / `getAuthTag` / `setAuthTag`
+- `.claude/features/real-places/spec.md`: R26–R28, R33, R35, A5, A9, AT33–AT35
+- `.claude/features/real-places/plan.md` → *Integrations' pure parts* (photo token), *Pure core* (`photo-access.ts`), *Data layer* (`db/photo.ts`, `photo-gate.ts`), *Actions and routes → Photo route*, `next.config.ts`, *Decisions* P15, P20
+- `.claude/features/real-places/tasks/T01b-verify-details-avatars-logo.md` → *Notes → Plan corrections* (hosts, patterns)
+- `src/lib/db/sessions.ts` (`getParticipantsAndCaller`: token-hash comparison stays in the db module), `src/lib/participant.ts` (`readCallerTokenHash`), `src/lib/places/server.ts`, `src/lib/places/details.ts` (T07b), `src/lib/core/places.ts` (T03 patterns, `PhotoSize`, `PHOTO_WIDTH`), `next.config.ts`
 
 ## Design (copied from plan.md)
+**`src/lib/places/photo-token.ts`** (no `server-only`; key injected):
+```ts
+export type PhotoTokenPayload = { sessionId: string; cardId: string; size: PhotoSize; ref: string };
+export const PHOTO_TOKEN_MAX = 2048;
+export function photoTokenKey(apiKey: string): Buffer;
+// createHash("sha256").update("real-places photo token v1\0" + apiKey).digest()
+export function sealPhotoToken(key: Buffer, p: PhotoTokenPayload): string;
+// iv = randomBytes(12); plaintext = JSON.stringify({ s: sessionId, c: cardId, z: size, r: ref });
+// AES-256-GCM; token = base64url(iv ‖ ciphertext ‖ 16-byte tag)
+export function openPhotoToken(key: Buffer, token: string): PhotoTokenPayload | null;
+// length ≤ PHOTO_TOKEN_MAX and /^[A-Za-z0-9_-]+$/ else null; decoded ≥ 12 + 16 + 1 bytes else null;
+// decrypt + verify tag; JSON.parse; Zod strictObject { s: uuid, c: uuid, z: "card"|"row"|"avatar", r: string 1..600 };
+// any failure → null. Never throws, never logs.
+```
+**`src/lib/places/server.ts`** (add): `sealPhotoRefWithEnv(p: PhotoTokenPayload): string | null` and `openPhotoRefWithEnv(token: string): PhotoTokenPayload | null`, both null when `GOOGLE_PLACES_API_KEY` is unset (derive the key with `photoTokenKey` per call, or memoise per key value).
+
 **`src/lib/core/photo-access.ts`**
 ```ts
-export type PhotoSize = "card" | "row";
-export const PHOTO_WIDTH: Record<PhotoSize, number> = { card: 800, row: 200 };
-export function parsePhotoSize(v: string | null): PhotoSize | null; // "card" | "row" only
-export type PhotoGate = { now: Date; expiresAt: Date; poolStatus: string | null; isParticipant: boolean; card: { photoName: string | null } | null };
+export type PhotoGate = { now: Date; expiresAt: Date; poolStatus: string | null; isParticipant: boolean;
+  sessionId: string; cardId: string; card: { placeId: string } | null; token: PhotoTokenPayload | null };
 export function canServePhoto(g: PhotoGate): boolean;
-// g.now < g.expiresAt && g.poolStatus === "built" && g.isParticipant && g.card !== null && g.card.photoName !== null
+// g.now < g.expiresAt && g.poolStatus === "built" && g.isParticipant && g.card !== null && g.token !== null
+// && g.token.sessionId === g.sessionId && g.token.cardId === g.cardId
+// && (g.token.size === "avatar"
+//      ? isAvatarUrl(g.token.ref)                                      // https and AVATAR_HOST_RE (place-view.ts, T05)
+//      : g.token.ref.length <= 500 && PHOTO_NAME_RE.test(g.token.ref) && g.token.ref.startsWith(`places/${g.card.placeId}/photos/`))
 ```
-**`src/lib/db/photo.ts`** (`server-only`; every function throws only fixed errors):
+(`PhotoTokenPayload` is a type-only import from `src/lib/places/photo-token.ts`, which has no runtime imports into core.)
+
+**`src/lib/db/photo.ts`** (`server-only`; fixed errors only):
 - `getPhotoSession(code): Promise<{ id: string; expiresAt: Date; poolStatus: string | null } | null>`.
 - `isSessionParticipant(sessionId, tokenHash: string | null): Promise<boolean>`: false for a null hash; otherwise `select id from participants where session_id = $1 and token_hash = $2 limit 1`. The hash is never returned.
-- `getPoolPhotoName(sessionId, cardId): Promise<{ photoName: string | null } | null>`: `select photo_name from pool_cards where session_id = $1 and id = $2`.
+- `getPoolCardPlace(sessionId, cardId): Promise<{ placeId: string } | null>`: `select place_id from pool_cards where session_id = $1 and id = $2`.
 
 **`src/lib/photo-gate.ts`** (`server-only`):
 ```ts
-export async function loadPhotoGate(code: string, cardId: string): Promise<(PhotoGate & { photoName: string | null }) | null>;
+export async function loadPhotoGate(code: string, cardId: string, token: PhotoTokenPayload | null): Promise<Omit<PhotoGate, "now"> | null>;
 // session = getPhotoSession(code) → null → null
-// tokenHash = readCallerTokenHash(session.id); isParticipant = isSessionParticipant(session.id, tokenHash)
-// card = isParticipant ? getPoolPhotoName(session.id, cardId) : null   (no pool read for visitors)
+// isParticipant = isSessionParticipant(session.id, await readCallerTokenHash(session.id))
+// card = isParticipant && token ? getPoolCardPlace(session.id, cardId) : null   (no pool read for visitors)
 ```
 **`src/app/s/[code]/photo/[card]/route.ts`**: `export async function GET(request: Request, ctx: RouteContext<"/s/[code]/photo/[card]">)`:
-1. `{ code, card } = await ctx.params`; `size = parsePhotoSize(new URL(request.url).searchParams.get("size"))`.
-2. `!isValidCode(code)`, `card` not a uuid (`z.uuid().safeParse`), or `size === null` → 404.
-3. `gate = await loadPhotoGate(code, card)`; `!gate || !canServePhoto({ ...gate, now: new Date() })` → 404. **No Google call** on any path so far.
-4. `r = await fetchPhotoWithEnv(gate.photoName!, PHOTO_WIDTH[size])`: ok → 200 with `r.body` and `Content-Type: r.contentType`; not ok → `logEvent("places_photo_failed")`, 502.
-5. Any thrown error (db) → 404, with no logging of the error (catch without reading it).
-6. **Every** response has `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. The 404/502 bodies are empty.
-7. Export only `GET`. Don't add `'use cache'` or any caching segment config.
+1. `{ code, card } = await ctx.params`; `t = new URL(request.url).searchParams.get("t")`.
+2. `!isValidCode(code)`, `card` not a uuid (`z.uuid().safeParse`) or `!t` → 404.
+3. `token = openPhotoRefWithEnv(t)`; `gate = await loadPhotoGate(code, card, token)`; `!gate || !canServePhoto({ ...gate, now: new Date() })` → 404. **No Google call on any path so far.**
+4. `r = token.size === "avatar" ? await fetchAvatarWithEnv(token.ref, PHOTO_WIDTH.avatar) : await fetchPhotoMediaWithEnv(token.ref, PHOTO_WIDTH[token.size])`: ok → 200 with `r.body` and `Content-Type: r.contentType`; not ok → `logEvent("places_photo_failed")`, 502.
+5. Any thrown error → 404, the error unread and unlogged.
+6. **Every** response: `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. 404/502 bodies are empty.
+7. Export only `GET`. No `'use cache'`, no caching segment config.
 
 **`next.config.ts`**: in `headers()`, add `{ key: "Referrer-Policy", value: "no-referrer" }` to the existing `/s/:code` entry, and add a second entry `source: "/s/:code/:path*"` with the same `Cache-Control` and `Referrer-Policy` headers.
 
-**`src/app/places-privacy.test.ts`** (add):
-- "AT34: the route gates before Google": in `route.ts`, `canServePhoto(` appears before `fetchPhotoWithEnv(` in the source text, and the file doesn't import `src/lib/places/google` directly.
-- "AT34: no caching": `route.ts` contains `private, no-store` and doesn't contain `use cache`, `revalidate` or `s-maxage`.
-- "R28: referrer policy": `next.config.ts` contains `Referrer-Policy` and `no-referrer`, and the `/s/:code/:path*` source.
-- "AT33: the photo name never reaches a component": `photo_name` appears under `src/` only in `src/lib/db/photo.ts`, `src/lib/db/pool.ts` (select-as-boolean or the RPC mapping), `src/lib/flows/build-pool.ts` (row mapping) and `src/lib/database.types.ts`; never under `src/app/`.
+**`src/app/places-photo-privacy.test.ts`** (new):
+- "AT34: the route gates before Google": in `route.ts`, `canServePhoto(` appears before both `fetchPhotoMediaWithEnv(` and `fetchAvatarWithEnv(`; the file doesn't import `src/lib/places/details` or `google` directly, and contains no `getPlaceDetails`.
+- "AT34: no caching": `route.ts` contains `private, no-store` and none of `use cache`, `revalidate`, `s-maxage`.
+- "R28: referrer policy": `next.config.ts` contains `Referrer-Policy`, `no-referrer` and the `/s/:code/:path*` source.
+- "AT33: photo names never stored": the `supabase/migrations/*_real_places.sql` migration and every non-test file under `src/` contain no `photo_name`, and `photo-token.ts`'s sealed output is the only way a photo name leaves the server (no file under `src/app/` builds a `/photo/` URL other than through `photoSrc(`).
+- "R33: no logging of refs": `route.ts`, `photo-gate.ts`, `db/photo.ts` and `photo-token.ts` contain no `console.`; the only `logEvent(` in `route.ts` is `logEvent("places_photo_failed")`.
 
 ## Files
+- Create: `src/lib/places/photo-token.ts`, `src/lib/places/photo-token.test.ts`
 - Create: `src/lib/core/photo-access.ts`, `src/lib/core/photo-access.test.ts`
-- Create: `src/lib/db/photo.ts`, `src/lib/photo-gate.ts`, `src/app/s/[code]/photo/[card]/route.ts`
-- Modify: `next.config.ts`, `src/app/places-privacy.test.ts`
+- Create: `src/lib/db/photo.ts`, `src/lib/photo-gate.ts`, `src/app/s/[code]/photo/[card]/route.ts`, `src/app/places-photo-privacy.test.ts`
+- Modify: `next.config.ts`, `src/lib/places/server.ts`
+
+(More than five files, but each is small and they form one gate; splitting would leave a route with no gate or a gate with no route.)
 
 ## Steps
-1. Read the Next docs above. Write the tests; see them fail.
-2. Implement.
-3. **Manual** (local Supabase + `npm run dev`, with a real `GOOGLE_PLACES_API_KEY` in `.env.local` only if the user provides one; otherwise steps a–c only):
-   - (a) Insert a built session with 8 `pool_cards` (one with `photo_name 'places/x/photos/y'`) and set the creator cookie → `curl -i --cookie "p_<id>=<token>" "http://localhost:3000/s/<code>/photo/<cardId>?size=card"` → with no key: 502, `Cache-Control: private, no-store`, and the log line `[preferences] places_photo_failed`.
-   - (b) The same URL without the cookie → 404, and no `places_photo_failed` log.
-   - (c) `?size=big` → 404; a card id from another session → 404; `pool_status 'pending'` → 404; `expires_at` in the past → 404.
-   - (d) With a real key and a real photo name, (a) → 200 with an image, ≤ 800 px wide; `?size=row` → ≤ 200 px.
+1. Read the Next and Node docs above. Write the tests; see them fail.
+2. Implement the token, the pure gate, the db reads, the loader, the route, the server wrapper functions and the config.
+3. **Manual** (local Supabase + `npm run dev`; with a real `GOOGLE_PLACES_API_KEY` in `.env.local` only if the user provides one):
+   - (a) With no key: a built session (8 `pool_cards`), creator cookie; any `/s/<code>/photo/<cardId>?t=abc` → 404 (no key → no token opens), `Cache-Control: private, no-store`, no log line.
+   - (b) Real tokens only exist once T14b's loader puts them in pages, so the 200 path (card ≤ 800 px, row ≤ 200 px, avatar ≤ 64 px) and an expired photo name (502 + `[preferences] places_photo_failed`) are checked in M5 after T17. Not here.
+   - (c) With the creator cookie: `?t=` of random base64url text → 404; no `t` → 404; a non-uuid card → 404; an invalid code → 404. No `places_photo_failed` in any of these.
    - (e) `curl -I http://localhost:3000/s/<code>` → `Referrer-Policy: no-referrer`.
 4. `npm test`, `npm run check`, `npm run build`.
 
 ## Tests
-`src/lib/core/photo-access.test.ts`:
-- "parsePhotoSize": `"card"` and `"row"` → themselves; `null`, `""`, `"CARD"` and `"big"` → null.
-- "AT34: participant, built, in pool, photo" → true.
-- "AT34/AT8: visitor" (`isParticipant: false`) → false; "other session's card" (`card: null`) → false; "before the pool is built" (`pending`, `fallback`, null) → false; "AT44: expired" (`now >= expiresAt`) → false; "no photo" (`photoName: null`) → false.
-- "PHOTO_WIDTH": card 800, row 200.
+`src/lib/places/photo-token.test.ts`. `K = photoTokenKey("k1")`, `K2 = photoTokenKey("k2")`, `P = { sessionId: <uuid1>, cardId: <uuid2>, size: "card", ref: "places/ChIJabc/photos/ph1" }`.
+- "AT34: round trip": `openPhotoToken(K, sealPhotoToken(K, P))` deep-equals `P`; also for `size: "avatar"` with `ref: "https://lh3.googleusercontent.com/a-/x=s64"`.
+- "tokens differ each time" (random IV) but both open.
+- "AT34: tampering fails": flipping any one character, truncating by one, appending `"A"`, and opening with `K2` → null each.
+- "AT33/R26: the token hides the ref": the token string contains neither `places/`, `ChIJabc`, `googleusercontent` nor the uuids, and matches `/^[A-Za-z0-9_-]+$/`; length ≤ `PHOTO_TOKEN_MAX` for a 600-char ref.
+- "rejects bad input": `""`, `"%%%"`, a 2049-char string, a valid token of a payload with `z: "big"` or an extra key (seal the raw JSON with a test-only helper using the same cipher) → null; never throws (wrap each in `expect(() => …).not.toThrow()`).
 
-`src/app/places-privacy.test.ts`: the four cases under *Design*.
+`src/lib/core/photo-access.test.ts`. `base` = a gate that should pass (`poolStatus "built"`, participant, `card { placeId: "ChIJabc" }`, token for the same session/card with `ref "places/ChIJabc/photos/ph1"`).
+- "AT34: participant, built, own card, own photo" → true; `size: "row"` → true; avatar `"https://lh3.googleusercontent.com/a-/x=s64"` → true.
+- "AT34/AT8: visitor" (`isParticipant: false`) → false.
+- "AT34: other session's card" (`card: null`) → false; "token for another session" / "another card" → false.
+- "AT34: before the pool is built" (`pending`, `fallback`, null) → false.
+- "AT44: expired" (`now >= expiresAt`) → false.
+- "AT34: a photo of a place not in the pool" (`ref "places/ChIJother/photos/ph1"`) → false; `ref "places/ChIJabc/photos/ph1/../../x"` → false.
+- "AT34: any other image": avatar refs `"https://evil.com/a.png"`, `"http://lh3.googleusercontent.com/a"`, `"https://lh3.googleusercontent.com.evil.com/a"`; a card-size ref that is an avatar URL; an avatar-size ref that is a photo name → false each.
+- "no token" (`token: null`) → false.
 
-**Manual** (PR, M5): steps 3 (a)–(e) with the expected results above.
+`src/app/places-photo-privacy.test.ts`: the five cases under *Design*.
+
+**Manual** (PR, M5/M7): steps 3 (a)–(e).
 
 ## Done when
 - [ ] `npm run check` passes
 - [ ] `npm test` passes
 - [ ] `npm run build` passes, and the build output lists `/s/[code]/photo/[card]` as a dynamic route
-- [ ] Manual checks 3 (a)–(c) and (e) give the stated results (record them in *Notes*; (d) only with a user-provided key)
-- [ ] One commit on the feature branch: `T14: photo endpoint and referrer policy`
+- [ ] Manual checks 3 (a), (c) and (e) give the stated results (record them in *Notes*)
+- [ ] One commit on the feature branch: `T14: photo tokens, photo and avatar endpoint, referrer policy`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- The `<img>` components and `onError` tiles (T17, T18).
-- Any shared or browser caching of photos (R27: `private, no-store` until the user decides otherwise).
+- Making tokens for real pages (T14b's loader) and the `<img>` components (T16b, T17, T18).
+- Any shared or browser caching of photos (`private, no-store` until the user decides otherwise).
 
 ## Notes / blocked reason

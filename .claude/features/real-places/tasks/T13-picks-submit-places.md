@@ -4,7 +4,7 @@ Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03 (`chipsMatchSet`, `keepableFreeText`, `toCatalogueCategories`), T08 (`matchPlacesInterestsWithEnv`), T12 (`SessionView.chipSet`, `session.poolStatus`; `db/picks.ts` edited after T12)
-Parallel group: G
+Parallel group: G (with T14b; disjoint files)
 Covers: AT6 (submit part), AT9, AT10 (variant choice), AT11, AT12, AT16, AT27 (fallback decks), AT41, AT45, AT48, AT53 (flow parts); R8–R12, R15 (trigger), R33, R38, R44
 
 ## Goal

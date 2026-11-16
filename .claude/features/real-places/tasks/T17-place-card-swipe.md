@@ -1,85 +1,136 @@
-# T17: Place card on the swipe screen (UI)
+# T17: Place card on the swipe screen: fetch on view, couldn't-load, Try again (UI)
 
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T14 (photo route), T16 (page.tsx order); **precondition:** the refreshed design snapshot with a **place card** is committed (R41b). If it isn't, set `Status: blocked` ("waiting for design snapshot") and stop.
+Depends on: T14b (`loadPlaceViews`, card route), T16 (page.tsx order), T16b (`PlacePhoto`, `GoogleMapsLogo`, `PhotoCredit`, `GoogleLink`); **precondition:** the refreshed design snapshot with the **place card and its couldn't-load state** is committed (R41b). If not, set `Status: blocked` ("waiting for design snapshot") and stop.
 Parallel group: I
-Covers: AT32, AT33 (UI part), AT35 (current + next only), AT36, AT39 (pop-up unchanged); R25–R28, R31
+Covers: AT32, AT33 (UI part), AT35 (current + next only), AT36, AT39 (pop-up), AT54 (client part), AT55 (card, Try again, pop-up label), AT56 (card attribution); R25–R28, R31, R40, R45–R47
 
 ## Goal
-Pool cards on the swipe screen render as the snapshot's place card:
-- a photo from our photo route, falling back to the kind's emoji tile;
-- the name and short area;
-- the rating and price;
-- an "Open in Google Maps" link with no referrer;
-- Google's attribution.
+Pool cards on the swipe screen show **fresh Google details**:
+- the page's server render fetches the current and next card (`loadPlaceViews`, 2 requests);
+- after each swipe the client fetches only the card after next from `/s/[code]/card/[card]` (1 request), keeping fetched views in memory so a card is never fetched twice per screen load;
+- a card renders as the snapshot's place card (photo from our route, name, area, rating, price, "Open in Google Maps", logo, photo credit with avatar, "View photo"), or **couldn't load** (kind tile, label, message, **Try again**, Maps link, no attribution), or **loading** (kind tile, label, "Loading…");
+- Like and Pass work in every state; the live-match pop-up shows the loaded name, or the kind's label.
 
-Activity cards and the live-match pop-up are unchanged.
+Activity cards are unchanged.
 
 ## Context to read first
-- `CLAUDE.md` (Design system: tokens only, port the snapshot, never load `bundle.*`; guard rapid input with refs)
-- `.claude/features/design-system/reference/` → the refreshed place card component doc and `bundle.css`/`bundle.js` reference for it; `brand-book.md`
-- `.claude/features/real-places/tasks/T01-verify-google-terms.md` → *Hand-off → Attribution* (the exact required form)
-- `.claude/features/real-places/spec.md`: R25–R28, R31, *Proposed copy → Card*, A4, A5, AT32, AT35, AT36
-- `.claude/features/real-places/plan.md` → *UI* (Swipe row, `PlacePhoto`, Maps link, Attribution)
-- `src/app/s/[code]/views/activity-card.tsx`, `views/swipe-deck.tsx`, `views/swipe.tsx`, `views/match-popup.tsx`, `views/swipe-privacy.test.ts`
-- `src/lib/core/place-card.ts` (T05: `DeckCard`, `PlaceInfo`), `src/lib/db/pool.ts` (T10: `getPoolDeckCards`)
+- `CLAUDE.md` (Design system; guard rapid input with refs; navigated-away pages stay in the DOM; never `console.error` place data)
+- `.claude/features/design-system/reference/` → the refreshed place card doc (ok and couldn't-load states) and its `bundle.css`/`bundle.js` reference; `brand-book.md`
+- `.claude/features/real-places/spec.md`: R25–R28, R31, R45–R47, A4, A5, A11, *Proposed copy → Card, Couldn't load*, AT32, AT35, AT36, AT39, AT54–AT56
+- `.claude/features/real-places/plan.md` → *UI* (Swipe row, card states, attribution form), *Decisions* P14, P16, P17
+- `src/app/s/[code]/page.tsx`, `views/swipe.tsx`, `views/swipe-deck.tsx`, `views/match-popup.tsx`, `views/activity-card.tsx`, `views/ui.tsx` (`SecondaryButton`), `views/swipe-privacy.test.ts`, `views/match-popup-copy.test.ts`
+- `src/lib/core/place-view.ts` (T05: `PlaceView`, `PlaceCardBase`, `PlaceViewSchema`, `wantedPlaceIds`, `placeCardBase`, `placeDeckActivity`), `src/lib/place-view-loader.ts` (T14b), `src/lib/db/pool.ts` (`getPoolCards`), `views/google-maps-attribution.tsx` and `views/place-photo.tsx` (T16b)
 
 ## Design (copied from plan.md)
-- **Types:** `SwipeView`, `SwipeDeck` and `MatchPopup` take `DeckCard` (from `@/lib/core/place-card`) instead of `DeckActivity`; `DeckActivity` is assignable to it, so `getDeckActivities` callers are unchanged.
-- **`views/place-photo.tsx`** (`"use client"`): `PlacePhoto({ src, kind, size }: { src: string | null; kind: PlaceKind; size: "card" | "row" })`.
-  - Renders a plain `<img src={src} alt="" referrerPolicy="no-referrer" decoding="async" … />` (add `{/* eslint-disable-next-line @next/next/no-img-element -- photos come from our own gated route; next/image would fetch and cache server-side */}`).
-  - `onError` → local state `failed` → renders the kind's emoji on its `categoryArt(kindArt(kind))` tile instead. `src === null` → the tile directly.
-  - Sizes follow the snapshot: the card hero fills the art area; `size="row"` is the 56 px tile of the result row.
-  - **Never `next/image`**, never a Google URL.
-- **`views/place-card.tsx`**: `PlaceCard({ card }: { card: DeckCard & { place: PlaceInfo } })`, ported from the snapshot's place card:
-  - the photo area: `PlacePhoto src={card.place.photo?.cardSrc ?? null} kind={card.place.kind} size="card"`;
-  - `<h2 className="text-card-title">{card.title}</h2>`;
-  - the short area (if any);
-  - the rating text (if any), e.g. "4.5 ★ (1,203)";
-  - the price: `<span aria-label={price.label}>{price.text}</span>` (if any);
-  - `<a href={card.place.mapsUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open in Google Maps</a>`;
-  - the attribution per T01 (default: the text "Google Maps", and "Photo: " followed by the author name, linked to `authorUri` with the same `target`/`rel`/`referrerPolicy` when there's a photo and an author).
+**`src/app/s/[code]/page.tsx`**, `swipe` case:
+```tsx
+case "swipe": {
+  const startIndex = state.cards.length - state.remaining.length;
+  if (state.pool) {
+    const refs = await getPoolCards(state.session.id, state.remaining);
+    const initial = await loadPlaceViews({ code, sessionId: state.session.id, cards: refs.slice(0, 2), photo: "card" });
+    return (
+      <SwipeView code={code} cards={refs.map(placeDeckActivity)} total={state.cards.length} startIndex={startIndex}
+        round={state.round} places={{ bases: refs.map(placeCardBase), initial }} />
+    );
+  }
+  const cards = await getDeckActivities(state.remaining);
+  return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
+}
+```
+(The last line stays byte-identical: `swipe-privacy.test.ts` pins it.)
 
-  Missing rating, price or area are left out (never "0"). Tokens only. No `className` prop.
-- **`views/swipe-deck.tsx`**: where it renders `<ActivityCard activity={card} />` (current and next), render `card.place ? <PlaceCard card={card as …} /> : <ActivityCard activity={card} />`. Nothing else changes: still exactly the current card and the next one, the same refs/queue/pop-up logic. The Maps link must not start a drag: `onPointerDown` on the link calls `e.stopPropagation()`. A tap on the link must not record a swipe.
-- **`views/match-popup.tsx`**: type change only. It still shows `activity.title` on the `categoryArt(activity.category)` tile with `activity.emoji`: the place name on its kind's emoji tile, **no photo** (R31, A4).
-- **`src/app/places-privacy.test.ts`** (add):
-  - "AT35: only current and next": `swipe-deck.tsx` renders card components only for `card` and `next` (count the `<PlaceCard`/`<ActivityCard` usages: 2 each);
-  - "R26: no next/image or Google URL in views": no file under `src/app/s/[code]/views/` imports `next/image` or contains `googleusercontent` or `googleapis`;
-  - "R31: the pop-up has no photo": `match-popup.tsx` doesn't contain `PlacePhoto` or `<img`.
+**`views/use-place-views.ts`** (client hook; no `server-only` import):
+```ts
+export type PlaceDeck = { bases: readonly PlaceCardBase[]; initial: readonly PlaceView[] };
+export function usePlaceViews(code: string, deck: PlaceDeck | undefined, cardIds: readonly string[], index: number): {
+  viewOf(id: string): PlaceView | null;   // null = not loaded yet (loading state)
+  isLoading(id: string): boolean;         // a request for this id is in flight
+  retry(id: string): void;                // Try again: one request at a time per id
+};
+```
+- `views` state seeded from `deck.initial` by id; a `viewsRef` mirrors it; `inFlight = useRef(new Set<string>())`; a `loading` state set (for `isLoading`); an `alive` ref cleared on unmount (late responses are dropped).
+- `load(id)`: return if `!deck` or `inFlight.current.has(id)`; add to `inFlight` and `loading`; `fetch(\`/s/${encodeURIComponent(code)}/card/${encodeURIComponent(id)}\`, { cache: "no-store", credentials: "same-origin" })`; `res.ok` → `PlaceViewSchema.safeParse(await res.json())` and `data.id === id` → store it; anything else (non-200, bad JSON, schema mismatch, network error) → store `{ ...base, status: "unavailable" }` from `deck.bases`. Finally remove from `inFlight`/`loading`. **Never logs** (no `console.*`).
+- `useEffect` on `[index]` (and `cardIds`): `have = new Set([...Object.keys(viewsRef.current), ...inFlight.current])`; `for (const id of wantedPlaceIds(cardIds, index, have)) load(id)`. With the server's two initial views this requests nothing on load and exactly the card after next after each swipe (AT54).
+- `retry(id)` = `load(id)` (the `inFlight` check makes a double tap one request, AT55); a success replaces the unavailable view with the ok one.
+- Views live only in this component's memory (P16): no storage, no module-level cache.
+
+**`views/place-card.tsx`**: three named functions plus a switch, ported from the snapshot's place card; tokens only; no `className` prop:
+```tsx
+export function PlaceCard({ base, view, onRetry, retrying }: {
+  base: PlaceCardBase; view: PlaceView | null; onRetry?: () => void; retrying: boolean });
+function PlaceCardLoading({ base })      // PlacePhoto src={null} (kind tile), <h2 className="text-card-title">{base.label}</h2>, "Loading…"
+function PlaceCardUnavailable({ base, onRetry, retrying })
+// kind tile, <h2>{base.label}</h2>, <p>Couldn't load this place right now.</p>,
+// {onRetry && <div onPointerDown={(e) => e.stopPropagation()}><SecondaryButton onClick={onRetry} disabled={retrying}>Try again</SecondaryButton></div>},
+// <GoogleLink href={base.mapsUrl}>Open in Google Maps</GoogleLink>. NO GoogleMapsLogo / GoogleMapsText / PhotoCredit (R46).
+function PlaceCardOk({ view })
+// photo area: <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="card" />
+//   with <GoogleMapsLogo variant={view.photo ? "outlined" : "plain"} /> where the snapshot places it (top or bottom, inside the card);
+// Google content container (border/background/spacing per the snapshot, R47 d):
+//   <h2 className="text-card-title">{view.name}</h2>, shortArea, rating text, <span aria-label={price.label}>{price.text}</span>,
+//   <GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>,
+//   {view.photo && <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar />}
+```
+Missing area, rating or price are left out (never "0").
+
+**`views/swipe.tsx`**: `SwipeView` gains `places?: PlaceDeck` and passes it to `SwipeDeck`. Nothing else changes (round-2 note, `FinishSwiping`, key).
+
+**`views/swipe-deck.tsx`**:
+- Prop `places?: PlaceDeck`. `const pv = usePlaceViews(code, places, cardIds, index)` where `cardIds = useMemo(() => cards.map((c) => c.id), [cards])`.
+- A local `CardFace({ card, interactive })`: `places ? <PlaceCard base={base(card.id)} view={pv.viewOf(card.id)} onRetry={interactive ? () => pv.retry(card.id) : undefined} retrying={pv.isLoading(card.id)} /> : <ActivityCard activity={card} />`.
+- Replace the two `<ActivityCard activity={next} />` / `<ActivityCard activity={card} />` with `<CardFace card={next} interactive={false} />` and `<CardFace card={card} interactive />`. Still exactly the current card and the next one; the refs, queue, `commit`, drag and pop-up logic are unchanged, so Like/Pass work in every card state (A11).
+- Pop-up: `popupCard` becomes `places && v?.status === "ok" ? { ...popupCard, title: v.name } : popupCard` with `v = pv.viewOf(popupCard.id)`; otherwise the title is the kind label from `placeDeckActivity` (R31, AT55). `MatchPopup` itself is unchanged (no photo).
+- Google links and Try again stop pointer-down propagation, so they never start a drag or record a swipe.
+
+**`src/app/s/[code]/views/place-card-privacy.test.ts`** (new): the source tests below.
 
 ## Files
-- Create: `src/app/s/[code]/views/place-card.tsx`, `src/app/s/[code]/views/place-photo.tsx`
-- Modify: `views/swipe-deck.tsx`, `views/swipe.tsx`, `views/match-popup.tsx`, `src/app/places-privacy.test.ts`
+- Create: `src/app/s/[code]/views/place-card.tsx`, `src/app/s/[code]/views/use-place-views.ts`, `src/app/s/[code]/views/place-card-privacy.test.ts`
+- Modify: `src/app/s/[code]/views/swipe-deck.tsx`, `src/app/s/[code]/views/swipe.tsx`, `src/app/s/[code]/page.tsx`
+
+(Six files, one of them a test; the hook and the card are separate so each stays small.)
 
 ## Steps
-1. Confirm the snapshot precondition. Read the place card component doc. Write the source tests; see them fail.
-2. Implement the two components, then the deck switch.
+1. Confirm the snapshot precondition; read the place card doc. Write the source tests; see them fail.
+2. Implement the hook, the card, the deck switch, `SwipeView` and the page case.
 3. **Manual** (M5, M6; `npm run dev`, real keys in `.env.local`, two browsers, a built pool):
-   1. A card shows the photo, name, short area (no street), "4.5 ★ (1,203)"-style rating, price symbols with the screen-reader label (₹ on an Indian place, £ on a London one; a place with a price level but no currency from Google shows `$`), "Open in Google Maps", and the attribution. Check light and dark themes.
-   2. Reload at card 3 → the network panel shows exactly two `/photo/` requests (cards 3 and 4), each `Cache-Control: private, no-store`; no request to any Google host.
-   3. Block `*/photo/*` in devtools → the emoji tile shows, swiping and buttons still work, and the server log has `places_photo_failed` (if the request reached the server) or nothing (if blocked client-side).
-   4. Tap "Open in Google Maps" → a new tab at the right place; devtools shows no `Referer` request header; the card didn't swipe.
-   5. Browser 1 likes card 2, then browser 2 likes card 2 → browser 2's pop-up shows "It's a match!" with the place name on the emoji tile and no photo; browser 1 doesn't change.
+   1. A card shows the photo, name, short area (no street), "4.5 ★ (1,203)"-style rating, price symbols with the screen-reader label (₹ in India, £ in London, `$` with no currency), "Open in Google Maps", the logo (outlined over the photo; plain when there's no photo), "Photo: <author>" with the avatar, and "View photo". Light and dark themes.
+   2. Reload at card 3 → no `/card/` request; `/photo/` requests only for cards 3 and 4 (and their avatars), each `Cache-Control: private, no-store`; no request to any Google host.
+   3. Swipe card 3 → exactly one `/card/` request (card 5); card 4 shows without a new `/card/` request.
+   4. psql: break the next card's `place_id` (e.g. `'ChIJdoesNotExist000000000'`) and reload → that card shows "Couldn't load this place right now.", **Try again** and "Open in Google Maps", no logo or credit; Like and Pass move on; a fast double tap on Try again → one `/card/` request; the server log has `places_details_failed`.
+   5. Swipe faster than the network (devtools throttling "Slow 3G") → a card can show "Loading…" and can still be liked or passed.
+   6. Tap "Open in Google Maps" → a new tab at the right place, no `Referer` header; the card didn't swipe.
+   7. Browser 1 likes card 2, then browser 2 likes card 2 → browser 2's pop-up shows "It's a match!" with the place name on the emoji tile and no photo; with card 2's place ID broken (step 4) the pop-up shows the kind label; browser 1 doesn't change.
 4. `npm test`, `npm run check`, `npm run build`.
 
 ## Tests
-- `src/app/places-privacy.test.ts`: the three cases under *Design*.
+`src/app/s/[code]/views/place-card-privacy.test.ts` (source tests; read files like `async-swipe-copy.test.ts`):
+- "AT35: only current and next": `swipe-deck.tsx` contains exactly two `<CardFace` usages, one with `card={next}` and one with `card={card}`; `<PlaceCard` and `<ActivityCard` appear only inside `CardFace`.
+- "AT54: the client fetches only what wantedPlaceIds asks for": `use-place-views.ts` contains `wantedPlaceIds(`, `` `/card/` ``-style URL building, `cache: "no-store"` and `PlaceViewSchema`; it contains no `localStorage`, `sessionStorage` or `indexedDB`, and no `console.`.
+- "AT55: Try again is single-flight": in `use-place-views.ts`, `inFlight.current.has(` appears before `fetch(` inside `load`.
+- "AT55: couldn't-load copy": `place-card.tsx` contains `Couldn't load this place right now.` (or `Couldn&apos;t …`), `Try again` and `Open in Google Maps`.
+- "AT56/R46: no attribution unless loaded": the source of `function PlaceCardUnavailable` and of `function PlaceCardLoading` (each up to the next top-level `function`) contains none of `GoogleMapsLogo`, `GoogleMapsText`, `PhotoCredit`; `function PlaceCardOk` contains `GoogleMapsLogo`, `PhotoCredit` and `showAvatar`.
+- "AT32: price label": `place-card.tsx` contains `aria-label={view.price.label}` (or equivalent from `price.label`).
+- "AT39/R31: pop-up": `match-popup.tsx` doesn't contain `PlacePhoto` or `<img`; `swipe-deck.tsx` sets the pop-up title from `v.name` only when `status === "ok"`.
+- "AT54/AT32: the page fetches current and next": `page.tsx` contains `loadPlaceViews(`, `refs.slice(0, 2)` and `photo: "card"`, and still contains `<SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />`.
+- "AT33/R26: no next/image or Google host in views": no file under `src/app/s/[code]/views/` imports `next/image` or contains `googleusercontent`, `googleapis` or `gstatic`.
 - The existing `swipe-privacy.test.ts`, `match-popup-copy.test.ts`, `swipe-deck-constants.test.ts` and `design-system-scan.test.ts` pass unchanged.
-- **Manual:** steps 3.1–3.5 (PR, M5/M6).
+
+**Manual:** steps 3.1–3.7 (PR, M5/M6).
 
 ## Done when
 - [ ] The design-snapshot commit precedes this task's commit
 - [ ] `npm run check` passes
 - [ ] `npm test` passes
 - [ ] `npm run build` passes
-- [ ] One commit on the feature branch: `T17: place card on the swipe screen (UI)`
+- [ ] One commit on the feature branch: `T17: place card on the swipe screen: fetch on view, couldn't-load, Try again (UI)`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- Result rows and Swipe again (T18).
-- Any change to the swipe queue, live-match logic or the photo route.
+- Result rows and Swipe again (T18). Any change to the swipe queue, live-match logic, the card route or the photo route.
 
 ## Notes / blocked reason

@@ -3,8 +3,8 @@
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T01
-Parallel group: B (with T02, T03; disjoint files)
+Depends on: T01b (must be `done`)
+Parallel group: B (with T02, T03, T16b; disjoint files)
 Covers: AT8 (view part), AT17 (view part), AT18 (state part), AT19, AT29 (stuck rule), AT31, AT38 (no round 2), AT44 (expired), AT45 (state part); R6 (`visibleArea`), R13, R14, R22, R24, R30, R38
 
 ## Goal

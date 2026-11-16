@@ -1,7 +1,7 @@
 # T01: Verify Google terms and API facts
 
 Feature: real-places
-Status: blocked <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked --> <!-- was blocked 2026-11-16; resolved by spec D24–D28, see Notes → Resolution -->
 Model: opus <!-- reading Google Maps Platform terms and API docs and judging whether each conflicts with the spec needs judgment; nothing here is mechanical -->
 Depends on: none
 Parallel group: A (first; every other task depends on it)
@@ -72,6 +72,8 @@ No automated tests (no code). Manual, in this task:
 - Legal conclusions. Record what the documents say and flag conflicts.
 
 ## Notes / blocked reason
+**Resolution (2026-11-16, senior-developer re-plan; the verdicts below are unchanged and were not rerun).** This task's job was to stop the build on conflict, and it did. The user answered its four decisions in the revised spec: 1 → (a) fetch on view (D24); 2 → (c) proceed without terms pages or notice, as a known breach and launch blocker (D25, D28); 3 → (b) keep the model-written query as an accepted risk, with this file's principle-5 wording (D26); 4 → (b) keep the OpenAI ranking as an accepted, unclear risk (D27). Every *Plan corrections* row is applied in the revised `plan.md` (kinds, business status, price level, `//` author links, no `maxLength`, photo 403 = quota, prices). The new items the redesign raises (spec *Verify before building* 9–12) are verified by **T01b**, which now gates every other task. Status set to `done` so dependants can read this as a finished record.
+
 **BLOCKED (2026-11-16): four stop conditions fired. Nothing else may run until the user decides and the spec and plan are revised.** Every source below was read on 2026-11-16 with `curl` (no API key, no paid call). No file other than this one was changed. `npm run check` was run on the unchanged tree and passed.
 
 Sources (all checked 2026-11-16; "last modified/updated" is what each page says):

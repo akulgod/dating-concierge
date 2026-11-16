@@ -4,7 +4,7 @@ Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T08 (`chatAttempt`, `src/lib/llm/server.ts`)
-Parallel group: D (with T05, T11, T14; disjoint files)
+Parallel group: D (with T05, T07b, T11; disjoint files)
 Covers: AT24, AT26 (client part), AT42 (ranking never logged); R19, R20 (failure → null), R34, D18
 
 ## Goal
@@ -14,7 +14,7 @@ A pure, injected ranking client that sends the eligible candidates and each pers
 - `CLAUDE.md` (OpenAI API section)
 - `.claude/features/real-places/spec.md`: R19, R20, R34, D5, D18, AT24, AT26, AT42
 - `.claude/features/real-places/plan.md` → *Ranking call*
-- `.claude/features/real-places/tasks/T01-verify-google-terms.md` → *Notes*, rows 4 and F11 (integer enums in strict mode)
+- `.claude/features/real-places/tasks/T01-verify-google-terms.md` → *Notes*, rows 4 and F11 (integer enums in strict mode: supported but not shown in an example, so this task's AT24 test pins the schema and M8 confirms it live); spec D27 (the ranking is an accepted, unclear terms risk)
 - `src/lib/llm/interpret.ts` (T08: `chatAttempt`, `LLM_MODEL`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT_MS`, `OPENAI_CHAT_COMPLETIONS_URL`), `src/lib/llm/server.ts`, `src/lib/llm/interpret.test.ts` (stub helpers)
 - `src/lib/core/places.ts` (`PlaceKind`)
 
