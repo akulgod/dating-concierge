@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import type { Candidate } from "./place-search";
+import {
+  enforceFairness, labelPeople, preferenceOrder, rotationOrder, selectPool, shufflePool, toPoolCards, validRankRefs,
+} from "./pool";
+import type { Role } from "./view";
+
+function cand(ref: number, searchIndex: number, rankInSearch: number, servedBy: Role[], over: Partial<Candidate> = {}): Candidate {
+  return {
+    ref,
+    place: { id: `p${ref}`, name: `Place ${ref}`, types: [], location: { lat: 0, lng: 0 }, businessStatus: null, rating: 4.2, ratingCount: 10, priceLevel: null },
+    kind: "restaurant",
+    searchIndex,
+    rankInSearch,
+    servedBy,
+    ...over,
+  };
+}
+const refs = (cs: readonly Candidate[]) => cs.map((c) => c.ref);
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const twenty = () => range(1, 20).map((r) => cand(r, Math.floor((r - 1) / 7), (r - 1) % 7, ["creator", "guest"]));
+
+describe("pool", () => {
+  it("AT25: unknown and duplicate refs", () => {
+    const c = twenty();
+    const valid = validRankRefs([3, 99, 5, 3, 7, 0, 1, 2, 4, 6], c);
+    expect(valid).toEqual([3, 5, 7, 1, 2, 4, 6]);
+    const order = refs(preferenceOrder(c, valid));
+    expect(order.slice(0, 7)).toEqual(valid);
+    const firstRot = rotationOrder(c).find((x) => !valid.includes(x.ref))!.ref;
+    expect(order[7]).toBe(firstRot);
+  });
+
+  it("validRankRefs keeps at most 8", () => {
+    expect(validRankRefs(range(1, 12), twenty())).toEqual(range(1, 8));
+  });
+
+  it("AT26: rotation", () => {
+    const c = [...range(1, 4).map((r) => cand(r, 0, r - 1, ["creator"])), ...range(5, 8).map((r) => cand(r, 1, r - 5, ["creator"])), ...range(9, 12).map((r) => cand(r, 2, r - 9, ["creator"]))];
+    expect(refs(rotationOrder(c))).toEqual([1, 5, 9, 2, 6, 10, 3, 7, 11, 4, 8, 12]);
+    const u = [...range(1, 4).map((r) => cand(r, 0, r - 1, ["creator"])), cand(5, 1, 0, ["creator"]), ...range(9, 12).map((r) => cand(r, 2, r - 9, ["creator"]))];
+    expect(refs(rotationOrder(u)).slice(0, 7)).toEqual([1, 5, 9, 2, 10, 3, 11]);
+  });
+
+  it("AT26: no ranking", () => {
+    const c = twenty();
+    expect(preferenceOrder(c, [])).toEqual(rotationOrder(c));
+  });
+
+  function skewed(guestServed: Role[][]) {
+    const creators = range(1, 10).map((r) => cand(r, 0, r - 1, ["creator"]));
+    const guests = guestServed.map((s, i) => cand(11 + i, 1, i, s));
+    return [...creators, ...guests];
+  }
+
+  it("AT28: guest gets at least 3", () => {
+    const c = skewed([["guest"], ["guest"], ["guest"], ["guest"]]);
+    const order = preferenceOrder(c, range(1, 8));
+    const pool = enforceFairness(order);
+    expect(pool).toHaveLength(8);
+    expect(pool.filter((x) => x.servedBy.includes("guest"))).toHaveLength(3);
+    expect(pool.filter((x) => x.servedBy.includes("creator"))).toHaveLength(5);
+    expect(refs(pool).filter((r) => r <= 10)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("AT28: guest has only 2", () => {
+    const c = skewed([["guest"], ["guest"]]);
+    const pool = enforceFairness(preferenceOrder(c, range(1, 8)));
+    expect(refs(pool)).toEqual(expect.arrayContaining([11, 12]));
+    expect(pool.filter((x) => x.servedBy.includes("creator"))).toHaveLength(6);
+  });
+
+  it("AT28: a query-search card counts", () => {
+    const c = skewed([["guest"], ["guest"], ["guest"]]);
+    const pool = enforceFairness(preferenceOrder(c, range(1, 8)));
+    expect(pool.filter((x) => x.servedBy.includes("guest"))).toHaveLength(3);
+  });
+
+  it("fairness never drops the other below target", () => {
+    const order = [
+      ...range(1, 3).map((r) => cand(r, 0, r - 1, ["creator"])),
+      cand(4, 1, 0, ["guest"]),
+      ...range(5, 8).map((r) => cand(r, 2, r - 5, [])),
+      cand(9, 3, 0, ["guest"]),
+      cand(10, 3, 1, ["guest"]),
+    ];
+    const pool = enforceFairness(order);
+    expect(refs(pool)).toEqual(expect.arrayContaining([1, 2, 3, 4, 9, 10]));
+    expect(pool).toHaveLength(8);
+  });
+
+  it("a shared card counts for both", () => {
+    const c = range(1, 8).map((r) => cand(r, 0, r - 1, ["creator", "guest"]));
+    expect(enforceFairness(c)).toEqual(c);
+  });
+
+  it("AT30: deterministic", () => {
+    const c = twenty();
+    expect(selectPool(c, [3, 5], "s1")).toEqual(selectPool(c, [3, 5], "s1"));
+  });
+
+  it("AT30: varies across sessions", () => {
+    const c = skewed([["guest"], ["guest"], ["guest"], ["guest"]]);
+    const orders = new Set<string>();
+    let late = false;
+    for (let i = 0; i < 20; i++) {
+      const p = selectPool(c, range(1, 8), `s${i}`);
+      orders.add(refs(p).join(","));
+      if (p.findIndex((x) => x.servedBy.length === 1 && x.servedBy[0] === "creator") >= 3 || p.slice(3).some((x) => x.servedBy[0] === "creator" && x.servedBy.length === 1)) late = true;
+    }
+    expect(orders.size).toBeGreaterThanOrEqual(2);
+    expect(late).toBe(true);
+  });
+
+  it("selectPool throws with 7 candidates", () => {
+    expect(() => selectPool(twenty().slice(0, 7), [], "s")).toThrow();
+  });
+
+  it("labelPeople", () => {
+    expect(labelPeople("a")).toEqual(labelPeople("a"));
+    const seen = new Set(range(0, 19).map((i) => labelPeople(`s${i}`).join(",")));
+    expect(seen).toEqual(new Set(["creator,guest", "guest,creator"]));
+    expect(shufflePool(twenty().slice(0, 8), "x")).toHaveLength(8);
+  });
+
+  it("AT37: toPoolCards stores only id, kind, position", () => {
+    const out = toPoolCards(twenty().slice(0, 8));
+    for (const e of out) expect(Object.keys(e).sort()).toEqual(["kind", "placeId", "position"]);
+    expect(out.map((e) => e.position)).toEqual(range(1, 8));
+  });
+
+  it("toPoolCards throws on a bad place id", () => {
+    for (const id of ["", "a b"]) {
+      const c = cand(1, 0, 0, ["creator"]);
+      c.place = { ...c.place, id };
+      expect(() => toPoolCards([c])).toThrow("invalid place id");
+    }
+  });
+});

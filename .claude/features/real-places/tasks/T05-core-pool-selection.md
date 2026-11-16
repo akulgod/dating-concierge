@@ -1,7 +1,7 @@
 # T05: Core: pool selection and place view
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T04
 Parallel group: D (with T07b, T09, T11; disjoint files)
@@ -148,3 +148,4 @@ Price symbols come from each fresh fetch (spec D24, *Amendments* 1): a missing o
 - React components (T16b, T17, T18).
 
 ## Notes / blocked reason
+No deviations. `PlaceViewSchema` is cast to `z.ZodType<PlaceView>` (kind/art are plain strings in the schema, narrower in the type). `selectPool` throws "not enough candidates" for fewer than 8. `rankPlaces` refs must go through `validRankRefs` before `selectPool` (T09 note).
