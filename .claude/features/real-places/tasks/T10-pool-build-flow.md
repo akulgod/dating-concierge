@@ -1,7 +1,7 @@
 # T10: Pool build flow and pool data layer
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02 (schema, functions, types), T05 (pool rules, `PoolCardRef`), T07 (Google client, log events), T09 (ranking client)
 Parallel group: E (with T14, T15; disjoint files)
@@ -111,3 +111,4 @@ Wires `buildPool` with `getPoolBuildInputs`, `claimPoolBuild`, `hasPlacesKey()`,
 - Scheduling the build (T13), the stuck fallback (T12), fetching details (T14b), rendering pool cards (T12 interim, T17, T18).
 
 ## Notes / blocked reason
+Implemented as designed. `PlacesSearchResult` is a local alias of the T07 `PlacesResult<RawPlace[]>` shape (the flow can't import `places/google`, which is fine to import types from but kept DI-local). Chip ids unknown to `PLACES_CHIPS` are dropped before labelling for the ranking call. `savePoolBuilt` takes `readonly PoolCardInsert[]`. `ensurePool` wraps the failure log in a nested try so it can never reject. No out-of-list files touched.
