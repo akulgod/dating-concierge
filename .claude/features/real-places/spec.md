@@ -99,6 +99,7 @@ Made by the user after T01 stopped the build (2026-11-16):
 - **D25 No Terms/Privacy pages and no location notice, as a known breach.** D17 stands. The user chose not to add the pages and notices Google's terms require. This is recorded as a breach and must be fixed before any public launch (*Launch blockers*, *Accepted terms breaches and risks*).
 - **D26 The OpenAI-written query to Google stays (D22), as an accepted risk** against ToS §4.4(c)(ii) (no end-user personal information to Google) and §4.4(a) (Google may use and retain search terms). R43's limits stay: they reduce the risk and don't remove it. Principle 5 gets T01's wording (*CLAUDE.md changes* 2).
 - **D27 The OpenAI ranking call stays (D5), as an accepted, unclear risk** against ToS §3.2.3(g) ("will not modify any of the Google Maps Core Services' search results").
+- **D28 "Public launch" means sharing beyond testers (option a).** Any sharing beyond the owner and people they test with personally (posting or announcing the URL, inviting strangers, marketing) is a public launch and needs the *Launch blockers* fixed first. Until then the feature may merge to `main` and run in production; CLAUDE.md records this rule.
 
 ## Requirements
 
@@ -261,7 +262,7 @@ Each has the same practical consequence. ToS §5.2(d) says Google "may immediate
 4. **Risk, unclear: proxying photos and avatars through our server (D24).** ToS §3.2.3(a) forbids to "rehost Google Maps Content outside the services". Whether streaming bytes without storing them counts isn't stated. Mitigation: never stored, `private, no-store` (R27).
 
 ### Launch blockers
-Before any public launch of places sessions (see open question 1 for what counts):
+Before any public launch of places sessions (what counts as public launch: D28):
 - A publicly reachable Terms of Use and Privacy Policy that carry Google's required statements (ToS §3.2.2(a)(i)) and incorporate Google's Terms of Service and Privacy Policy, linked from the app.
 - An advance notice to users of the data collected and of the combination of their typed area with Google's data (ToS §4.4(c)(iii)), for example a line under the area field.
 - A review of the accepted risks above (D26, D27, photo proxy).
@@ -509,10 +510,7 @@ That's roughly **$0.57 per completed session before results**, and **$0.62–1.0
 - **A13:** "Swipe again" copies bounds only when they're at most 20 days old, so a chain of "Swipe again" sessions never keeps lat/lng past 30 days; older bounds trigger one re-lookup of the stored text.
 
 ## Open questions
-1. **What counts as the "public launch" that the launch blocker gates?** The production URL is already public and Vercel deploys `main` automatically, so merging this feature puts the known breach in front of anyone who has or finds a link.
-   - (a) **Recommended:** any sharing beyond the owner and people they test with personally: posting or announcing the URL, inviting strangers, or adding marketing. The feature may merge and run in production until then, and CLAUDE.md says so.
-   - (b) Merging to `main`: the Terms/Privacy page and the area notice become part of this build after all (reverses D25).
-   - (c) A date or milestone the owner names now, recorded in CLAUDE.md.
+None.
 
 ## Amendments (plan review, 2026-11-16)
 The user approved two small extensions while reviewing the plan:
@@ -525,3 +523,4 @@ The user approved two small extensions while reviewing the plan:
 - 2026-11-15 revised with the user's answers to the second draft's two questions: free text reaches Google only as a query written by the per-person OpenAI call at submit (D22; R9 rewritten, new R43 query constraints and R44 no-query path, R10, R11, R12, R16, R17, R19, R21, R33, R34, R36, R37, R42 updated; contact-like filter on stored raw text kept as R10 (a), A1 retired); named-venue steering accepted and documented (D23). New requirements are numbered R43–R44 and new tests AT52–AT53 so existing numbers stay stable. No open questions.
 - 2026-11-16 approved, plan reviewed, set to `building`; amendments 1 and 2 added.
 - 2026-11-16 build stopped by T01 (Google terms forbid the snapshot and stored photo names; no terms pages or notices; PII and search-term retention; ranking unclear). Revised with the user's four decisions D24–D27: fetch on view replaces the snapshot (D10 superseded; R29 rewritten to place ID, kind and position only; new R45 fetch on view, R46 couldn't-load state, R47 attribution form, R48 30-day bounds rule; R5, R16, R18, R19, R23, R25–R28, R30–R33, R35, R36, R40–R42 updated; amendment 1 superseded); no Terms/Privacy pages or notice as a known breach and launch blocker (D25); model-written query to Google and OpenAI ranking kept as accepted risks (D26, D27); photo proxy kept as an accepted, unclear risk. T01's corrections applied (`video_arcade`, `city_park`, `FUTURE_OPENING`, attribution form and colours, prices). New tests AT54–AT57; AT21, AT23, AT32–AT41, AT44, AT48–AT51 updated. Cost now about $0.68 per typical session. Verify items 1–8 marked verified; new items 9–12. Status back to `draft` for re-approval. One open question.
+- 2026-11-16 open question resolved: "public launch" means sharing beyond the owner's personal testers (D28). No open questions.
