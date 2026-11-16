@@ -1,6 +1,6 @@
 # Real places: cards are real venues near you, from Google Places
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: real-places
 Build order: new (CLAUDE.md "Later candidates": real activities by location; places only in this slice)
 Depends on: core-loop, preferences, live-match, async-swipe, design-system (all shipped); llm-call-log (prototype, building: this spec changes what it may record). **Build preconditions:** a refreshed design snapshot (D16) and the terms check in *Verify before building* (D10), see R41.
