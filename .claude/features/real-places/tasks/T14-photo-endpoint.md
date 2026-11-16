@@ -2,7 +2,7 @@
 
 Feature: real-places
 Status: todo <!-- todo → in-progress → done | blocked -->
-Model: opus <!-- security-sensitive: an authenticated-encryption token format, a gate that must make no Google call on any rejection path, and SSRF limits on the avatar fetch; mistakes here leak data or open a proxy -->
+Model: opus <!-- security-sensitive: an authenticated-encryption token format, a gate that must make no Google call on any rejection path, and SSRF limits on the avatar fetch and the photo `photoUri` hop (T07b); mistakes here leak data or open a proxy -->
 Depends on: T02 (`pool_cards`), T05 (`isAvatarUrl` in `place-view.ts`), T07b (`fetchPhotoMediaWithEnv`, `fetchAvatarWithEnv`)
 Parallel group: E (with T10, T15; disjoint files)
 Covers: AT8 (photo part), AT33 (no Google refs in URLs), AT34, AT35 (server part), AT44 (photo after expiry), AT47; R26, R27, R28 (referrer header), R33, R35
@@ -16,7 +16,7 @@ Photo names can't be stored and the endpoint may not call Place Details (R27), s
 - Node `crypto` docs for `createCipheriv("aes-256-gcm")` / `getAuthTag` / `setAuthTag`
 - `.claude/features/real-places/spec.md`: R26–R28, R33, R35, A5, A9, AT33–AT35
 - `.claude/features/real-places/plan.md` → *Integrations' pure parts* (photo token), *Pure core* (`photo-access.ts`), *Data layer* (`db/photo.ts`, `photo-gate.ts`), *Actions and routes → Photo route*, `next.config.ts`, *Decisions* P15, P20
-- `.claude/features/real-places/tasks/T01b-verify-details-avatars-logo.md` → *Notes → Plan corrections* (hosts, patterns)
+- `.claude/features/real-places/tasks/T01b-verify-details-avatars-logo.md` → *Notes → Plan corrections* (already applied below: photo name ≤ 1000, token `ref` ≤ 1100)
 - `src/lib/db/sessions.ts` (`getParticipantsAndCaller`: token-hash comparison stays in the db module), `src/lib/participant.ts` (`readCallerTokenHash`), `src/lib/places/server.ts`, `src/lib/places/details.ts` (T07b), `src/lib/core/places.ts` (T03 patterns, `PhotoSize`, `PHOTO_WIDTH`), `next.config.ts`
 
 ## Design (copied from plan.md)
@@ -31,7 +31,7 @@ export function sealPhotoToken(key: Buffer, p: PhotoTokenPayload): string;
 // AES-256-GCM; token = base64url(iv ‖ ciphertext ‖ 16-byte tag)
 export function openPhotoToken(key: Buffer, token: string): PhotoTokenPayload | null;
 // length ≤ PHOTO_TOKEN_MAX and /^[A-Za-z0-9_-]+$/ else null; decoded ≥ 12 + 16 + 1 bytes else null;
-// decrypt + verify tag; JSON.parse; Zod strictObject { s: uuid, c: uuid, z: "card"|"row"|"avatar", r: string 1..600 };
+// decrypt + verify tag; JSON.parse; Zod strictObject { s: uuid, c: uuid, z: "card"|"row"|"avatar", r: string 1..1100 };   // photo name ≤ 1000 or avatar URL ≤ 500 (T01b)
 // any failure → null. Never throws, never logs.
 ```
 **`src/lib/places/server.ts`** (add): `sealPhotoRefWithEnv(p: PhotoTokenPayload): string | null` and `openPhotoRefWithEnv(token: string): PhotoTokenPayload | null`, both null when `GOOGLE_PLACES_API_KEY` is unset (derive the key with `photoTokenKey` per call, or memoise per key value).
@@ -45,7 +45,7 @@ export function canServePhoto(g: PhotoGate): boolean;
 // && g.token.sessionId === g.sessionId && g.token.cardId === g.cardId
 // && (g.token.size === "avatar"
 //      ? isAvatarUrl(g.token.ref)                                      // https and AVATAR_HOST_RE (place-view.ts, T05)
-//      : g.token.ref.length <= 500 && PHOTO_NAME_RE.test(g.token.ref) && g.token.ref.startsWith(`places/${g.card.placeId}/photos/`))
+//      : g.token.ref.length <= 1000 && PHOTO_NAME_RE.test(g.token.ref) && g.token.ref.startsWith(`places/${g.card.placeId}/photos/`))
 ```
 (`PhotoTokenPayload` is a type-only import from `src/lib/places/photo-token.ts`, which has no runtime imports into core.)
 
@@ -102,8 +102,8 @@ export async function loadPhotoGate(code: string, cardId: string, token: PhotoTo
 - "AT34: round trip": `openPhotoToken(K, sealPhotoToken(K, P))` deep-equals `P`; also for `size: "avatar"` with `ref: "https://lh3.googleusercontent.com/a-/x=s64"`.
 - "tokens differ each time" (random IV) but both open.
 - "AT34: tampering fails": flipping any one character, truncating by one, appending `"A"`, and opening with `K2` → null each.
-- "AT33/R26: the token hides the ref": the token string contains neither `places/`, `ChIJabc`, `googleusercontent` nor the uuids, and matches `/^[A-Za-z0-9_-]+$/`; length ≤ `PHOTO_TOKEN_MAX` for a 600-char ref.
-- "rejects bad input": `""`, `"%%%"`, a 2049-char string, a valid token of a payload with `z: "big"` or an extra key (seal the raw JSON with a test-only helper using the same cipher) → null; never throws (wrap each in `expect(() => …).not.toThrow()`).
+- "AT33/R26: the token hides the ref": the token string contains neither `places/`, `ChIJabc`, `googleusercontent` nor the uuids, and matches `/^[A-Za-z0-9_-]+$/`; length ≤ `PHOTO_TOKEN_MAX` for a 1100-char ref (and that token opens).
+- "rejects bad input": `""`, `"%%%"`, a 2049-char string, a valid token of a payload with `z: "big"`, an extra key, or a 1101-char `r` (seal the raw JSON with a test-only helper using the same cipher) → null; never throws (wrap each in `expect(() => …).not.toThrow()`).
 
 `src/lib/core/photo-access.test.ts`. `base` = a gate that should pass (`poolStatus "built"`, participant, `card { placeId: "ChIJabc" }`, token for the same session/card with `ref "places/ChIJabc/photos/ph1"`).
 - "AT34: participant, built, own card, own photo" → true; `size: "row"` → true; avatar `"https://lh3.googleusercontent.com/a-/x=s64"` → true.
@@ -111,7 +111,7 @@ export async function loadPhotoGate(code: string, cardId: string, token: PhotoTo
 - "AT34: other session's card" (`card: null`) → false; "token for another session" / "another card" → false.
 - "AT34: before the pool is built" (`pending`, `fallback`, null) → false.
 - "AT44: expired" (`now >= expiresAt`) → false.
-- "AT34: a photo of a place not in the pool" (`ref "places/ChIJother/photos/ph1"`) → false; `ref "places/ChIJabc/photos/ph1/../../x"` → false.
+- "AT34: a photo of a place not in the pool" (`ref "places/ChIJother/photos/ph1"`) → false; `ref "places/ChIJabc/photos/ph1/../../x"` → false; a pattern-valid 1001-char photo ref for `ChIJabc` → false, the same at 1000 chars → true.
 - "AT34: any other image": avatar refs `"https://evil.com/a.png"`, `"http://lh3.googleusercontent.com/a"`, `"https://lh3.googleusercontent.com.evil.com/a"`; a card-size ref that is an avatar URL; an avatar-size ref that is a photo name → false each.
 - "no token" (`token: null`) → false.
 

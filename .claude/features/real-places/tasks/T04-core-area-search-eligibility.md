@@ -67,6 +67,7 @@ export function collectCandidates(searches: readonly PlannedSearch[], results: r
 
 **`collectCandidates`** (R18, pinned):
 - For search `i` (plan order) and result `j` (Google order), a result is **eligible** iff:
+  - `PLACE_ID_RE.test(place.id)` (T01b G5: Google sets no maximum place-ID length; dropping such a result keeps `toPoolCards` (T05) from throwing and failing a whole build);
   - `name?.trim()` is non-empty;
   - `businessStatus` is not in `INELIGIBLE_STATUSES` (a missing status, `OPERATIONAL`, `BUSINESS_STATUS_UNSPECIFIED` or any other value is fine);
   - `location !== null && inBounds(location, bounds)`;
@@ -104,7 +105,7 @@ export function collectCandidates(searches: readonly PlannedSearch[], results: r
   - "toTextSearch": `escape_room` → `{ textQuery: "escape room", includedType: null, bounds: B }`; `arcade` → `{ textQuery: "arcade", includedType: "video_arcade" }`; `restaurant` → `includedType: "restaurant"`; a query → `{ textQuery: "ramen", includedType: null }`.
 - **collectCandidates**
   - "AT23": one search with results:
-    - excluded: `CLOSED_PERMANENTLY`, `CLOSED_TEMPORARILY`, `FUTURE_OPENING`, a place at lat 18.60 (outside), `name: "  "`, `types ["climbing_gym"]`, `location: null`;
+    - excluded: `CLOSED_PERMANENTLY`, `CLOSED_TEMPORARILY`, `FUTURE_OPENING`, a place at lat 18.60 (outside), `name: "  "`, `types ["climbing_gym"]`, `location: null`, an `id` of 301 `"A"`s, an `id` of `"a b"`;
     - included: a `video_arcade` (in a query search → kind `arcade`), a `city_park` (→ `park`), a place with `businessStatus: null`, one with `"BUSINESS_STATUS_UNSPECIFIED"`;
     - the same eligible place again in a second search.
 

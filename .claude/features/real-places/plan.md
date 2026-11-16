@@ -5,13 +5,15 @@ Status: building <!-- draft → approved (user only) → building → done -->
 
 Revision: 2026-11-16, re-planned after T01 blocked the first build and the spec was revised (D24–D28). The 7-day snapshot is gone: we store only place IDs, and fetch Place Details fresh on every view. T01's *Plan corrections* are applied throughout this file, so tasks don't need to re-read them.
 
+Revision: 2026-11-16, after T01b (done, no conflict). Its *Plan corrections* and the user's follow-up decisions are applied in this file, the task files and the spec's cost table and *Manual setup steps*: the Google Cloud billing address is outside the EEA (P22); photo media uses `skipHttpRedirect=true` and a header-less image fetch, so the key never leaves `places.googleapis.com` (P21); a manual check of real photo-link and image hosts (M12); the logo source and usage rules (*Ops & config* step 2).
+
 ## Base
 Branch `feat/real-places`, on top of async-swipe (shipped) and llm-call-log (prototype, on `main`). Builds on:
 `resolveView` (`src/lib/core/view.ts`), `deriveSessionState` / `needsLikes` (`src/lib/core/session-state.ts`), `selectDeck` (`src/lib/core/select-deck.ts`), `seededRandom` (`src/lib/core/random.ts`), `buildParticipantDeck` (`src/lib/flows/build-participant-deck.ts`), `handlePicksSubmission` (`src/lib/flows/submit-picks.ts`), `handleSwipe` (`src/lib/flows/record-swipe.ts`, unchanged), `interpretFreeText` / `matchInterests` (`src/lib/llm/interpret.ts`), `matchInterestsWithEnv` (`src/lib/llm/server.ts`), `llmCallRecorder` (`src/lib/flows/llm-call-log.ts`), `loadSessionView` (`src/lib/session-view.ts`), `createSession` (`src/app/actions.ts`), `submitPicks` / `recordSwipe` (`src/app/s/[code]/actions.ts`), `logEvent` (`src/lib/core/log-event.ts`), `readCallerTokenHash` (`src/lib/participant.ts`), `scripts/db-cleanup.mjs`, and the views under `src/app/s/[code]/views/`.
 
 ## Build preconditions (spec R41, AT49)
 1. **T01 is done** (2026-11-16). Its verdicts stand; its four blocking conflicts were answered by the user as spec D24–D27 (and D28). Its corrections are applied in this plan.
-2. **T01b first.** It verifies the spec's *Verify before building* items 9–12 (Place Details, author avatars, logo files, the "store IDs, fetch fresh" reading) with sources and dates. **Every other task depends on T01b.** If T01b ends `blocked`, nothing else runs until the user decides and the spec returns to the product-manager.
+2. **T01b first.** It verifies the spec's *Verify before building* items 9–12 (Place Details, author avatars, logo files, the "store IDs, fetch fresh" reading) with sources and dates. **Every other task depends on T01b.** If T01b ends `blocked`, nothing else runs until the user decides and the spec returns to the product-manager. **Done 2026-11-16: compatible**, on the precondition the user confirmed: the Google Cloud billing address is **outside the EEA** (P22).
    - T01b may record **plan corrections** (field names, mask strings, URL shapes, host names, size parameters, status codes, SKU names, quota method names). Later tasks apply them: each task's *Context* lists T01b's *Notes → Plan corrections*. Anything beyond a mechanical correction makes T01b `blocked`.
 3. **Design snapshot (D16, R41b).** No UI task (T15, T16, T16b, T17, T18) starts until the user has committed a refreshed `.claude/features/design-system/reference/` containing: a **place card** with its **couldn't-load state**, a **place result row with a small photo** (and its couldn't-load row), the **attribution colour token** in `tokens.json`, and the **official Google Maps logo files** (outlined and plain). Their commits must come after that snapshot commit.
    - The new token in `tokens.json` makes `src/app/design-tokens.test.ts` fail until `globals.css` has it. **Run T16b right after the snapshot commit**, before any other task, so the branch is green again.
@@ -217,7 +219,7 @@ No accounts. The browser never talks to Supabase or Google (principle 6, R26). E
 
 DB: RLS on, no policies, no grants for `pool_cards`; the five functions are revoked from `public, anon, authenticated` and granted to `service_role`. pgTAP proves `42501` for `anon`/`authenticated` on `pool_cards`, on the new columns, and on each function.
 
-## Fixed lists (final; T01 corrections applied; T01b may correct host or ID patterns)
+## Fixed lists (final; T01 and T01b corrections applied)
 **Kinds** (`src/lib/core/places.ts`; `PLACE_KINDS` order is R18's "first v1 kind" order):
 
 | kind | emoji | label | art (catalogue category) | search term | `includedType` | acceptedTypes | searchOnlyTypes |
@@ -250,7 +252,7 @@ DB: RLS on, no policies, no grants for `pool_cards`; the five functions are revo
 
 **Area types** (`src/lib/core/place-search.ts`): accepted `locality`, `postal_town`, `sublocality`, `sublocality_level_1` … `sublocality_level_5`, `neighborhood`, `administrative_area_level_2`, `administrative_area_level_3`, `colloquial_area`; precise `street_address`, `route`, `intersection`, `premise`, `subpremise`, `establishment`, `point_of_interest`, `postal_code`, `plus_code`, `street_number`. Precise wins.
 
-**Patterns** (`src/lib/core/places.ts`): `PLACE_ID_RE = /^[A-Za-z0-9_-]{1,300}$/`; `PHOTO_NAME_RE = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/` (≤ 500 chars); `AVATAR_HOST_RE = /^lh[3-6]\.googleusercontent\.com$/`; `GOOGLE_LINK_HOST_RE = /^(?:[a-z0-9-]+\.)*google\.com$/`. Photo widths: `PHOTO_WIDTH = { card: 800, row: 200, avatar: 64 }`.
+**Patterns** (`src/lib/core/places.ts`): `PLACE_ID_RE = /^[A-Za-z0-9_-]{1,300}$/`; `PHOTO_NAME_RE = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/` (≤ 1000 chars: Google's own example photo name is 476, T01b); `AVATAR_HOST_RE = /^lh[3-6]\.googleusercontent\.com$/` (author avatars, and the photo `photoUri` returned with `skipHttpRedirect=true`, P21); `GOOGLE_LINK_HOST_RE = /^(?:[a-z0-9-]+\.)*google\.com$/`. Photo widths: `PHOTO_WIDTH = { card: 800, row: 200, avatar: 64 }`.
 
 ## Server logic
 
@@ -274,7 +276,7 @@ export type PlaceDetails = { id: string | null; name: string | null; shortArea: 
 
 **`picks-input.ts`** (T03): `PicksInputSchema` accepts ids from either chip set (shape check); `chipsMatchSet(categories, chipSet)`.
 
-**`place-search.ts`** (T04): `AREA_ACCEPTED_TYPES`, `AREA_PRECISE_TYPES`, `classifyArea`, `BOUNDS_COPY_MAX_MS = 20 * 24 * 60 * 60 * 1000`, `canCopyBounds(boundsAt: Date | null, now: Date): boolean` (non-null and `now - boundsAt <= BOUNDS_COPY_MAX_MS`), `SearchPerson`, `PlannedSearch`, `MAX_SEARCHES = 3`, `SEARCH_PAGE_SIZE = 20`, `planSearches`, `toTextSearch`, `inBounds`, `Candidate`, `collectCandidates`. Pinned rules for `planSearches` and `collectCandidates` are in T04 (unchanged, except `FUTURE_OPENING` is ineligible).
+**`place-search.ts`** (T04): `AREA_ACCEPTED_TYPES`, `AREA_PRECISE_TYPES`, `classifyArea`, `BOUNDS_COPY_MAX_MS = 20 * 24 * 60 * 60 * 1000`, `canCopyBounds(boundsAt: Date | null, now: Date): boolean` (non-null and `now - boundsAt <= BOUNDS_COPY_MAX_MS`), `SearchPerson`, `PlannedSearch`, `MAX_SEARCHES = 3`, `SEARCH_PAGE_SIZE = 20`, `planSearches`, `toTextSearch`, `inBounds`, `Candidate`, `collectCandidates`. Pinned rules for `planSearches` and `collectCandidates` are in T04 (unchanged, except `FUTURE_OPENING` is ineligible, and a result whose `id` fails `PLACE_ID_RE` is ineligible and dropped silently: Google sets no maximum place-ID length (T01b G5), so `toPoolCards` must never see one and throw).
 
 **`pool.ts`** (T05): `POOL_SIZE`, `FAIR_MIN`, `validRankRefs`, `rotationOrder`, `preferenceOrder`, `enforceFairness`, `labelPeople`, `shufflePool`, `selectPool` (pinned in T05, unchanged), and:
 ```ts
@@ -306,7 +308,7 @@ export function toPlaceView(ref: PoolCardRef, details: PlaceDetails | null,
 export function wantedPlaceIds(ids: readonly string[], index: number, have: ReadonlySet<string>): string[];
 // [ids[index], ids[index + 1]], skipping undefined and ids in `have` (loaded or in flight). R45, A5, AT54.
 ```
-`toPlaceView` (pinned in T05): `details === null` or a blank name → `unavailable`. Otherwise name trimmed (≤ 200), `shortArea` trimmed (≤ 100, "" → null), rating only if finite 1–5, count only if an integer ≥ 0, price only with a level and a currency matching `^[A-Z]{3}$` (else `$`). The photo is shown only when `opts.photo !== "none"` and the photo name matches `PHOTO_NAME_RE` **and** starts with `places/<ref.placeId>/photos/`, the author name is non-blank, and both `authorUri` and `googleMapsUri` normalise to Google links; otherwise `photo: null` (emoji tile, no credit: R25, R47). The avatar is set only for `photo: "card"`, when `authorPhotoUri` normalises to an `https` URL on `AVATAR_HOST_RE`. `photoUrl` returning null drops the photo (or avatar). The view never contains a Google-hosted image URL or photo name: only our `src` paths.
+`toPlaceView` (pinned in T05): `details === null` or a blank name → `unavailable`. Otherwise name trimmed (≤ 200), `shortArea` trimmed (≤ 100, "" → null), rating only if finite 1–5, count only if an integer ≥ 0, price only with a level and a currency matching `^[A-Z]{3}$` (else `$`). The photo is shown only when `opts.photo !== "none"` and the photo name is ≤ 1000 chars, matches `PHOTO_NAME_RE` **and** starts with `places/<ref.placeId>/photos/`, the author name is non-blank, and both `authorUri` and `googleMapsUri` normalise to Google links; otherwise `photo: null` (emoji tile, no credit: R25, R47). The avatar is set only for `photo: "card"`, when `authorPhotoUri` normalises to an `https` URL on `AVATAR_HOST_RE`. `photoUrl` returning null drops the photo (or avatar). The view never contains a Google-hosted image URL or photo name: only our `src` paths.
 
 `normaliseGoogleUrl`: non-string → null; trim; a leading `//` becomes `https://`; must start with `https://`, be ≤ 500 chars, contain no whitespace, parse with `new URL`; else null. (Host checks are separate: `GOOGLE_LINK_HOST_RE` for links, `AVATAR_HOST_RE` for avatars.)
 
@@ -355,22 +357,25 @@ export function parsePriceLevel(v: unknown): 1 | 2 | 3 | 4 | null;
 **Details, photo and avatar client** `src/lib/places/details.ts` (T07b; same rules):
 ```ts
 export const DETAILS_FIELD_MASK = "id,displayName,addressComponents,rating,userRatingCount,priceLevel,priceRange,photos";
-export const DETAILS_TIMEOUT_MS = 3000; export const MEDIA_TIMEOUT_MS = 4000;
+export const DETAILS_TIMEOUT_MS = 3000; export const PHOTO_URI_TIMEOUT_MS = 3000; export const MEDIA_TIMEOUT_MS = 4000;
 export const PHOTO_MAX_BYTES = 5_000_000; export const AVATAR_MAX_BYTES = 1_000_000;
 export function detailsUrl(placeId: string): string;   // `https://places.googleapis.com/v1/places/${placeId}?languageCode=en`
 export async function getPlaceDetails(placeId: string, o: PlacesOptions): Promise<PlacesResult<PlaceDetails>>;
 export async function fetchPhotoMedia(photoName: string, maxWidthPx: number, o: PlacesOptions): Promise<MediaResult>;
+// two hops (P21): (1) GET …/v1/{photoName}/media?maxWidthPx=<n>&skipHttpRedirect=true with the key → JSON { photoUri };
+// (2) GET photoUri with no headers, only if https on AVATAR_HOST_RE, redirect "error". The key never leaves places.googleapis.com.
 export async function fetchAvatar(avatarUrl: string, sizePx: number, o: PlacesOptions): Promise<MediaResult>;
 export type MediaResult = { ok: true; contentType: string; body: ArrayBuffer } | { ok: false; reason: PlacesFailure };
 export function avatarUrlAtSize(url: string, px: number): string;
 ```
 - No key → `no_key`, no fetch (all calls, including avatars, so a missing key means zero outbound requests). One attempt, abort at the timeout, no retry, never throws, never logs, and never puts a body, key or input in a returned value.
-- Search/lookup POST headers exactly `Content-Type`, `X-Goog-Api-Key`, `X-Goog-FieldMask`; details GET headers exactly `X-Goog-Api-Key`, `X-Goog-FieldMask`; photo GET header exactly `X-Goog-Api-Key` with `redirect: "follow"`; avatar GET **no headers** (the key never goes to googleusercontent), `redirect: "error"`. All `cache: "no-store"`.
-- Status: fetch rejects → `timeout` (our timer) or `network`; 429 → `quota` if the body matches `/quota/i` else `rate_limit` (unverified split, log-only); 401/403 → `auth`, except **photo media 403 → `quota`** (T01: Place Photos documents 403 for quota); ≥ 500 → `server_error`; other non-2xx (including details 404 and photo 400 "name expired") → `http_error`; bad JSON or shape → `invalid_response`.
-- Inputs validated before any fetch: place ID `PLACE_ID_RE`, photo name `PHOTO_NAME_RE`, avatar URL `https` on `AVATAR_HOST_RE` → else `invalid_response`.
-- Media accepted only on 200 with `content-type` starting `image/jpeg|png|webp|gif`, within the byte cap (check `content-length` first, then the body).
+- Search/lookup POST headers exactly `Content-Type`, `X-Goog-Api-Key`, `X-Goog-FieldMask`; details GET headers exactly `X-Goog-Api-Key`, `X-Goog-FieldMask`; photo metadata GET (`…/media?maxWidthPx=<n>&skipHttpRedirect=true`) header exactly `X-Goog-Api-Key`, `redirect: "error"`, then the image GET of the returned `photoUri` (a leading `//` becomes `https://`; must be `https` on `AVATAR_HOST_RE`, else `invalid_response` and no second request) with **no headers** and `redirect: "error"` (P21); avatar GET **no headers** (the key never goes to googleusercontent), `redirect: "error"`. All `cache: "no-store"`.
+- Status: fetch rejects → `timeout` (our timer) or `network`; 429 → `quota` if the body matches `/quota/i` else `rate_limit` (unverified split, log-only); 401/403 → `auth`, except **photo metadata 403 → `quota`** (T01: Place Photos documents 403 for quota; the image hop uses `failureForStatus` unchanged); ≥ 500 → `server_error`; other non-2xx (including details 404 and photo 400 "name expired") → `http_error`; bad JSON or shape → `invalid_response`.
+- Inputs validated before any fetch: place ID `PLACE_ID_RE`, photo name `PHOTO_NAME_RE` and ≤ 1000 chars, avatar URL `https` on `AVATAR_HOST_RE` → else `invalid_response`.
+- Photo metadata accepted only on 200 with a JSON object whose `photoUri` is a string; else `invalid_response`, no image request.
+- Media (the photo image hop and avatars) accepted only on 200 with `content-type` starting `image/jpeg|png|webp|gif`, within the byte cap (check `content-length` first, then the body).
 - Details parsing: `id` (string or null); `name = displayName?.text ?? null`; `rating`, `ratingCount = userRatingCount`; `priceLevel` via `parsePriceLevel`; `priceCurrency = priceRange?.startPrice?.currencyCode ?? null`; `shortArea` = `longText` of the first `addressComponents` entry whose types include `neighborhood`, else `sublocality_level_1`, else `sublocality`, else `locality`; `photo` = `photos[0]` with a string `name` → `{ name, authorName: authorAttributions[0]?.displayName ?? null, authorUri: …uri ?? null, authorPhotoUri: …photoUri ?? null, googleMapsUri: photos[0].googleMapsUri ?? null }`, else null. URLs stay raw; core normalises them.
-- `avatarUrlAtSize(url, px)`: if the URL ends with `=s<digits>` optionally followed by `-<options>`, replace the digits with `px`; else return it unchanged (T01b item 10 confirms the format).
+- `avatarUrlAtSize(url, px)`: if the URL ends with `=s<digits>` optionally followed by `-<options>`, replace the digits with `px`; else return it unchanged (T01b G6: Google's documented form `=s100-p-k-no-mo` becomes `=s64-p-k-no-mo`).
 
 **Server wrapper** `src/lib/places/server.ts` (`server-only`; the **only** reader of `GOOGLE_PLACES_API_KEY`): T07 `hasPlacesKey`, `lookupAreaWithEnv`, `searchTextWithEnv`; T07b `getPlaceDetailsWithEnv`, `fetchPhotoMediaWithEnv`, `fetchAvatarWithEnv`; T14 `sealPhotoRefWithEnv(payload): string | null`, `openPhotoRefWithEnv(token): PhotoTokenPayload | null` (both null without a key).
 
@@ -381,7 +386,7 @@ export function photoTokenKey(apiKey: string): Buffer;   // sha256("real-places 
 export function sealPhotoToken(key: Buffer, p: PhotoTokenPayload): string;
 // AES-256-GCM, random 12-byte IV; plaintext JSON {"s","c","z","r"}; token = base64url(iv | ciphertext | 16-byte tag)
 export function openPhotoToken(key: Buffer, token: string): PhotoTokenPayload | null;
-// ≤ 2048 chars and /^[A-Za-z0-9_-]+$/, else null; decrypt; Zod-parse the payload (uuid ids, known size, ref ≤ 600); any failure → null; never throws
+// ≤ 2048 chars and /^[A-Za-z0-9_-]+$/, else null; decrypt; Zod-parse the payload (uuid ids, known size, ref ≤ 1100: photo name ≤ 1000 or avatar URL ≤ 500, T01b); any failure → null; never throws
 ```
 Uses `node:crypto` only. Why sealed and not signed: the endpoint can't call Details (R27) and we can't store photo names, so the page must hand the name to the endpoint; sealing keeps photo names and Google-hosted avatar URLs out of HTML, URLs and request logs (R26, R33) and binds each token to one session, card and size.
 
@@ -448,7 +453,7 @@ As in the first plan: stuck fallback for a participant's load (`isPoolStuck`, `s
 
 ## Integrations
 - **Google Places API (New):** Text Search (area lookup and pool searches), **Place Details** (on view), Place Photos (media), plus fetching author avatars from Google's image host. No Autocomplete, Nearby or maps. Approved by the spec.
-  - **Sent to Google:** at create (and at most once more on Swipe again, R48), the trimmed area text; at pool build, ≤ 3 searches with one kind term (and `includedType`) or exactly one person's query, the bounds as `locationRestriction`, `pageSize: 20`, `languageCode: "en"`; per card or row view, one pool place ID and the field mask; per image, the photo name and width, or the avatar URL (no key, no headers).
+  - **Sent to Google:** at create (and at most once more on Swipe again, R48), the trimmed area text; at pool build, ≤ 3 searches with one kind term (and `includedType`) or exactly one person's query, the bounds as `locationRestriction`, `pageSize: 20`, `languageCode: "en"`; per card or row view, one pool place ID and the field mask; per photo, the photo name and width (with the key, to `places.googleapis.com` only), then the returned `photoUri` (no key, no headers); per avatar, the avatar URL (no key, no headers).
   - **Never sent:** raw free text, both queries in one request, the area text at build or on view, chips, codes, session or participant ids, cookies, user IPs or user agents (server-side fetch; R16).
   - **Failure handling:** create → no area, curated (R4); build → fallback (R23); details → couldn't-load (R46, never a fallback); photo/avatar → 502 → emoji tile or no avatar (R27).
 - **OpenAI:** places variant of the per-person call (one instruction paragraph and a required `query` string); one ranking call per pool from in-memory search results, never logged by llm-call-log.
@@ -488,9 +493,11 @@ All copy from the spec's *Proposed copy*. Mobile-first, tokens only, ported from
 - **No new npm dependency** (`node:crypto` is built in). **No new scheduled job:** `db:cleanup` calls two more functions.
 - **User's manual steps, in order:**
   1. **Now:** read T01b's verdicts when it finishes. If `blocked`, decide (the spec goes back to the product-manager).
-  2. **Design snapshot (before any UI task):** refresh `.claude/features/design-system/reference/` with a place card (including its couldn't-load state; a loading state is optional, P17), a place result row with a small photo (and its couldn't-load row), the **attribution colour token** in `tokens.json` (light #1F1F1F or #5E5E5E, dark white, ≥ 4.5:1 on the surfaces it sits on), and the **official Google Maps logo files** (outlined and plain, from the download location T01b records). Commit it on this branch, then run **T16b next** (the token parity test is red until T16b).
+  2. **Design snapshot (before any UI task):** refresh `.claude/features/design-system/reference/` with a place card (including its couldn't-load state; a loading state is optional, P17), a place result row with a small photo (and its couldn't-load row), the **attribution colour token** in `tokens.json` (light #1F1F1F or #5E5E5E, dark white, ≥ 4.5:1 on the surfaces it sits on), and the **official Google Maps logo files**. Logo source and rules (T01b G9, *Hand-off*): download https://developers.google.com/static/maps/documentation/images/Google_Maps_Attribution_Assets.zip (the "Download the Google Maps attribution assets" button on https://developers.google.com/maps/documentation/places/web-service/policies), unzip, and commit **unmodified** with the original file names under `.claude/features/design-system/reference/assets/google-maps/`: the **outlined** logo (for over the photo) and the **non-outlined** logo (plain surfaces); SVG if the zip has it, else PNG; if it has light and dark variants, include both (dark theme). Usage rules the snapshot and T16b follow: never recolour, crop, redraw or otherwise modify; keep the aspect ratio; 16–19 px high (we use 18 px); clear space ≥ 10 px left, right and top and ≥ 5 px below; accessible contrast with the background; label "Google Maps". The repo is private, so committing is self-hosting, not redistribution. Optional (not required by T01b's reading): a footer line "Google Maps is a trademark of Google LLC.". Commit it on this branch, then run **T16b next** (the token parity test is red until T16b).
   3. **Google Cloud (before the key is in any Vercel environment, because Preview spends too):**
+     - **Required:** the billing account's address is **outside the EEA** (user confirmed 2026-11-16; T01b item 12, P22). If that ever changes, stop: the EEA Places permitted uses don't clearly cover this feature, and the spec goes back to the product-manager.
      - Create a project for this app; enable **Places API (New)** only; create an API key restricted to it.
+     - Prices (T01b G2): Place Details Enterprise $20.00 / 1,000 global, free 1,000 / month (India list $6.00 / 1,000, free 7,000 / month).
      - Set daily quotas per method (names as T01b records): **Text Search (SearchText) 400/day**, **Place Details (GetPlace) 2,500/day**, **Place Photos (GetPhotoMedia) 3,000/day**. Worst day ≈ $85 before free allowances ($14 + $50 + $21). Keep Place Details about 6 × Text Search: if details run out first, pools still build but every card shows "couldn't load".
      - Add a billing budget alert (budgets don't cap; quotas do).
   4. **For manual checks:** the key in local `.env.local` (plus `OPENAI_API_KEY`; `LLM_CALL_LOG=on` locally only for AT51's query review).
@@ -520,6 +527,8 @@ All copy from the spec's *Proposed copy*. Mobile-first, tokens only, ported from
 - **P17 Loading state** for a card whose fetch is still in flight (the person swiped faster than 1 fetch): kind tile, label, "Loading…", Like/Pass allowed. Not in the spec; the smallest honest state. The snapshot may define it; otherwise T17 uses the couldn't-load layout without message or button.
 - **P18 Bounds are a separately nullable group** and the daily cleanup erases bounds ≥ 29 days old (belt and braces for R48 if cleanup ever skips days).
 - **P19 A photo shows only with full credit** (author name, Google profile link, "View photo" link) and a photo name belonging to that place ID; otherwise the emoji tile. The avatar is card-only (A12).
+- **P21 Photo media in two hops (user decision, 2026-11-16).** `fetchPhotoMedia` asks Place Photos with `skipHttpRedirect=true` (key header, `redirect: "error"`) and gets JSON `{ photoUri }`; it then fetches `photoUri` with no headers, `redirect: "error"`, only on `lh[3-6].googleusercontent.com` (the avatar limits). Why: with `redirect: "follow"` the key header could be re-sent to the redirect target; now the key never leaves `places.googleapis.com`. Same Place Photos price (one billed request); the image host isn't billed (*assumption*, M12 checks the host).
+- **P22 Billing address outside the EEA** (user confirmed, 2026-11-16). Inside the EEA, the Places API EEA Permitted Uses would limit Places content to nine uses that don't clearly include this feature (T01b item 12). It's a required *Manual setup* line, not code.
 - **P20 Photo `Cache-Control: private, no-store`** (T01 Hand-off). Risk: a browser may re-request a photo when the "next" card becomes current (about +$0.11 per session at worst). The client reuses the same `src` string, so in-document image reuse usually avoids it.
 - **Risk: details quota runs out** → every card couldn't-load until midnight Pacific; pools keep building. Mitigated by the 6× quota ratio.
 - **Risk: a moved or obsolete place ID** → details 404 → couldn't-load. T01b item 9 records Google's guidance; the pool is never changed (R46).
@@ -644,13 +653,14 @@ Fully testable end to end only after T18 (manual M1–M11).
   7. Afterwards: `delete from llm_calls;` locally.
 - **M9 (AT14, AT29):** psql: a session `pool_status='pending'` with both picks `created_at = now() - interval '21 seconds'` → reloading gives "1 of 5" curated cards, log `places_fallback:stuck`, texts and queries null; with `19 seconds` → still the waiting screen.
 - **M10 (AT49, AT50):** commit order (snapshot before T16b and every UI task), CLAUDE.md and the four spec History lines.
+- **M12 (P19, P21; T01b G6/G7; with a real key, before the PR, by the user or a local session):** for one real place, call Place Details with `DETAILS_FIELD_MASK` and Place Photos with `skipHttpRedirect=true` (e.g. `curl` with the key in a local shell, never committed or logged) and record in the PR: (1) the host and format of `photos[0].googleMapsUri`: it must match `GOOGLE_LINK_HOST_RE` (`*.google.com`); if it's another Google host (e.g. `maps.app.goo.gl`), widen the regex to that exact host (mechanical fix) or every photo shows as an emoji tile; (2) the host of the returned `photoUri` and of `authorAttributions[0].photoUri`: both must match `AVATAR_HOST_RE`, else photos/avatars never show (widen to the exact observed host); (3) whether fetching each without headers redirects (with `redirect: "error"` a redirect means no image). Expected: all three pass and M5.1 shows photos with credit and avatar.
 - **M11 (AT57):** psql: a built session's `area_bounds_at = now() - interval '19 days'` → "Swipe again" → the new session's `area_bounds_at` equals the old one. With `21 days` → the new session's `area_bounds_at` ≈ now (one lookup). Set any session's `area_bounds_at = now() - interval '29 days'`, run `npm run db:cleanup` → its bounds and `area_bounds_at` are null, text and place ID kept.
 
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
 | T01 | Verify Google terms and API facts | opus | none | A | done |
-| T01b | Verify Place Details, avatars, logo files and the fetch-on-view reading | opus | T01 | A | todo |
+| T01b | Verify Place Details, avatars, logo files and the fetch-on-view reading | opus | T01 | A | done |
 | T02 | Schema: places sessions, picks text, pool place IDs, card check, cleanup | sonnet | T01b | B | todo |
 | T03 | Core: places chips, kinds, shared types, text checks | sonnet | T01b | B | todo |
 | T04 | Core: area classification, bounds age, search plan, eligibility | sonnet | T03 | C | todo |

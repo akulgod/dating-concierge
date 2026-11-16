@@ -41,7 +41,7 @@ export function kindLabel(kind: PlaceKind): string;
 export function chipLabel(id: PlacesChipId): string;
 
 export const PLACE_ID_RE = /^[A-Za-z0-9_-]{1,300}$/;
-export const PHOTO_NAME_RE = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;   // also ≤ 500 chars where used
+export const PHOTO_NAME_RE = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;   // also ≤ 1000 chars where used (T01b)
 export const AVATAR_HOST_RE = /^lh[3-6]\.googleusercontent\.com$/;
 export const GOOGLE_LINK_HOST_RE = /^(?:[a-z0-9-]+\.)*google\.com$/;
 export type PhotoSize = "card" | "row" | "avatar";
