@@ -1,6 +1,7 @@
 // Builds one participant's deck from their own picks, exactly once (async-swipe R3, R4).
 // No server-only import and no db imports: dependencies are injected so this is unit-testable.
 import type { LogEvent } from "@/lib/core/log-event";
+import { toCatalogueCategories } from "@/lib/core/places";
 import { selectDeck, type DeckCandidate } from "@/lib/core/select-deck";
 
 export const PICK_STALE_MS = 30_000;
@@ -43,6 +44,6 @@ export async function buildParticipantDeck(
     return "no_activities";
   }
 
-  const deck = selectDeck(catalogue, { categories: pick.categories, matchedIds }, participantId);
+  const deck = selectDeck(catalogue, { categories: toCatalogueCategories(pick.categories), matchedIds }, participantId);
   return (await deps.setDeckIfUnset(participantId, deck)) === "set" ? "built" : "already_built";
 }

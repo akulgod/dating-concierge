@@ -1,13 +1,22 @@
 import type { LogEvent } from "@/lib/core/log-event";
-import { PicksInputSchema } from "@/lib/core/picks-input";
+import { chipsMatchSet, PicksInputSchema } from "@/lib/core/picks-input";
+import type { ChipSet } from "@/lib/core/places";
+import { keepableFreeText } from "@/lib/core/text-checks";
 import type { View } from "@/lib/core/view";
 
 export type SubmitPicksDeps = {
-  loadView(code: string): Promise<{ view: View; sessionId: string | null; participantId: string | null }>;
+  loadView(code: string): Promise<{
+    view: View;
+    sessionId: string | null;
+    participantId: string | null;
+    chipSet: ChipSet;
+    poolPending: boolean;
+  }>;
   claim(participantId: string, categories: string[], pending: boolean): Promise<"claimed" | "exists">;
-  matchInterests(text: string, sessionId: string): Promise<string[]>;
-  fill(participantId: string, matchedIds: string[]): Promise<void>;
+  matchInterests(text: string, sessionId: string, places: boolean): Promise<{ ids: string[]; query: string | null }>;
+  fill(participantId: string, f: { matchedIds: string[]; freeText: string | null; query: string | null }): Promise<void>;
   ensureDeck(participantId: string): Promise<void>;
+  schedulePoolBuild(sessionId: string): void;
   log(event: LogEvent): void;
 };
 
@@ -28,11 +37,14 @@ export async function handlePicksSubmission(
 
   let sessionId: string;
   let participantId: string;
+  let poolPending: boolean;
   try {
     const v = await deps.loadView(code);
     if (v.view !== "picks" || !v.participantId || !v.sessionId) return "done";
     sessionId = v.sessionId;
     participantId = v.participantId;
+    poolPending = v.poolPending;
+    if (!chipsMatchSet(categories, v.chipSet)) return "invalid";
     if ((await deps.claim(participantId, categories, text !== null)) === "exists") return "done";
   } catch {
     deps.log("picks_failed");
@@ -40,15 +52,19 @@ export async function handlePicksSubmission(
   }
 
   if (text !== null) {
-    let ids: string[];
+    let found: { ids: string[]; query: string | null };
     try {
-      ids = await deps.matchInterests(text, sessionId);
+      found = await deps.matchInterests(text, sessionId, poolPending);
     } catch {
       deps.log("picks_match_failed");
-      ids = [];
+      found = { ids: [], query: null };
     }
     try {
-      await deps.fill(participantId, ids);
+      await deps.fill(participantId, {
+        matchedIds: found.ids,
+        freeText: poolPending ? keepableFreeText(text) : null,
+        query: poolPending ? found.query : null,
+      });
     } catch {
       deps.log("picks_fill_failed");
     }
@@ -58,6 +74,13 @@ export async function handlePicksSubmission(
     await deps.ensureDeck(participantId);
   } catch {
     deps.log("deck_build_failed");
+  }
+  if (poolPending) {
+    try {
+      deps.schedulePoolBuild(sessionId);
+    } catch {
+      deps.log("places_build_failed");
+    }
   }
   return "done";
 }

@@ -155,4 +155,17 @@ describe("buildParticipantDeck", () => {
     const allowed: LogEvent[] = ["deck_stale_pick_resolved", "deck_no_active"];
     [...a.store.logs, ...b.store.logs].forEach((e) => expect(allowed).toContain(e));
   });
+
+  it("AT16/AT27: places chips map to catalogue categories", async () => {
+    const s = makeStore({ p1: pick(["eat", "drinks", "coffee"], []) });
+    await buildParticipantDeck(s.deps, input("p1"));
+    expect(s.store.picks.get("p1")?.deck).toEqual(selectDeck(CATALOGUE, { categories: ["food-drink", "chill"], matchedIds: [] }, "p1"));
+  });
+
+  it("classic chips unchanged", async () => {
+    const s = makeStore({ p1: pick(["chill", "active", "culture"], []) });
+    await buildParticipantDeck(s.deps, input("p1"));
+    const expected = selectDeck(CATALOGUE, { categories: ["chill", "active", "culture"], matchedIds: [] }, "p1");
+    expect(s.store.picks.get("p1")?.deck).toEqual(expected);
+  });
 });

@@ -1,7 +1,7 @@
 # T13: Picks submit for places sessions
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03 (`chipsMatchSet`, `keepableFreeText`, `toCatalogueCategories`), T08 (`matchPlacesInterestsWithEnv`), T12 (`SessionView.chipSet`, `session.poolStatus`; `db/picks.ts` edited after T12)
 Parallel group: G (with T14b; disjoint files)
@@ -102,3 +102,4 @@ The raw text goes only to `matchInterests` and (when keepable) `fill`. It never 
 - The pool build itself (T10) and the stuck rule (T12).
 
 ## Notes / blocked reason
+No deviations. `fillPick` casts the null `freeText`/`query` to `string` because the generated rpc types mark them non-null (the SQL function accepts null). Classic chips reach `selectDeck` in `CATEGORY_IDS` order via `toCatalogueCategories`; the test asserts the deck equals today's for the same seed.

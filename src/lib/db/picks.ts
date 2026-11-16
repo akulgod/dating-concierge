@@ -15,17 +15,23 @@ export async function claimPicks(
       { onConflict: "participant_id", ignoreDuplicates: true },
     )
     .select("participant_id");
-  if (error) throw error;
+  if (error) throw new Error("claimPicks failed");
   return data.length === 1 ? "claimed" : "exists";
 }
 
-export async function fillMatchedIds(participantId: string, matchedIds: string[]): Promise<void> {
-  const { error } = await db()
-    .from("picks")
-    .update({ matched_ids: matchedIds })
-    .eq("participant_id", participantId)
-    .is("matched_ids", null);
-  if (error) throw error;
+/** Finish the free-text step. The call carries free text, so a failure throws a fixed error, never the PostgrestError. */
+export async function fillPick(
+  participantId: string,
+  f: { matchedIds: string[]; freeText: string | null; query: string | null },
+): Promise<void> {
+  const { error } = await db().rpc("fill_pick", {
+    p_participant_id: participantId,
+    p_matched_ids: f.matchedIds,
+    // The generated types mark nullable text args as string; the function accepts null.
+    p_free_text: f.freeText as string,
+    p_place_query: f.query as string,
+  });
+  if (error) throw new Error("fillPick failed");
 }
 
 export async function resolveStalePick(participantId: string): Promise<void> {
