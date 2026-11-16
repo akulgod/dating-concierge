@@ -58,7 +58,7 @@ Activity cards and the live-match pop-up are unchanged.
 1. Confirm the snapshot precondition. Read the place card component doc. Write the source tests; see them fail.
 2. Implement the two components, then the deck switch.
 3. **Manual** (M5, M6; `npm run dev`, real keys in `.env.local`, two browsers, a built pool):
-   1. A card shows the photo, name, short area (no street), "4.5 ★ (1,203)"-style rating, price symbols with the screen-reader label, "Open in Google Maps", and the attribution. Check light and dark themes.
+   1. A card shows the photo, name, short area (no street), "4.5 ★ (1,203)"-style rating, price symbols with the screen-reader label (₹ on an Indian place, £ on a London one; a place with a price level but no currency from Google shows `$`), "Open in Google Maps", and the attribution. Check light and dark themes.
    2. Reload at card 3 → the network panel shows exactly two `/photo/` requests (cards 3 and 4), each `Cache-Control: private, no-store`; no request to any Google host.
    3. Block `*/photo/*` in devtools → the emoji tile shows, swiping and buttons still work, and the server log has `places_photo_failed` (if the request reached the server) or nothing (if blocked client-side).
    4. Tap "Open in Google Maps" → a new tab at the right place; devtools shows no `Referer` request header; the card didn't swipe.

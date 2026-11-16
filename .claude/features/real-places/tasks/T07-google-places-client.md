@@ -28,7 +28,7 @@ export type PlacesFallbackReason = PlacesFailure | "too_few" | "stuck";
 //   `places_fallback:${PlacesFallbackReason}` | "area_unresolved" | "area_too_precise" | "area_lookup_failed"
 //   | "places_photo_failed" | "places_rank_fallback" | "places_build_failed" | "session_create_failed"
 ```
-Update its header comment to also name real-places (never log area, free text, query, Google bodies, place names or photo references).
+Update its header comment to also name real-places (never log area, free text, query, Google bodies, place names or photo references). `places_build_failed` and `session_create_failed` go beyond R33's list by the user's decision of 2026-11-16 (spec *Amendments*): `places_build_failed` = an unexpected exception in the pool build or its scheduling; `session_create_failed` = any failure in `createSession`, replacing its `console.error(err)`.
 
 **`src/lib/places/google.ts`** (no `server-only`; key and fetch injected):
 ```ts
@@ -133,6 +133,7 @@ GOOGLE_PLACES_API_KEY=
 - "honours the 3 s abort, no retry": stub resolves after 3.1 s → `timeout`, one call.
 - "parses a full place": a fixture place with every field →
   - the exact `RawPlace` (price `PRICE_LEVEL_MODERATE` → 2, currency `INR`, shortArea from `neighborhood` over `locality`, photo name and author);
+  - a place with `priceLevel` but no `priceRange` → `priceLevel` set and `priceCurrency: null`; `priceRange` with only `endPrice` → `priceCurrency: null` (only `startPrice.currencyCode` is read);
   - a place with only `id` → all nulls / `[]`;
   - a place without `id` is dropped;
   - `{}` → `[]`.
@@ -142,6 +143,7 @@ GOOGLE_PLACES_API_KEY=
   - `"../secret"` → `invalid_response`, zero calls;
   - `text/html` → `invalid_response`; `content-length` 6,000,000 → `invalid_response`; 500 → `server_error`.
 - "AT41: never logs": across all the cases above, every console spy has zero calls; a returned failure object has only the key `ok` and `reason`; no input text (`"ramen"`, the area) appears in any returned value for failures.
+- "fixed log names" (in `google.test.ts`, importing `logEvent`): `logEvent("places_build_failed")` and `logEvent("session_create_failed")` each produce exactly one `console.warn` call, `[preferences] places_build_failed` / `[preferences] session_create_failed` (typecheck proves both are in `LogEvent`).
 - "AT37/AT48: no details endpoint": the module's exports are exactly the documented names (`Object.keys(await import("./google"))` sorted).
 
 `src/app/places-privacy.test.ts`: the six scans listed under *Design* (read files with `readdirSync(..., { recursive: true })`, excluding `*.test.ts`, as `async-swipe-copy.test.ts` does), named "AT46/AT47: key only in places/server.ts", "AT47: no NEXT_PUBLIC_GOOGLE", "AT33: no Google hosts in src/app", "R7: no geolocation", "R33: google.ts never logs", "AT48: no details endpoint".

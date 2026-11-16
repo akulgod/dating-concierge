@@ -24,7 +24,7 @@ CLAUDE.md describes real places as built: the new principle-1 and principle-5 ex
    - (b) "Exception (real-places free text and query): in a session with a resolved area and no decided pool, the per-person OpenAI call at submit also returns `query`, a model-written place search (≤ 40 chars, ≤ 6 words, letters, digits, spaces and `' - & ,` only, no contact-like content; anything else is discarded and that person gets chip searches only). Each participant's trimmed free text (≤ 200 chars) and accepted query are stored with their picks from submit until the session's pool is decided. Google Places receives only the query (one person's query per request, no identifiers), never the raw text. OpenAI receives the raw text in the per-person call and again in the one ranking call (labelled person 1 / person 2). Both are erased in the same write that stores the pool or the fallback, and otherwise by the daily cleanup once the session has expired (at most 7 days plus up to a day). Raw text containing `@`, `http`, `www.` or 7+ consecutive digits is never stored. Neither is ever logged, shown to anyone after submit (its author included) or sent to a browser. This supersedes preferences R8, and amends R21 and R26, for these sessions only. In other sessions the per-person request is byte-identical to before. llm-call-log logs the per-person call as before, so in places sessions its row includes the query instruction and the model's `query`; the request is still identical with logging on or off. Remove with the feature."
 2. **Principle 5:**
    - add a known exception for Google's retention of the area text, kind terms and model-written queries, worded from T01's item-5 row, with the source URL and the date checked;
-   - note the pool snapshot: "Per pool card, the place's name, short area, rating, count, price level, photo reference and attribution are stored for the session's life (deleted with it)", plus T01's terms-check outcome (and `price_currency` if the user chose Question 1 (a)).
+   - note the pool snapshot: "Per pool card, the place's name, short area, rating, count, price level and price currency code, photo reference and attribution are stored for the session's life (deleted with it)" (the currency code is the spec amendment of 2026-11-16), plus T01's terms-check outcome.
 3. **Principle 6:** add "The browser never talks to Google: photos are proxied by the server, and Maps links send no referrer."
 4. **Out of scope:** "location" becomes "location beyond the typed area (real-places)"; "live APIs" excepts Google Places (real-places) as well as OpenAI.
 5. **OpenAI API:**
@@ -34,7 +34,7 @@ CLAUDE.md describes real places as built: the new principle-1 and principle-5 ex
    - server-only `GOOGLE_PLACES_API_KEY`, read only by `src/lib/places/server.ts` (Vercel Production and Preview, `.env.local`; never CI, cloud env or `NEXT_PUBLIC_*`);
    - the daily quotas as the spend cap;
    - the deploy order (quotas → `db push` → env var → merge);
-   - the fixed `places_*`, `area_*` and `session_create_failed` logEvent names;
+   - the fixed `places_*` (including `places_build_failed`), `area_*` and `session_create_failed` logEvent names (the last two added by the spec amendment of 2026-11-16; `session_create_failed` replaced `createSession`'s `console.error(err)`);
    - "Google content stored only as the pool snapshot and the area's place ID and bounds"; no Place Details calls;
    - the photo endpoint gate (`/s/[code]/photo/[card]`, `canServePhoto`, `private, no-store`).
 7. **Current status** and **architecture:**

@@ -442,6 +442,11 @@ That's roughly **$0.22–0.38 per completed session** if each person loads each 
 ## Open questions
 None. Both questions from the second draft are resolved (D22, D23).
 
+## Amendments (plan review, 2026-11-16)
+The user approved two small extensions while reviewing the plan:
+1. **R29 stored fields:** each pool card also stores the 3-letter currency code from Google's price range (`price_currency`), so the R25 price symbols match the place's currency (for example ₹ or £). When Google gives no currency, the card shows `$`.
+2. **R33 log names:** two more fixed `logEvent` names, `places_build_failed` (an unexpected error during the pool build) and `session_create_failed` (any failure creating a session; it replaces the `console.error(err)` in `createSession`, which could quote the area).
+
 ## History
 - 2026-11-15 draft written from the user's decisions D1–D8.
 - 2026-11-15 revised with the user's answers to the 13 open questions (D9–D21): area required; places chip set with fallback mapping; raw free text stored until the pool is decided, then erased, and sent to Google and the ranking call; 7-day place snapshot (replacing fetch-on-view, so Place Details calls and the "couldn't load" screen are gone); photos on match rows; closed places excluded; no notice; ranking not logged; "Swipe again" reuses the area; design snapshot refresh and terms check as build preconditions. Requirements renumbered R1–R42, tests AT1–AT51. Two new open questions.

@@ -39,7 +39,7 @@ On results, matched places show the snapshot's place result row: small photo, na
 1. Confirm the snapshot precondition. Write or extend the tests; see them fail.
 2. Implement.
 3. **Manual** (M6; two browsers, real keys, a built pool):
-   1. Both like places 3 and 6 → both see "You both said yes to:" with those two in pool order, each with a small photo (≤ 200 px, `?size=row`), name, area, rating, price, Maps link and attribution; "Ideas around <area>" shows.
+   1. Both like places 3 and 6 → both see "You both said yes to:" with those two in pool order, each with a small photo (≤ 200 px, `?size=row`), name, area, rating, price (the card's own currency symbol, same as on its swipe card; `$` when it has none), Maps link and attribution; "Ideas around <area>" shows.
    2. The network panel on results with 2 matches (and no near-misses) → exactly 2 `/photo/` requests.
    3. Zero matches → "No perfect match this time.", near-miss rows with emoji tiles and **no** `/photo/` request, and "Swipe again". No round 2.
    4. "Swipe again" → a new start screen with the same "Ideas around <area>"; the server made no lookup (with a key: no new Text Search in Google Cloud metrics within the minute; with no key: the log shows nothing).

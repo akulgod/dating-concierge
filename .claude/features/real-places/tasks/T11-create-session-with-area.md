@@ -45,7 +45,7 @@ Steps:
 2. **Typed area:** `p = parseArea(input.area)`; `empty` → `{ ok: false, error: "area_empty" }`; `invalid` → `area_invalid` (no Google call). `r = await resolveArea(p.area)`:
    - not ok → `log(r.reason === "no_key" ? "places_fallback:no_key" : "area_lookup_failed")`, `area = null` (R4, no retry);
    - ok → `c = classifyArea(r.value)`: `not_found` → `log("area_unresolved")`, return `area_not_found`; `too_precise` → `log("area_too_precise")`, return `area_too_precise`; `ok` → `area = { text: p.area, placeId: c.placeId, bounds: c.bounds }`.
-3. **Insert** (as today's action): up to 3 attempts of `generateCode()` + `insertSession({ code, area })` until it isn't `"code_taken"`, else `log("session_create_failed")` → `failed`. Then `{ token, tokenHash } = newToken()`; `insertCreator(id, tokenHash)`; if that throws, `await deleteSession(id)` and fail. Steps 1–3 are wrapped in try/catch: any throw → `log("session_create_failed")` → `failed`. The error is never read or logged.
+3. **Insert** (as today's action; `session_create_failed` is a fixed `logEvent` name added by the user's decision of 2026-11-16 and replaces today's `console.error(err)`): up to 3 attempts of `generateCode()` + `insertSession({ code, area })` until it isn't `"code_taken"`, else `log("session_create_failed")` → `failed`. Then `{ token, tokenHash } = newToken()`; `insertCreator(id, tokenHash)`; if that throws, `await deleteSession(id)` and fail. Steps 1–3 are wrapped in try/catch: any throw → `log("session_create_failed")` → `failed`. The error is never read or logged.
 4. Ok → `{ ok: true, sessionId, code, token }`.
 
 **`src/lib/db/create-session.ts`**:

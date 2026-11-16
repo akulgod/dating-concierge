@@ -70,7 +70,7 @@ create table public.pool_cards (
   rating numeric(2,1) check (rating is null or rating between 1 and 5),
   rating_count integer check (rating_count is null or rating_count >= 0),
   price_level smallint check (price_level is null or price_level between 1 and 4),
-  price_currency text check (price_currency is null or price_currency ~ '^[A-Z]{3}$'),  -- Question 1
+  price_currency text check (price_currency is null or price_currency ~ '^[A-Z]{3}$'),  -- ISO 4217 code from Google's priceRange (spec amendment 2026-11-16)
   photo_name text check (photo_name is null or char_length(photo_name) between 1 and 500),
   photo_author_name text check (photo_author_name is null or char_length(photo_author_name) between 1 and 200),
   photo_author_uri text check (photo_author_uri is null or (char_length(photo_author_uri) <= 500 and photo_author_uri ~ '^https://')),
@@ -185,7 +185,7 @@ grant execute on function public.erase_expired_pick_texts() to service_role;
 
 - **Cleanup:** `scripts/db-cleanup.mjs` calls `erase_expired_pick_texts` first (always runs, like the purge), then deletes sessions as today (which cascades to participants, picks, swipes and `pool_cards`), then purges `llm_calls`. `cleanup.yml` is unchanged.
 - `src/lib/database.types.ts` regenerated with `npm run db:types`.
-- The snapshot fields are exactly R29 plus `price_currency` (Question 1) and our own `id`, `session_id`, `position`, `created_at`.
+- The snapshot fields are exactly R29 plus `price_currency` (user decision 2026-11-16, recorded in the spec's *Amendments*) and our own `id`, `session_id`, `position`, `created_at`.
 
 ## Access control
 No accounts. The browser never talks to Supabase or Google (principles 6, R26). Every rule is a server check that the page, Server Actions and the photo route share.
@@ -333,7 +333,7 @@ export function canServePhoto(i: { now: Date; expiresAt: Date; poolStatus: strin
 // now < expiresAt && poolStatus === "built" && isParticipant && card !== null && card.photoName !== null
 ```
 
-**`place-card.ts`** (T05): `formatRating(rating, count)` → `"4.5 ★ (1,203)"`, `"4.5 ★"` with no count, `null` with no rating; `currencySymbol(code)`: INR ₹, GBP £, EUR €, JPY ¥, USD $, null/other `$`; `formatPrice(level, code)` → `{ text: symbol.repeat(level), label: "Price level 2 of 4" }` or `null`; `mapsUrl(placeId, name)` → `https://www.google.com/maps/search/?api=1&query=<encodeURIComponent(name)>&query_place_id=<encodeURIComponent(placeId)>`; `photoSrc(code, cardId, size)` → `/s/<code>/photo/<cardId>?size=<size>`; and the types:
+**`place-card.ts`** (T05): `formatRating(rating, count)` → `"4.5 ★ (1,203)"`, `"4.5 ★"` with no count, `null` with no rating; `currencySymbol(code)`: INR ₹, GBP £, EUR €, JPY ¥, USD $, null/missing/other `$` (per-card currency, user decision 2026-11-16); `formatPrice(level, code)` → `{ text: symbol.repeat(level), label: "Price level 2 of 4" }` or `null`; `mapsUrl(placeId, name)` → `https://www.google.com/maps/search/?api=1&query=<encodeURIComponent(name)>&query_place_id=<encodeURIComponent(placeId)>`; `photoSrc(code, cardId, size)` → `/s/<code>/photo/<cardId>?size=<size>`; and the types:
 ```ts
 export type PlaceInfo = { kind: PlaceKind; shortArea: string | null; rating: string | null;
   price: { text: string; label: string } | null; mapsUrl: string;
@@ -541,9 +541,9 @@ All copy from the spec's *Proposed copy*. Mobile-first, tokens only, existing co
    - A source test bans `googleapis.com`, `googleusercontent.com` and `gstatic.com` under `src/app/`, `GOOGLE_PLACES_API_KEY` outside `src/lib/places/server.ts`, and `navigator.geolocation` anywhere in `src/`.
 7. **Analytics:** no new events. Photo URLs live under `/s/<code>/…`, and the existing mask covers page views only (photos aren't page views). `beforeSend` is unchanged.
 - **Logging (R33):**
-  - New fixed `logEvent` names only.
+  - New fixed `logEvent` names only: R33's list plus `places_build_failed` and `session_create_failed` (spec amendment 2026-11-16).
   - Every new db function throws fixed errors.
-  - `createSession` stops `console.error(err)` (an insert error could quote the area).
+  - `createSession` (and `deleteSession`) stop `console.error(err)` (an insert error could quote the area); `session_create_failed` replaces it.
   - Flow tests spy on `console.*` and assert only fixed strings appear (AT41).
 
 ## Ops & config
@@ -579,8 +579,8 @@ All copy from the spec's *Proposed copy*. Mobile-first, tokens only, existing co
 - **P8 Fairness target is `min(3, available)`**, which is what AT28's "guest has only 2 → both are in the pool" requires.
 - **P9 `places_rank_fallback` is logged whenever fewer than 8 valid refs survive**, including when the call fails.
 - **P10 Maps link query is the place name** (`query_place_id` is what's used; `query` is required by Maps URLs and is only a fallback). It carries no session data. AT36's "only Google Maps and the place ID" is read as "no code, session id or area".
-- **P11 Two extra fixed log names** beyond R33's list: `places_build_failed` (an unexpected exception in the build, for example a DB error) and `session_create_failed` (replaces today's `console.error(err)` in `createSession`, which could quote the area). Question 2.
-- **P12 `pool_cards.price_currency`**, one field beyond R29's list, for the "₹ / $" copy. Question 1.
+- **P11 Two extra fixed log names** beyond R33's list: `places_build_failed` (an unexpected exception in the build, for example a DB error) and `session_create_failed` (replaces today's `console.error(err)` in `createSession`, which could quote the area). Confirmed by the user 2026-11-16 (spec *Amendments*).
+- **P12 `pool_cards.price_currency`**, one field beyond R29's list, for the "₹ / $" copy: each card stores Google's `priceRange.startPrice.currencyCode` (sanitised to `^[A-Z]{3}$`, else null), and the UI shows `$` when it's null or unknown. Confirmed by the user 2026-11-16 (spec *Amendments*).
 - **P13 `pool_cards.created_at`** is our own timestamp. It's used by the AT51 timing SQL.
 - **Risk: `Cache-Control: no-store` photos may be fetched twice per card** (once as the "next" preview, once as the current card), about +$0.11 per session. R27's "current + next" still holds. T01 reports whether a browser-private cache would be allowed; changing it is a later decision.
 - **Risk: "Koregaon Park, Pune" could resolve to a park, not the neighbourhood.** Text Search returns the best match, and a park is an establishment (too precise). T01 checks whether a region-type filter exists for Text Search. AT51 (M8) measures it.
@@ -733,10 +733,6 @@ Parallel: tasks in the same group touch disjoint files.
 Run parallel tasks only in separate worktrees or cloud sessions; otherwise run in ID order. `src/app/s/[code]/page.tsx` is edited by T06, T12, T16 and T18, in that order. `src/app/s/[code]/actions.ts` is edited by T13 only; `places-privacy.test.ts` is created by T07 and extended by T12, T14 and T17 (never in parallel).
 
 ## Questions for the user
-1. **Price symbol (R25 copy vs R29 field list).** The copy wants "₹" for Indian places, but R29's snapshot list has only "price level", and Google's level carries no currency.
-   - (a) **Recommended:** store each card's 3-letter currency code from Google's price range (one extra snapshot field, `price_currency`), with `$` when Google gives none.
-   - (b) Always show `$`–`$$$$`.
-   - (c) Store one currency for the session, derived from the area at create (an extra area field instead).
-2. **Two extra fixed log names (R33's list).**
-   - (a) **Recommended:** add `places_build_failed` (an unexpected error during the pool build) and `session_create_failed` (replaces today's `console.error(err)` in `createSession`, which could quote the area after this change).
-   - (b) Log nothing for those cases (the stuck fallback still logs `places_fallback:stuck` 20 s later).
+None open. Answered 2026-11-16:
+1. **Price symbol:** option (a), per-card currency. `pool_cards.price_currency` stores the 3-letter code from Google's price range; `currencySymbol` falls back to `$` when it's missing or unknown (P12; T02, T05, T07, T10, T17, T18).
+2. **Log names:** option (a), add both. `places_build_failed` and `session_create_failed` are fixed `logEvent` names; `session_create_failed` replaces the `console.error(err)` in `createSession` (P11; T07, T10, T11, T13).

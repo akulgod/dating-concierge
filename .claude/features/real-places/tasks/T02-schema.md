@@ -210,7 +210,7 @@ File `supabase/tests/real_places.test.sql`: `begin; … select plan(N); … sele
 - S2 = places session with no area (`chip_set 'places'`, all area null, `pool_status` null), with a creator C2 and picks `array['eat','drinks','coffee']`, `matched_ids` null;
 - S3 = a classic session inserted **without** `chip_set` (it must default to `classic`).
 
-A `cards8` jsonb literal of 8 valid cards (positions 1–8, distinct place ids, kinds from the list, ratings like 4.5) is used by the decide tests.
+A `cards8` jsonb literal of 8 valid cards (positions 1–8, distinct place ids, kinds from the list, ratings like 4.5) is used by the decide tests. Card 1 has `price_level 2, price_currency 'INR'`; card 2 has `price_level 3` and no `price_currency` key (Google gave no price range); the rest have `price_currency` null.
 
 Schema and access:
 1. `has_column` / `col_type_is` for `sessions.chip_set` (text, `col_not_null`, `col_default_is 'classic'`), `area_text`, `area_place_id`, `area_south`…`area_east` (double precision), `pool_status`, `pool_claimed_at` (timestamptz); `picks.free_text`, `picks.place_query`.
@@ -242,10 +242,10 @@ Pool claim and outcome (AT13, AT14, AT20):
 19. `with u as (update public.sessions set pool_claimed_at = now() where id = S1 and pool_status = 'pending' and pool_claimed_at is null returning 1) select count(*)` → 1; a second identical statement → 0.
 20. Fill G1 with text `'rooftop bar with Sam'` and query `'rooftop bar'`.
 21. `decide_pool_built(S1, <7 cards>)` → `throws_ok 23514`; afterwards (still in the test transaction, since the function failed as one unit) S1 is `pending`, 0 `pool_cards` for S1, and C1/G1 still hold their text (nothing half-written).
-22. `decide_pool_built(S1, cards8)` → `true`; then **in one select**: S1 `pool_status = 'built'`, 8 `pool_cards` for S1, and 0 picks of S1 with `free_text` or `place_query` not null (AT13).
+22. `decide_pool_built(S1, cards8)` → `true`; then **in one select**: S1 `pool_status = 'built'`, 8 `pool_cards` for S1, and 0 picks of S1 with `free_text` or `place_query` not null (AT13). Also: S1's position-1 card has `price_currency = 'INR'` and its position-2 card has `price_level = 3` with `price_currency` null (the per-card currency is stored, and a missing one stays null).
 23. `decide_pool_built(S1, cards8)` again → `false`; `decide_pool_fallback(S1)` → `false`; still 8 cards and `built` (decided once, AT20).
 24. A new pending session S4 with two participants and texts: `decide_pool_fallback(S4)` → `true`; S4 `fallback`; texts and queries null (AT14); `decide_pool_built(S4, cards8)` → `false`, 0 cards.
-25. `pool_cards` checks (`throws_ok 23514` on direct insert): position 9; rating 5.1; price_level 5; `price_currency 'inr'`; a photo author without a photo name; `photo_author_uri 'http://x'`; kind `'cinema'`. `throws_ok 23505`: a duplicate position or place id in one session.
+25. `pool_cards` checks (`throws_ok 23514` on direct insert): position 9; rating 5.1; price_level 5; `price_currency 'inr'`, `'IN'` and `'INRR'`; a photo author without a photo name; `photo_author_uri 'http://x'`; kind `'cinema'`. `throws_ok 23505`: a duplicate position or place id in one session.
 
 Swipes (AT39):
 26. `lives_ok`: G1 swipes an S1 pool card (`insert into swipes (participant_id, activity_id, liked) select G1, id, true from pool_cards where session_id = S1 and position = 2`); C1 swipes a catalogue activity (position 1) too.

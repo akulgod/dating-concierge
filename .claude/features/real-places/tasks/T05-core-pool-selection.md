@@ -86,7 +86,7 @@ export function poolRowToDeckCard(row: PoolCardRow, code: string): DeckCard;
 //            mapsUrl: mapsUrl(placeId, name),
 //            photo: hasPhoto ? { cardSrc: photoSrc(code, id, "card"), rowSrc: photoSrc(code, id, "row"), authorName: photoAuthorName, authorUri: photoAuthorUri } : null } }
 ```
-A `DeckCard` is a superset of `DeckActivity` (`src/lib/db/swipes.ts`), so pool cards render with `ActivityCard` until T17 adds `PlaceCard`. (Currency symbols depend on the user's answer to plan Question 1; with option (b), `currencySymbol` always returns `"$"`.)
+A `DeckCard` is a superset of `DeckActivity` (`src/lib/db/swipes.ts`), so pool cards render with `ActivityCard` until T17 adds `PlaceCard`. Price symbols are per card (user decision 2026-11-16, spec *Amendments*): each card's stored `priceCurrency` picks the symbol, and a missing or unknown code shows `$`.
 
 ## Files
 - Create: `src/lib/core/pool.ts`, `src/lib/core/pool.test.ts`
@@ -121,7 +121,7 @@ A `DeckCard` is a superset of `DeckActivity` (`src/lib/db/swipes.ts`), so pool c
   - name `"  X  "` → `"X"`; a 250-char name → 200 chars;
   - rating 4.56 → 4.6; rating 0, 6 and NaN → null;
   - ratingCount -1 and 2.5 → null;
-  - currency `"inr"` → null, `"INR"` kept;
+  - currency `"inr"`, `"IN"`, `""` and `"INRR"` → null; `"INR"` and `"GBP"` kept; `null` stays null;
   - photo name `"../../etc"` → null with both author fields null;
   - author URI `"http://x"` → null;
   - shortArea `""` → null.
@@ -129,10 +129,11 @@ A `DeckCard` is a superset of `DeckActivity` (`src/lib/db/swipes.ts`), so pool c
 
 `src/lib/core/place-card.test.ts`:
 - "AT32: rating": `(4.5, 1203)` → `"4.5 ★ (1,203)"`; `(4, 12)` → `"4.0 ★ (12)"`; `(4.5, null)` → `"4.5 ★"`; `(null, 50)` → null (never "0").
-- "AT32: price": `(2, "INR")` → `{ text: "₹₹", label: "Price level 2 of 4" }`; `(4, null)` → `"$$$$"`; `(1, "GBP")` → `"£"`; `(3, "XYZ")` → `"$$$"`; `(null, "INR")` → null.
+- "AT32: price": `(2, "INR")` → `{ text: "₹₹", label: "Price level 2 of 4" }`; `(4, null)` → `{ text: "$$$$", label: "Price level 4 of 4" }` (missing currency falls back to `$`); `(1, "GBP")` → `"£"`; `(2, "EUR")` → `"€€"`; `(1, "JPY")` → `"¥"`; `(2, "USD")` → `"$$"`; `(3, "XYZ")` → `"$$$"`; `(null, "INR")` → null.
+- "currencySymbol": `"INR"` → `"₹"`, `"GBP"` → `"£"`, `"EUR"` → `"€"`, `"JPY"` → `"¥"`, `"USD"` → `"$"`, `null` → `"$"`, `"XYZ"` → `"$"`, `"inr"` → `"$"` (codes are matched exactly).
 - "AT36: Maps URL": `mapsUrl("ChIJ+/x", "Café & Co")` → starts with `https://www.google.com/maps/search/?api=1&query=`, contains `query_place_id=ChIJ%2B%2Fx`, and contains no `/s/`, `code` or `session`.
 - "photoSrc": `photoSrc("AbcDef1234", "uuid", "row")` → `/s/AbcDef1234/photo/uuid?size=row`.
-- "poolRowToDeckCard": a full row → the exact `DeckCard` (title = name, category `food-drink` for a restaurant, emoji 🍜, blurb = shortArea, both photo srcs); `hasPhoto: false` → `place.photo === null`; `shortArea: null` → `blurb ""`. The result has no `placeId` or photo-name field at the top level (only inside `mapsUrl`).
+- "poolRowToDeckCard": two rows from one pool, one `priceLevel 2, priceCurrency "INR"` and one `priceLevel 2, priceCurrency null` → `place.price.text` `"₹₹"` and `"$$"` (per card, not per session). A full row → the exact `DeckCard` (title = name, category `food-drink` for a restaurant, emoji 🍜, blurb = shortArea, both photo srcs); `hasPhoto: false` → `place.photo === null`; `shortArea: null` → `blurb ""`. The result has no `placeId` or photo-name field at the top level (only inside `mapsUrl`).
 
 ## Done when
 - [ ] `npm run check` passes
