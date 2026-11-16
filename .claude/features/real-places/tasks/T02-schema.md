@@ -1,7 +1,7 @@
 # T02: Schema: places sessions, picks text, pool place IDs, card check, cleanup
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01b (must be `done`; apply its *Plan corrections* if any concern ID patterns)
 Parallel group: B (with T03, T06, T16b; disjoint files)
@@ -288,3 +288,10 @@ Cascade (AT44):
 - Editing an applied migration. `npx supabase db push` (the user, before merge).
 
 ## Notes / blocked reason
+**DONE.** Migration `supabase/migrations/20261116164538_real_places.sql`.
+
+Deviations:
+- **Place-ID check rewritten.** Postgres regexes allow at most 255 repetitions, so `~ '^[A-Za-z0-9_-]{1,300}$'` throws "invalid regular expression: invalid repetition count(s)" the moment a non-null value is checked. Both checks (`sessions.area_place_id`, `pool_cards.place_id`) are now `char_length(x) <= 300 and x ~ '^[A-Za-z0-9_-]+$'`. Same accepted set as the TS `PLACE_ID_RE` (`{1,300}`), so T03 etc. need no change. T01b had no place-ID plan correction.
+- The migration was first applied with the broken regex on the (fresh, local cloud) DB, then fixed in the file and the two constraints altered by hand to match, instead of a `db reset`. Constraint names `picks_categories_check` and `swipes_activity_id_fkey` were as expected. A fresh `migration up` of the file applies the corrected SQL; it was not replayed from scratch here.
+- `real_places.test.sql` has 109 tests; claim statements (19) are written as `with u as (update ...) select is(count(*)::int, n, ...) from u`, because data-modifying CTEs can't sit in a subselect.
+- `scripts/db-cleanup.mjs` runs both erase steps before the session delete, as specified; `src/lib/database.types.ts` regenerated.

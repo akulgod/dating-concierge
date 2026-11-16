@@ -1,5 +1,6 @@
-// Deletes sessions that expired more than a day ago (cascades to participants, picks and swipes)
-// and llm-call-log rows older than 30 days (llm-call-log R11).
+// In order: erases stored free text and place queries of expired sessions (real-places R11), erases area bounds
+// older than 29 days (real-places R48), deletes sessions that expired more than a day ago (cascades to participants,
+// picks, pool cards and swipes) and purges llm-call-log rows older than 30 days (llm-call-log R11).
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,6 +13,23 @@ if (!url || !key) {
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 const cutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 let failed = false;
+
+// The two erase steps always run, so a missing function never stops the session retention below.
+const { data: erasedTexts, error: textsError } = await db.rpc("erase_expired_pick_texts");
+if (textsError) {
+  console.error(`Free-text erase failed: ${textsError.message}`);
+  failed = true;
+} else {
+  console.log(`Erased stored free text from ${erasedTexts} pick(s) of expired sessions.`);
+}
+
+const { data: erasedBounds, error: boundsError } = await db.rpc("erase_old_area_bounds");
+if (boundsError) {
+  console.error(`Area bounds erase failed: ${boundsError.message}`);
+  failed = true;
+} else {
+  console.log(`Erased area bounds older than 29 days from ${erasedBounds} session(s).`);
+}
 
 const { data, error } = await db.from("sessions").delete().lt("expires_at", cutoffIso).select("id");
 if (error) {

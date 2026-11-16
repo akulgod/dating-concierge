@@ -23,8 +23,8 @@ select col_is_null('public', 'picks', 'deck', 'picks.deck is nullable');
 select has_column('public', 'participants', 'round2_finished_at', 'round2_finished_at exists');
 select col_type_is('public', 'participants', 'round2_finished_at', 'timestamp with time zone', 'round2_finished_at is timestamptz');
 select col_is_null('public', 'participants', 'round2_finished_at', 'round2_finished_at is nullable');
-select columns_are('public', 'picks', array['participant_id', 'categories', 'matched_ids', 'created_at', 'deck'],
-  'picks still has no free-text column');
+select columns_are('public', 'picks', array['participant_id', 'categories', 'matched_ids', 'created_at', 'deck', 'free_text', 'place_query'],
+  'picks columns (real-places adds free_text, place_query)');
 select is(
   (select deck from public.picks where participant_id = 'ffffffff-0000-0000-0000-000000000001'),
   null, 'a new picks row has a null deck');
