@@ -1,7 +1,7 @@
 # T11: Create session with an area, and Swipe again (server)
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02 (columns), T04 (`classifyArea`, `canCopyBounds`), T07 (`lookupAreaWithEnv`, log events)
 Parallel group: D (with T05, T07b, T09; disjoint files)
@@ -111,3 +111,7 @@ Steps (one `now = deps.now()` per call):
 - The landing form and `TextInput` (T15); the hidden `fromCode` on results (T18). Anything about pools after create (T10, T12, T13).
 
 ## Notes / blocked reason
+- Missing `area` (null from `formData.get`) is mapped to empty in the flow (`input.area ?? ""`), because `parseArea(null)` returns `invalid` but AT1 wants `area_empty`.
+- `fromCode` is validated with a Zod `string().refine(isValidCode)` in the flow; `parseArea` covers the area.
+- `deleteSession` is now silent best effort; db errors are thrown as fixed `Error` messages.
+- Until T15/T18 post `area`/`fromCode`, the landing form creates sessions with `area_empty`.

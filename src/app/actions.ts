@@ -2,55 +2,60 @@
 
 import { redirect } from "next/navigation";
 import { generateCode } from "@/lib/core/code";
+import { logEvent } from "@/lib/core/log-event";
 import {
   deleteSession,
+  getAreaForCopy,
   insertCreator,
   insertSession,
 } from "@/lib/db/create-session";
+import { handleCreateSession, type CreateError } from "@/lib/flows/create-session";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
+import { lookupAreaWithEnv } from "@/lib/places/server";
+import { loadSessionView } from "@/lib/session-view";
 
 export type CreateState = { error: string | null };
 
-const FAILED: CreateState = { error: "Something went wrong. Try again?" };
+const ERROR_COPY: Record<CreateError, string> = {
+  area_empty: "Add a city or neighbourhood.",
+  area_invalid: "Try a city or neighbourhood (2 to 60 letters).",
+  area_not_found: "We couldn't find that place. Try a city or neighbourhood.",
+  area_too_precise: "That looks like an exact address. Try a neighbourhood or city.",
+  failed: "Something went wrong. Try again?",
+};
 
 /**
- * Start a session (core-loop R1, R2; preferences R1): create the session without
- * a deck (it's built from both people's picks) and its creator, set the
- * creator's cookie and go to the share screen. Takes no user
- * input (arguments are ignored), so there is nothing to validate with Zod.
+ * Start a session (core-loop R1, R2; real-places R1-R5, R32): validate and resolve
+ * the typed area once (or copy it on "Swipe again" via `fromCode`), create the
+ * session and its creator, set the creator's cookie and go to the share screen.
+ * Input is validated in handleCreateSession (parseArea, Zod). Never logs the area.
  */
-export async function createSession(_prev: CreateState, _formData: FormData): Promise<CreateState> {
+export async function createSession(_prev: CreateState, formData: FormData): Promise<CreateState> {
   void _prev;
-  void _formData;
-  let code: string;
-  let token: string;
-  let sessionId: string;
+  const outcome = await handleCreateSession(
+    {
+      resolveArea: lookupAreaWithEnv,
+      loadResultsSession: async (c) => {
+        const s = await loadSessionView(c, { skipShare: true });
+        return s.view === "results" ? { sessionId: s.session.id } : null;
+      },
+      getAreaForCopy,
+      now: () => new Date(),
+      generateCode,
+      insertSession,
+      insertCreator,
+      deleteSession,
+      newToken: newParticipantToken,
+      log: logEvent,
+    },
+    { area: formData.get("area"), fromCode: formData.get("fromCode") },
+  );
+  if (!outcome.ok) return { error: ERROR_COPY[outcome.error] };
   try {
-    let created: { id: string; code: string } | null = null;
-    for (let attempt = 0; attempt < 3 && !created; attempt++) {
-      const candidate = generateCode();
-      const result = await insertSession(candidate);
-      if (result !== "code_taken") created = { id: result.id, code: candidate };
-    }
-    if (!created) {
-      console.error("createSession: code collided 3 times");
-      return FAILED;
-    }
-
-    const participant = newParticipantToken();
-    try {
-      await insertCreator(created.id, participant.tokenHash);
-    } catch (err) {
-      await deleteSession(created.id);
-      throw err;
-    }
-    sessionId = created.id;
-    code = created.code;
-    token = participant.token;
-    await setParticipantCookie({ id: sessionId, code }, token);
-  } catch (err) {
-    console.error("createSession failed", err);
-    return FAILED;
+    await setParticipantCookie({ id: outcome.sessionId, code: outcome.code }, outcome.token);
+  } catch {
+    logEvent("session_create_failed");
+    return { error: ERROR_COPY.failed };
   }
-  redirect(`/s/${code}`);
+  redirect(`/s/${outcome.code}`);
 }
