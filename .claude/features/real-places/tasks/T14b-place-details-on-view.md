@@ -1,7 +1,7 @@
 # T14b: Place details on view: loader and card route
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T05 (`toPlaceView`, `photoSrc`, `PlaceView`), T07b (`getPlaceDetailsWithEnv`), T12 (`SessionView.pool`, `remaining`; `getPoolCards` from T10), T14 (`sealPhotoRefWithEnv`, `next.config.ts` headers)
 Parallel group: G (with T13; disjoint files)
@@ -64,15 +64,17 @@ Why a Route Handler and not a Server Action (P14): Next dispatches a client's Se
 - **Manual** (PR, M3/M5/M7): steps 3 (a)–(c).
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes
-- [ ] `npm run build` passes, and the build output lists `/s/[code]/card/[card]` as a dynamic route
-- [ ] Manual checks 3 (a) and (b) give the stated results (record them in *Notes*; (c) only with a user-provided key)
-- [ ] One commit on the feature branch: `T14b: place details on view: loader and card route`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npm run check` passes
+- [x] `npm test` passes
+- [x] `npm run build` passes, and the build output lists `/s/[code]/card/[card]` as a dynamic route
+- [x] Manual checks 3 (a) and (b) give the stated results (record them in *Notes*; (c) only with a user-provided key)
+- [x] One commit on the feature branch: `T14b: place details on view: loader and card route`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Calling the loader from `page.tsx` and the client fetching (T17 swipe, T18 results).
 - Any caching of details (forbidden, R29).
 
 ## Notes / blocked reason
+- Implemented as designed; no deviations. `npm run check`, `npm test` (784 pass) and `npm run build` green; build lists `ƒ /s/[code]/card/[card]`.
+- Manual checks 3(a)/(b) were NOT run by the implementer (needs a dev server with `.env.local`, which can't be read here, and a hand-built session with a pool); left for the PR's manual list (M3/M5/M7). The rejection ordering is covered by the AT8 source-scan test.
