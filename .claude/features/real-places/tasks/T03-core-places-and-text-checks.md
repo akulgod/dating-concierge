@@ -1,7 +1,7 @@
 # T03: Core: places chips, kinds, shared types, text checks
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01b (must be `done`; apply its *Plan corrections* to the patterns)
 Parallel group: B (with T02, T06, T16b; disjoint files)
@@ -158,3 +158,5 @@ export function acceptQuery(raw: unknown): string | null;
 - Using these outside `src/lib/core/` (T04 onwards). UI chip strings (T16). `selectDeck` / `buildParticipantDeck` (T13).
 
 ## Notes / blocked reason
+
+Deviation: src/lib/flows/submit-picks.ts: widened the `claim` dep param from `Category[]` to `string[]` (and dropped the unused import) because the schema now accepts places chip ids; T13 owns the real handling. PHOTO_NAME_RE length cap (<=1000) is left to callers.

@@ -1,11 +1,10 @@
-import type { Category } from "@/lib/core/categories";
 import type { LogEvent } from "@/lib/core/log-event";
 import { PicksInputSchema } from "@/lib/core/picks-input";
 import type { View } from "@/lib/core/view";
 
 export type SubmitPicksDeps = {
   loadView(code: string): Promise<{ view: View; sessionId: string | null; participantId: string | null }>;
-  claim(participantId: string, categories: Category[], pending: boolean): Promise<"claimed" | "exists">;
+  claim(participantId: string, categories: string[], pending: boolean): Promise<"claimed" | "exists">;
   matchInterests(text: string, sessionId: string): Promise<string[]>;
   fill(participantId: string, matchedIds: string[]): Promise<void>;
   ensureDeck(participantId: string): Promise<void>;
