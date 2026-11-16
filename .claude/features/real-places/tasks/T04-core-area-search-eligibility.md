@@ -1,7 +1,7 @@
 # T04: Core: area classification, bounds age, search plan, eligibility
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03
 Parallel group: C (with T07, T08; disjoint files)
@@ -125,3 +125,5 @@ export function collectCandidates(searches: readonly PlannedSearch[], results: r
 - Ranking validation, fairness, shuffle, pool cards and place views (T05). Calling Google (T07) or wiring (T10, T11).
 
 ## Notes / blocked reason
+
+No deviations. `shuffle` added to random.ts (select-deck.ts untouched). Step 4 alternation falls back to the other list when one is empty.
