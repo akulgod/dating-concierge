@@ -1,7 +1,7 @@
 # T08: OpenAI: places variant of the per-person call
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03 (`acceptQuery`)
 Parallel group: C (with T04, T07; disjoint files)
@@ -89,3 +89,4 @@ The per-person free-text call can run in a places variant that adds one instruct
 - Changing `LLM_MODEL`, the timeout or `scripts/llm-latency-check.mjs`.
 
 ## Notes / blocked reason
+Fixture captured from the untouched code before editing `interpret.ts`. `chatAttempt` takes the same opts shape as before (no `record`). `server.ts` now shares a private `envOptions(sessionId)` between both wrappers (same wiring). Query acceptance is `acceptQuery` from `text-checks.ts` (T03). No files outside the list were touched.
