@@ -1,7 +1,7 @@
 # T09: OpenAI: ranking call
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08 (`chatAttempt`, `src/lib/llm/server.ts`)
 Parallel group: D (with T05, T07b, T11; disjoint files)
@@ -76,3 +76,4 @@ export async function rankPlaces(candidates: readonly RankCandidate[], people: r
 - Validating refs, fill, fairness (T05) and calling this from the build (T10).
 
 ## Notes / blocked reason
+No deviations. `rankPlaces` also wraps in try/catch so it never throws. Candidates are sorted by ref in the request.

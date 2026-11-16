@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { logEvent } from "@/lib/core/log-event";
 import { insertLlmCall } from "@/lib/db/llm-calls";
 import { llmCallRecorder } from "@/lib/flows/llm-call-log";
+import { rankPlaces, type RankCandidate, type RankPerson } from "./rank";
 import { matchInterests, matchPlacesInterests, type LlmCatalogueEntry } from "./interpret";
 
 // Server-only. Never NEXT_PUBLIC_. OPENAI_API_KEY and LLM_CALL_LOG are read only here.
@@ -34,4 +35,12 @@ export function matchPlacesInterestsWithEnv(
   sessionId: string,
 ): Promise<{ ids: string[]; query: string | null }> {
   return matchPlacesInterests(text, catalogue, envOptions(sessionId));
+}
+
+// The ranking call is never logged (real-places D18): no LLM_CALL_LOG, no recorder.
+export function rankPlacesWithEnv(
+  candidates: readonly RankCandidate[],
+  people: readonly [RankPerson, RankPerson],
+): Promise<number[] | null> {
+  return rankPlaces(candidates, people, { apiKey: process.env.OPENAI_API_KEY, fetch: globalThis.fetch });
 }
