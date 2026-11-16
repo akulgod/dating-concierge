@@ -1,7 +1,7 @@
 # Real places: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: draft <!-- draft → approved (user only) → building → done -->
 
 ## Base
 Branch `feat/real-places`, on top of async-swipe (shipped) and llm-call-log (prototype, on `main`). Builds on:
