@@ -1,7 +1,7 @@
 # T14: Photo tokens, photo and avatar endpoint, referrer policy
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- security-sensitive: an authenticated-encryption token format, a gate that must make no Google call on any rejection path, and SSRF limits on the avatar fetch and the photo `photoUri` hop (T07b); mistakes here leak data or open a proxy -->
 Depends on: T02 (`pool_cards`), T05 (`isAvatarUrl` in `place-view.ts`), T07b (`fetchPhotoMediaWithEnv`, `fetchAvatarWithEnv`)
 Parallel group: E (with T10, T15; disjoint files)
@@ -132,3 +132,25 @@ export async function loadPhotoGate(code: string, cardId: string, token: PhotoTo
 - Any shared or browser caching of photos (`private, no-store` until the user decides otherwise).
 
 ## Notes / blocked reason
+Built as designed; only the listed files touched.
+
+- **Gate.** Follows this task's design: `loadPhotoGate` (own narrow reads in `db/photo.ts` plus `readCallerTokenHash`), not `loadSessionView`. `loadSessionView` may write (it builds a missing deck), which a GET image endpoint shouldn't trigger, and the plan names `loadPhotoGate`. The route also checks `!token` explicitly before `canServePhoto`, so TypeScript narrows `token`. `canServePhoto` rejects a null token as well.
+- **Headers.** The `next.config.ts` `/s/:code/:path*` entry wins over the route's own `Cache-Control` on the wire. Observed: `private, no-cache, no-store, max-age=0, must-revalidate` (still private + no-store). `Referrer-Policy: no-referrer` and `nosniff` are on every route response.
+- **Test helper.** `photo-token.ts` exports only the designed API. The "rejects bad input" test seals raw JSON with its own copy of the cipher layout, and a sanity assertion shows that copy produces tokens that open.
+- **Privacy scan.** The AT33 "no `/photo/` URL in `src/app`" scan excludes `route.ts` itself, which names its path only in the `RouteContext<"/s/[code]/photo/[card]">` type.
+- **Mutation check.** Removing the session/card binding line from `canServePhoto` fails "AT34: token for another session or another card".
+- **Manual checks**, against `next start` on the production build and local Supabase. The fixture was a built places session, 8 `pool_cards` and a creator cookie, deleted afterwards.
+  - (a) No key, `?t=abc` → 404, empty body, `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`. No log line.
+  - (c) With the creator cookie, each of these → the same empty 404, with no `places_photo_failed`: random base64url `t`, no `t`, a non-uuid card, an invalid code.
+  - (e) `curl -I /s/<code>` → `Referrer-Policy: no-referrer`.
+  - Extra, with a fake local key and validly sealed tokens, each → 404, server log empty:
+    - a visitor (no cookie) with a good token;
+    - a token for card 2 used on card 1's URL;
+    - a photo ref of another pool place;
+    - an `https://evil.com` avatar;
+    - a token for another session;
+    - the same good token after setting the session expired.
+
+    The pass path (200 / 502) wasn't exercised, to avoid a real Google call. It stays in M5 after T14b/T17.
+- **Follow-up for T14b.** Use `sealPhotoRefWithEnv` (null without a key → `photo: null`) and `photoSrc(code, card.id, token)`.
+

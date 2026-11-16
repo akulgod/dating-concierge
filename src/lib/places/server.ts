@@ -2,6 +2,7 @@ import "server-only";
 import type { AreaCandidate, PlaceDetails, RawPlace, TextSearchRequest } from "@/lib/core/places";
 import { fetchAvatar, fetchPhotoMedia, getPlaceDetails, type MediaResult } from "./details";
 import { lookupArea, searchText, type PlacesResult } from "./google";
+import { openPhotoToken, photoTokenKey, sealPhotoToken, type PhotoTokenPayload } from "./photo-token";
 
 // Server-only. Never NEXT_PUBLIC_. GOOGLE_PLACES_API_KEY is read only here.
 // It is not set in CI or cloud sessions: everything then falls back to curated cards (R39).
@@ -27,4 +28,20 @@ export function fetchAvatarWithEnv(avatarUrl: string, sizePx: number): Promise<M
 
 export function searchTextWithEnv(req: TextSearchRequest): Promise<PlacesResult<RawPlace[]>> {
   return searchText(req, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch });
+}
+
+// The photo-token key is derived from the Google key (plan P15): no key, no tokens, no photos.
+function photoKey(): Buffer | null {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
+  return apiKey ? photoTokenKey(apiKey) : null;
+}
+
+export function sealPhotoRefWithEnv(p: PhotoTokenPayload): string | null {
+  const key = photoKey();
+  return key ? sealPhotoToken(key, p) : null;
+}
+
+export function openPhotoRefWithEnv(token: string): PhotoTokenPayload | null {
+  const key = photoKey();
+  return key ? openPhotoToken(key, token) : null;
 }
