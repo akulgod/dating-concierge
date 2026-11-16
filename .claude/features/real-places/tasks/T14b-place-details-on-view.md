@@ -77,4 +77,7 @@ Why a Route Handler and not a Server Action (P14): Next dispatches a client's Se
 
 ## Notes / blocked reason
 - Implemented as designed; no deviations. `npm run check`, `npm test` (784 pass) and `npm run build` green; build lists `ƒ /s/[code]/card/[card]`.
-- Manual checks 3(a)/(b) were NOT run by the implementer (needs a dev server with `.env.local`, which can't be read here, and a hand-built session with a pool); left for the PR's manual list (M3/M5/M7). The rejection ordering is covered by the AT8 source-scan test.
+- Manual checks 3(a)/(b) were not run by the implementer; the orchestrating session ran them on 2026-11-16 against local Supabase + `npm run dev` (no Google key), with two hand-built `built` sessions (8 `pool_cards` each), deleted afterwards:
+  - (a) creator cookie, remaining card → 200 `application/json` `{"status":"unavailable","label":"Restaurant","mapsUrl":"https://www.google.com/maps/search/?api=1&query=Restaurant&query_place_id=…"}`; headers `Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`, `Referrer-Policy: no-referrer`, `nosniff`; log `[preferences] places_details_failed` once.
+  - (b) no cookie, another session's card, a non-uuid card, a card the creator already swiped, `pool_status 'fallback'`, and an expired session → each an empty 404 with nothing logged (a still-remaining card returned 200 as the control).
+  - (c) not run: needs a real key (PR manual list M3/M5/M7).
