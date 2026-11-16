@@ -1,7 +1,7 @@
 # T07: Google client: area lookup, Text Search, log events, key wrapper
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03 (types `RawPlace`, `AreaCandidate`, `TextSearchRequest`, `Bounds`)
 Parallel group: C (with T04, T08; disjoint files)
@@ -125,3 +125,4 @@ GOOGLE_PLACES_API_KEY=
 - Area classification or eligibility (T04). Any real Google request (R39).
 
 ## Notes / blocked reason
+Done. No deviations. `timedFetch` merges `signal` into the init it is given, so T07b can pass GET inits. The `post` helper in `google.ts` is private (Text Search URL only); T07b should reuse `timedFetch`, `failureForStatus`, `parsePriceLevel`. The `NEXT_PUBLIC_GOOGLE` scan splits the literal so the test file doesn't match itself.
