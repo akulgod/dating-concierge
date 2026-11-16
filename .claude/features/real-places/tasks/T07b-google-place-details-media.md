@@ -1,7 +1,7 @@
 # T07b: Google client: Place Details, photo media, avatars
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T07 (`timedFetch`, `failureForStatus`, `parsePriceLevel`, `PlacesOptions`, `PlacesResult`, `server.ts`)
 Parallel group: D (with T05, T09, T11; disjoint files)
@@ -98,3 +98,4 @@ export function fetchAvatarWithEnv(avatarUrl: string, sizePx: number): Promise<M
 - Turning details into a view (T05), sealing photo refs (T14), the routes (T14, T14b), logging failures (callers log fixed names).
 
 ## Notes / blocked reason
+Implemented as designed. No deviations; only `server.ts` touched outside the new files (imports plus three `…WithEnv` functions). Details: `photoUri` returned from hop 1 is passed on unchanged apart from the `//` to `https:` normalisation (`googleImageUrl`). A non-integer `maxWidthPx` is rejected as `invalid_response`.
