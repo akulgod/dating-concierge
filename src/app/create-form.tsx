@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { AreaCombobox } from "./area-combobox";
 import { createSession, type CreateState } from "./actions";
-import { TextInput } from "./s/[code]/views/text-field";
 import { PrimaryButton } from "./s/[code]/views/ui";
 
 export function CreateForm() {
@@ -13,16 +13,15 @@ export function CreateForm() {
   const [area, setArea] = useState("");
   return (
     <form action={formAction} className="flex w-full flex-col items-center gap-4">
-      <TextInput
+      <AreaCombobox
         id="area"
         name="area"
         label="Where?"
         placeholder="e.g. Koregaon Park, Pune"
         help="A city or neighbourhood, not your address."
         maxLength={60}
-        autoComplete="off"
         value={area}
-        onChange={(e) => setArea(e.target.value)}
+        onValueChange={setArea}
         disabled={pending}
         error={state.error}
       />

@@ -11,7 +11,7 @@ import {
 } from "@/lib/db/create-session";
 import { handleCreateSession, type CreateError } from "@/lib/flows/create-session";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
-import { lookupAreaWithEnv } from "@/lib/places/server";
+import { lookupAreaByIdWithEnv, lookupAreaWithEnv } from "@/lib/places/server";
 import { loadSessionView } from "@/lib/session-view";
 
 export type CreateState = { error: string | null };
@@ -28,13 +28,15 @@ const ERROR_COPY: Record<CreateError, string> = {
  * Start a session (core-loop R1, R2; real-places R1-R5, R32): validate and resolve
  * the typed area once (or copy it on "Swipe again" via `fromCode`), create the
  * session and its creator, set the creator's cookie and go to the share screen.
- * Input is validated in handleCreateSession (parseArea, Zod). Never logs the area.
+ * A picked suggestion's `placeId` is resolved first (area-autocomplete R10/R11), with
+ * the typed text as fallback. Input is validated in handleCreateSession (parseArea, Zod). Never logs the area.
  */
 export async function createSession(_prev: CreateState, formData: FormData): Promise<CreateState> {
   void _prev;
   const outcome = await handleCreateSession(
     {
       resolveArea: lookupAreaWithEnv,
+      resolveAreaById: lookupAreaByIdWithEnv,
       loadResultsSession: async (c) => {
         const s = await loadSessionView(c, { skipShare: true });
         return s.view === "results" ? { sessionId: s.session.id } : null;
@@ -48,7 +50,7 @@ export async function createSession(_prev: CreateState, formData: FormData): Pro
       newToken: newParticipantToken,
       log: logEvent,
     },
-    { area: formData.get("area"), fromCode: formData.get("fromCode") },
+    { area: formData.get("area"), fromCode: formData.get("fromCode"), placeId: formData.get("placeId") },
   );
   if (!outcome.ok) return { error: ERROR_COPY[outcome.error] };
   try {
