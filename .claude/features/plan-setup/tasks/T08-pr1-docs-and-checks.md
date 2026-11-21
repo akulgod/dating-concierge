@@ -1,7 +1,7 @@
 # T08: PR 1 docs: CLAUDE.md, earlier-spec history, manual checks
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01, T02, T03, T04, T05, T06, T07
 Covers: AT54 and AT55 (manual regression), AT61 (review), AT66 (PR 1 part)
@@ -71,3 +71,4 @@ Manual (for the PR):
 - Setting the spec's `Status` (the main session does it).
 
 ## Notes / blocked reason
+Docs only. Dated 2026-11-21. Manual checks M7, M20 (AT54), M21 (AT55) and the AT61 review are for the PR description.
