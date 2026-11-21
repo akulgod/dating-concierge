@@ -34,8 +34,6 @@ export type SessionView =
       swipedIds: string[];
       /** Both participants. Server-side only: never pass to a client component. */
       participants: ParticipantRow[];
-      /** Both decks. Server-side only: never pass to a client component. */
-      decks: { creator: string[] | null; guest: string[] | null };
       /** Results only: the caller finished last (R17). */
       finishedLast: boolean;
       /** Results only: the overlap (matches, near-misses); null on other views. */
@@ -51,7 +49,7 @@ export type SessionView =
  * Load what deriveSessionState needs for this link and the caller's cookie, and
  * return its verdict. Shared by the /s/[code] page and Server Actions so both
  * enforce the same rules. Reads cookies, so call it only at request time.
- * Both people's likes are read only once both have finished round 1 (needsLikes).
+ * Everyone's likes are read only once the group is full and all have finished round 1 (needsLikes).
  */
 export async function loadSessionView(
   code: string,
@@ -101,7 +99,12 @@ export async function loadSessionView(
 
   const swipedIds = caller ? await getSwipedActivityIds(caller.id) : [];
   const base: Omit<SessionStateInput, "likes"> = {
-    session: { expiresAt: session.expiresAt, sharedDeck, poolPending: poolStatus === "pending" },
+    session: {
+      expiresAt: session.expiresAt,
+      groupSize: session.groupSize,
+      sharedDeck,
+      poolPending: poolStatus === "pending",
+    },
     participants,
     callerId: caller?.id ?? null,
     pickDecks,
@@ -109,10 +112,7 @@ export async function loadSessionView(
     now,
     skipShare,
   };
-  const creator = participants.find((p) => p.role === "creator");
-  const guest = participants.find((p) => p.role === "guest");
-  const likes =
-    creator && guest && needsLikes(base) ? await getLikedIds([creator.id, guest.id]) : null;
+  const likes = needsLikes(base) ? await getLikedIds(participants.map((p) => p.id)) : null;
 
   const state = deriveSessionState({ ...base, likes });
   if (state.view === "not_found") return notFound;
@@ -125,7 +125,6 @@ export async function loadSessionView(
     remaining: state.remaining,
     swipedIds,
     participants,
-    decks: state.decks,
     finishedLast: state.finishedLast,
     results: state.results,
     chipSet: session.chipSet,

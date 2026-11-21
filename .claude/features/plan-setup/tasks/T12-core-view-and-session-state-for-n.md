@@ -1,7 +1,7 @@
 # T12: Core: resolveView, deriveSessionState and progress for N
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus — this is the security boundary (`resolveView`), and the existing 500-line view and session-state suites must be reshaped to a new input shape without changing a single expected view. Judgment is needed to keep every pair case provably identical and to place the fail-closed rules.
 Depends on: T09 (for `SessionRow.groupSize`), T10
 Covers: AT14, AT16, AT17, AT21, AT23b, AT24, AT25, AT26, AT27, AT30, AT37, AT38, AT39, AT41, AT45, AT46, AT51, AT52 (core parts)
@@ -133,13 +133,18 @@ export function groupProgress(i: {
 - "AT36 via state": `groupSize 3`, results with known finish times → only the latest finisher has `finishedLast`.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npx vitest run src/lib/core/view.test.ts src/lib/core/session-state.test.ts` passes, and the count of pre-existing `it(` cases is unchanged
-- [ ] `npm test` passes
-- [ ] One commit on the feature branch: `T12: resolveView and session state for N people`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npm run check` passes
+- [x] `npx vitest run src/lib/core/view.test.ts src/lib/core/session-state.test.ts` passes, and the count of pre-existing `it(` cases is unchanged
+- [x] `npm test` passes
+- [x] One commit on the feature branch: `T12: resolveView and session state for N people`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - `isPoolStuck`, passing `progress` out of `loadSessionView`, and the swipe reply (T13, T14). No UI.
 
 ## Notes / blocked reason
+- Pre-existing `it(` counts unchanged: `view.test.ts` 71, `session-state.test.ts` 28 (all expected views unchanged). Reshape edits: `caller: X` → `callerId: X.id`; round-2-empty overrides moved onto the participants (`creator(f, r2, round2Empty)`); `session` gains `groupSize: 2`. One case passed a caller absent from `participants` ("not_found wins even if a caller were somehow passed"): its `participants` is now `[creator()]`. `session-state.test.ts`: the AT26 expected object and the AT36 key list gain `progress` (null / `"progress"`).
+- `deriveSessionState` ignores `likes` unless `needsLikes(input)` (defence in depth; tested by "likes passed while not all have finished are ignored"). With that, `round1Match` is `likes && allDecks ? … : null`, which is the design's `needsLikes && allDecks && likes`.
+- `groupProgress` is exported from `session-state.ts`; `SessionState.progress` is set but `loadSessionView` doesn't pass it out yet (T13).
+- Outside the file list: `src/lib/flows/record-swipe.test.ts` (minimal compile fix: `groupSize: 2` in its session, and `st.decks.get(id)` for the new Map type).
+- `session-view.ts`: only the three planned changes (groupSize in `base.session`, likes for all participants behind `needsLikes`, `decks` dropped from `SessionView`) plus its doc comment.

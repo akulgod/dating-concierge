@@ -39,7 +39,7 @@ function memorySession({
   const reads: unknown[][] = [];
 
   const input = (callerId: string | null): Omit<SessionStateInput, "likes"> => ({
-    session: { expiresAt, sharedDeck: shared },
+    session: { expiresAt, groupSize: 2, sharedDeck: shared },
     participants,
     callerId,
     pickDecks,
@@ -88,11 +88,11 @@ function memorySession({
     },
     results() {
       const st = s.state(participants[0]?.id ?? null);
-      const cd = st.decks.creator ?? [];
-      const gd = st.decks.guest ?? [];
       const likes = likesMap();
       const cr = participants.find((p) => p.role === "creator")!;
       const gu = participants.find((p) => p.role === "guest")!;
+      const cd = st.decks.get(cr.id) ?? [];
+      const gd = st.decks.get(gu.id) ?? [];
       return computeResults(unionDecks(cd, gd), likes.get(cr.id) ?? [], likes.get(gu.id) ?? []);
     },
     deps(callerId: string | null): RecordSwipeDeps {
