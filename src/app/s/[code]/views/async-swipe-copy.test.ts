@@ -64,7 +64,7 @@ describe("async-swipe copy", () => {
 
   it("AT26: the done screen depends only on code and guestJoined", () => {
     expect(waiting).toContain(
-      "export function WaitingView({ code, guestJoined }: { code: string; guestJoined: boolean })",
+      "export function WaitingView({ code, full, group, progress }: { code: string; full: boolean; group: boolean; progress: Progress | null })",
     );
     const body = waiting
       .split("\n")
@@ -72,7 +72,7 @@ describe("async-swipe copy", () => {
       .join("\n");
     expect(body).not.toMatch(/round|finishedAt|participants|swipe|count|deck/i);
     expect(page).toContain(
-      '<WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />',
+      '<WaitingView code={code} full={full} group={kind === "group"} progress={state.progress} />',
     );
   });
 

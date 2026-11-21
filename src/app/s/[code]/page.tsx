@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { groupKind } from "@/lib/core/group";
 import { occasionInfo, prefillFrom, summaryLine } from "@/lib/core/setup";
 import { placeCardBase, placeDeckActivity } from "@/lib/core/place-view";
 import { getPoolCards } from "@/lib/db/pool";
@@ -58,6 +59,9 @@ async function SessionScreen({
     </>
   );
 
+  const full = state.view !== "not_found" && state.participants.length >= state.session.groupSize;
+  const kind = state.view !== "not_found" ? groupKind(state.session.groupSize) : "pair";
+
   switch (state.view) {
     case "not_found":
       return <NotFoundView />;
@@ -68,13 +72,16 @@ async function SessionScreen({
     case "join":
       return <JoinView code={code} occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} />;
     case "share":
-      return withSummary(<ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} />);
+      return withSummary(<ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} group={kind === "group"} />);
     case "picks":
       return withSummary(<PicksView code={code} chipSet={state.chipSet} area={state.area} />);
     case "waiting_picks":
       return withSummary(<WaitingPicksView />);
     case "waiting_pool":
-      return withSummary(<WaitingPoolView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} area={state.area} />);
+      if (kind === "solo") return withSummary(<WaitingPicksView />);
+      return withSummary(
+        <WaitingPoolView code={code} full={full} group={kind === "group"} progress={state.progress} area={state.area} />,
+      );
     case "swipe": {
       const startIndex = state.cards.length - state.remaining.length;
       if (state.pool) {
@@ -96,7 +103,7 @@ async function SessionScreen({
       return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
     }
     case "waiting":
-      return withSummary(<WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />);
+      return withSummary(<WaitingView code={code} full={full} group={kind === "group"} progress={state.progress} />);
     case "results": {
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
