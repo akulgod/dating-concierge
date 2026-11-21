@@ -36,6 +36,9 @@ afterEach(() => {
 function setup(over: Partial<CreateSessionDeps> = {}) {
   const deps = {
     resolveArea: vi.fn(async () => okArea as Awaited<ReturnType<CreateSessionDeps["resolveArea"]>>),
+    resolveAreaById: vi.fn(
+      async () => ({ ok: false as const, reason: "no_key" as const }) as Awaited<ReturnType<CreateSessionDeps["resolveAreaById"]>>,
+    ),
     loadResultsSession: vi.fn(async () => ({ sessionId: "old" }) as { sessionId: string } | null),
     getAreaForCopy: vi.fn(async () => null as StoredArea | null),
     now: () => NOW,
@@ -246,5 +249,121 @@ describe("insert", () => {
     const d2 = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJold", bounds: B, boundsAt: NOW })) });
     await run(d2, null, "AbcdEfgh12");
     expect(d2.resolveArea).not.toHaveBeenCalled();
+  });
+});
+
+describe("picked place ID", () => {
+  const runId = (d: CreateSessionDeps, area: unknown, placeId: unknown) =>
+    handleCreateSession(d, { area, fromCode: null, placeId });
+  const byId = (types: string[], viewport: Bounds | null = B) => ({
+    ok: true as const,
+    value: { id: "ChIJkp", types, viewport },
+  });
+
+  it("AT10: a picked ID resolves once and skips the text lookup", async () => {
+    const d = setup({ resolveAreaById: vi.fn(async () => okArea) });
+    const out = await runId(d, "Koregaon Park, Pune, Maharashtra, India", "ChIJkp");
+    expect(out.ok).toBe(true);
+    expect(d.resolveAreaById).toHaveBeenCalledTimes(1);
+    expect(d.resolveAreaById).toHaveBeenCalledWith("ChIJkp");
+    expect(d.resolveArea).not.toHaveBeenCalled();
+    expect(d.insertSession).toHaveBeenCalledWith({
+      code: "AbcdEfgh1234",
+      area: { text: "Koregaon Park, Pune, Maharashtra, India", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
+    });
+  });
+
+  it("AT29: stored text is the trimmed field text", async () => {
+    const d = setup({ resolveAreaById: vi.fn(async () => okArea) });
+    await runId(d, "  Koregaon Park, Pune ", "ChIJkp");
+    expect(d.insertSession).toHaveBeenCalledWith({
+      code: "AbcdEfgh1234",
+      area: expect.objectContaining({ text: "Koregaon Park, Pune" }),
+    });
+  });
+
+  it("AT13: a restaurant ID is refused", async () => {
+    const d = setup({ resolveAreaById: vi.fn(async () => byId(["restaurant", "food", "point_of_interest", "establishment"])) });
+    expect(await runId(d, "Some Cafe", "ChIJkp")).toEqual({ ok: false, error: "area_too_precise" });
+    expect(d.resolveArea).not.toHaveBeenCalled();
+    expect(d.insertSession).not.toHaveBeenCalled();
+    expect(loggedEvents(d)).toEqual(["area_too_precise"]);
+  });
+
+  it("R10: an ID with no viewport is refused as not found", async () => {
+    const d = setup({ resolveAreaById: vi.fn(async () => byId(["locality", "political"], null)) });
+    expect(await runId(d, "Pune", "ChIJkp")).toEqual({ ok: false, error: "area_not_found" });
+    expect(d.resolveArea).not.toHaveBeenCalled();
+    expect(loggedEvents(d)).toEqual(["area_unresolved"]);
+  });
+
+  it("AT13: a malformed ID is ignored", async () => {
+    for (const bad of ["../x", "a b", "", "x".repeat(301), 42, new Blob(["x"]), null, undefined]) {
+      const d = setup();
+      expect((await runId(d, " Pune ", bad)).ok).toBe(true);
+      expect(d.resolveAreaById).not.toHaveBeenCalled();
+      expect(d.resolveArea).toHaveBeenCalledTimes(1);
+      expect(d.resolveArea).toHaveBeenCalledWith("Pune");
+    }
+  });
+
+  it("AT14: ID timeout gives the text area", async () => {
+    const d = setup({
+      resolveAreaById: vi.fn(async () => ({ ok: false as const, reason: "timeout" as const })),
+      resolveArea: vi.fn(async () => ({ ok: true as const, value: { ...okArea.value, id: "ChIJtext" } })),
+    });
+    expect((await runId(d, "Pune", "ChIJkp")).ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith({
+      code: "AbcdEfgh1234",
+      area: expect.objectContaining({ placeId: "ChIJtext" }),
+    });
+    expect(loggedEvents(d)).toContain("area_id_lookup_failed");
+  });
+
+  it("AT14: both fail gives curated", async () => {
+    const d = setup({
+      resolveAreaById: vi.fn(async () => ({ ok: false as const, reason: "server_error" as const })),
+      resolveArea: vi.fn(async () => ({ ok: false as const, reason: "timeout" as const })),
+    });
+    expect((await runId(d, "Pune", "ChIJkp")).ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+    expect(loggedEvents(d)).toEqual(["area_id_lookup_failed", "area_lookup_failed"]);
+  });
+
+  it("AT16: no key on both gives curated without an ID-failure log", async () => {
+    const d = setup({
+      resolveArea: vi.fn(async () => ({ ok: false as const, reason: "no_key" as const })),
+    });
+    expect((await runId(d, "Pune", "ChIJkp")).ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+    expect(loggedEvents(d)).toEqual(["places_fallback:no_key"]);
+  });
+
+  it("AT12: no placeId uses the text path", async () => {
+    const d = setup();
+    await runId(d, "Koregaon Park", undefined);
+    expect(d.resolveAreaById).not.toHaveBeenCalled();
+    expect(d.resolveArea).toHaveBeenCalledTimes(1);
+  });
+
+  it("R12: text is validated before the ID", async () => {
+    for (const [v, err] of [["P", "area_invalid"], ["a@b.com", "area_invalid"], ["", "area_empty"]] as const) {
+      const d = setup({ resolveAreaById: vi.fn(async () => okArea) });
+      expect(await runId(d, v, "ChIJkp")).toEqual({ ok: false, error: err });
+      expect(d.resolveAreaById).not.toHaveBeenCalled();
+    }
+  });
+
+  it("AT15: two characters, no ID", async () => {
+    const d = setup();
+    await runId(d, "Pu", undefined);
+    expect(d.resolveArea).toHaveBeenCalledWith("Pu");
+  });
+
+  it("Swipe again ignores placeId", async () => {
+    const at = new Date(NOW.getTime() - DAY);
+    const d = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJold", bounds: B, boundsAt: at })) });
+    await handleCreateSession(d, { area: null, fromCode: "AbcdEfgh1234", placeId: "ChIJkp" });
+    expect(d.resolveAreaById).not.toHaveBeenCalled();
   });
 });

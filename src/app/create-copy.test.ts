@@ -23,6 +23,12 @@ describe("landing area field", () => {
     expect(form).not.toContain("geolocation");
   });
 
+  it("AT24/AT19: the field is still the named area input", () => {
+    expect(form).toContain("<AreaCombobox");
+    expect(form).toContain('id="area"');
+    expect(form).toContain('name="area"');
+  });
+
   it("page uses the form", () => {
     const page = read("./page.tsx");
     expect(page).toContain("<CreateForm />");

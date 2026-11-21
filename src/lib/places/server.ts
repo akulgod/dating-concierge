@@ -1,6 +1,9 @@
 import "server-only";
 import type { AreaCandidate, PlaceDetails, RawPlace, TextSearchRequest } from "@/lib/core/places";
 import { fetchAvatar, fetchPhotoMedia, getPlaceDetails, type MediaResult } from "./details";
+import type { RawPrediction } from "@/lib/core/area-suggest";
+import { autocompleteAreas } from "./autocomplete";
+import { lookupAreaById } from "./area-by-id";
 import { lookupArea, searchText, type PlacesResult } from "./google";
 import { openPhotoToken, photoTokenKey, sealPhotoToken, type PhotoTokenPayload } from "./photo-token";
 
@@ -12,6 +15,14 @@ export function hasPlacesKey(): boolean {
 
 export function lookupAreaWithEnv(text: string): Promise<PlacesResult<AreaCandidate | null>> {
   return lookupArea(text, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch });
+}
+
+export function autocompleteAreasWithEnv(text: string): Promise<PlacesResult<RawPrediction[]>> {
+  return autocompleteAreas(text, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch });
+}
+
+export function lookupAreaByIdWithEnv(placeId: string): Promise<PlacesResult<AreaCandidate>> {
+  return lookupAreaById(placeId, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch });
 }
 
 export function getPlaceDetailsWithEnv(placeId: string): Promise<PlacesResult<PlaceDetails>> {
