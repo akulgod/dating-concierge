@@ -83,6 +83,7 @@ Answers to the second draft's open questions (user, 2026-11-21):
 - **D21 (Q5) Results heading:** one neutral heading, "Your group said yes to:", with no unanimity marker.
 - **D22 (Q6) Places waiting:** in groups, the places waiting screen shows "x of N picked". The privacy impact is recorded under principle 3.
 - **D23 (Q7) Swipe again Where:** the stored area text is pre-filled. If it's unchanged, the stored area is reused, so there's no extra lookup while the bounds are fresh.
+- **D24 (A24, user 2026-11-21) Swipe-screen count freshness:** the counts on the swipe screen refresh on page load and with each swipe reply. There's no polling on the swipe screen, and live-match R16 is unchanged.
 
 ## Terms
 - **N:** the session's group size, fixed at create. Pre-deploy sessions, and every session created by PR 1, have N = 2.
@@ -116,7 +117,7 @@ Answers to the second draft's open questions (user, 2026-11-21):
   - "x of N here" while the group isn't full;
   - "y of N finished", where y is how many participants have finished the current round. The count restarts at 0 when round 2 starts.
 
-  On the done screen the counts update within 5 seconds, as the done screen does today. On the swipe screen they're current on every page load and every swipe reply (**Assumption A24**, Q1). No screen shows which participants have joined, picked or finished. Picked counts show only as R33 says. Pairs keep today's done and swipe screens, with no counts. Solo shows no counts.
+  On the done screen the counts update within 5 seconds, as the done screen does today. On the swipe screen they're refreshed on every page load and with every swipe reply, and nothing polls (D24, live-match R16 unchanged). A person who pauses sees the count from their last swipe or load. No screen shows which participants have joined, picked or finished. Picked counts show only as R33 says. Pairs keep today's done and swipe screens, with no counts. Solo shows no counts.
 - **R14** Nobody can leave a session or be removed from it, and N can't change. A group that never fills, or where someone never finishes, gets no results; it expires after 7 days like any session (D4).
 - **R15** **Solo:** the creator goes from Where straight to the picks screen. A solo session never shows its creator a start screen, share link, nudge, join screen or counts. It has no round 2 and no live match, and its results show as soon as the creator finishes swiping (R21).
 - **R16** **Start and done screens for N ≥ 2:** the start screen (async-swipe R1) shows on reopen before picking while the group isn't full. While the group isn't full, the done screen and the waiting-for-picks screen show the share link (Copy link, Share). Once it's full, they show the status line and the nudge instead (*Proposed copy*). In groups, the R13 counts show alongside. For pairs this is exactly today's behaviour.
@@ -196,7 +197,7 @@ Answers to the second draft's open questions (user, 2026-11-21):
 | real-places R13, R15, R17, R19, R21, R24 | N people (R28 to R33) |
 
 ## Impact on existing code (non-binding notes for the senior-developer)
-- **`resolveView`** (the security boundary): `join` / `full` are decided by the joined count against N, instead of "guest exists". "Other finished" becomes "everyone finished", and the share and done screens switch on group full. Solo needs its own path (no share, no join). It must stay a pure function, with N and the participant list as inputs. In groups only, the done and swipe views need the joined and finished counts, the places waiting view needs the picked count, and the swipe reply carries the current counts (A24). Pairs get none of these.
+- **`resolveView`** (the security boundary): `join` / `full` are decided by the joined count against N, instead of "guest exists". "Other finished" becomes "everyone finished", and the share and done screens switch on group full. Solo needs its own path (no share, no join). It must stay a pure function, with N and the participant list as inputs. In groups only, the done and swipe views need the joined and finished counts, the places waiting view needs the picked count, and the swipe reply carries the current counts (D24). Pairs get none of these.
 - **`computeResults`, `hasRound1Match`, `round2Cards`, `unionDecks`, `isLastFinisher`, `deriveSessionState`, `needsLikes`:** these assume exactly two people today. They need N-person versions with a threshold, and the output for N = 2 must equal today's (a property test is the natural check). The share constant lives in `src/lib/core`.
 - **`isLiveMatch` / `handleSwipe`:** unchanged for pairs. For N ≠ 2 they must skip the other-participant read entirely (R27).
 - **Schema:** the current 2-person guard is `participants.role in ('creator','guest')` with `unique(session_id, role)`. `insertGuest` relies on that constraint's name to detect a lost race. A capacity rule (one creator, at most N rows per session) must be enforced atomically in the database. Sessions gain group size (default 2 for existing rows), occasion and time window.
@@ -293,6 +294,7 @@ Abuse scenarios considered:
 - **AT21** (R13, R16) Given N = 4 with 3 joined, where the creator has finished round 1 and the others haven't, When the creator sees the done screen, Then it shows "3 of 4 here", "1 of 4 finished" and the share link, with no names.
 - **AT22** (R13) Given N = 4, all joined, with 2 finished, When a third participant finishes, Then the open done screens show "3 of 4 finished" within 5 seconds, without a refresh.
 - **AT23** (R13) Given N = 5 with 4 joined and 1 finished, When a participant opens the swipe screen, Then it shows "4 of 5 here" and "1 of 5 finished". When another participant finishes and this person then swipes a card, Then the reply updates the screen to "2 of 5 finished". No name is shown.
+- **AT23a** (R13) Given N = 4 on the swipe screen showing "1 of 4 finished", When two others finish while this person doesn't swipe, Then no request is made from the swipe screen and it still shows "1 of 4 finished"; When the person reloads or swipes, Then it shows "3 of 4 finished".
 - **AT23b** (R13) Given a pair, When either person is on the swipe or done screen, Then it's identical to today's, with no count; given a solo session, Then no count shows anywhere.
 - **AT24** (R13, R25) Given a curated N = 3 session with no round-1 match, When round 2 starts and one person has finished round 2, Then the done screen shows "1 of 3 finished", counting round-2 finishes only.
 - **AT25** (R14) Given N = 3 where one guest never joins, When the other two finish, Then both see the done screen with "2 of 3 here" and the share link until expiry, and after 7 days everyone sees expired.
@@ -366,7 +368,7 @@ Abuse scenarios considered:
 | R10 | AT14, AT17 |
 | R11 | AT14, AT15, AT16 |
 | R12 | AT18, AT19, AT20 |
-| R13 | AT21, AT22, AT23, AT23b, AT24 |
+| R13 | AT21, AT22, AT23, AT23a, AT23b, AT24 |
 | R14 | AT25 |
 | R15 | AT17, AT26 |
 | R16 | AT21, AT27 |
@@ -426,19 +428,15 @@ Abuse scenarios considered:
 ## Assumptions
 - **A1:** The question screens come before the existing Where screen, which stays last and unchanged. (Accepted with D15/D16; not questioned.)
 - **A3:** Any occasion can go with any group size, with no pre-selection. (Part of the accepted v1 lists, D15.)
-- **A24:** The counts on the swipe screen refresh only on page load and with each swipe reply. There's no polling on the swipe screen (live-match R16 keeps "no polling while swiping"), so a person who stops swiping sees a stale count until their next swipe or reload (Q1).
-
-(A2 and A4 to A16 became D2 to D16; A17 to A23 became D17 to D23.)
+(A2 and A4 to A16 became D2 to D16; A17 to A23 became D17 to D23; A24 became D24.)
 
 ## Open questions
 Ordered by importance; ask one at a time.
 
-1. **How fresh is the count on the swipe screen?** (A24) Live-match R16 says there's no polling while swiping. D19 puts live counts on the swipe screen.
-   - (a) **Refresh on page load and with each swipe reply, with no polling** (recommended). This adds no new traffic, and live-match R16 stays as it is. The count can be stale while someone pauses.
-   - (b) Poll every 5 seconds on the swipe screen in groups, as the done screen does. The count is truly live, but this adds up to 1 request per person every 5 s while swiping, and amends live-match R16 for groups.
-   - (c) Refresh only on page load. This is simplest, but the count hardly changes during a session.
+None. All questions are answered (D1 to D24).
 
 ## History
 - 2026-11-21 draft written (issue #13; user decision D1 to lift the 2-person limit now).
 - 2026-11-21 revised with the user's answers to Q1 to Q15 (D2 to D16): the 70% match threshold, no live match in groups, joined and finished counts, the occasion on the join screen, pre-filled Swipe again, and two PRs. Seven new open questions were added.
 - 2026-11-21 revised with the user's answers to the 7 follow-ups (D17 to D23). PR 1 hides Who's coming. The finished count restarts in round 2. Groups see the counts on the done and swipe screens. The match constant is limited to more than 0.5 and at most 1. Groups get a neutral results heading, a picked count on the places waiting screen, and Where is pre-filled on Swipe again. One new question was added: how fresh the swipe-screen count is.
+- 2026-11-21 revised with D24: the swipe-screen counts refresh on page load and with each swipe reply, with no polling (R13, AT23a). No open questions remain.
