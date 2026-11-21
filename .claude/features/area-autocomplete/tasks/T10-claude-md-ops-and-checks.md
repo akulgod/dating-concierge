@@ -1,7 +1,7 @@
 # T10: CLAUDE.md, ops and final manual checks
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T09 (all earlier tasks done)
 Parallel group: G (last)
@@ -72,13 +72,28 @@ No new automated tests. Checks:
 4. `npm run check` and `npm test` green (CLAUDE.md isn't scanned, so nothing should change).
 
 ## Done when
-- [ ] The eight CLAUDE.md edits are made, with T01 facts filled in
-- [ ] *Notes* holds the PR manual-check list M1–M10 and the M10 grep output
-- [ ] `npm run check` and `npm test` pass
-- [ ] One commit on the feature branch: `T10: CLAUDE.md, ops and final manual checks`
-- [ ] This file's `Status:` is `done` (or `blocked` with the reason below)
+- [x] The eight CLAUDE.md edits are made, with T01 facts filled in
+- [x] *Notes* holds the PR manual-check list M1–M10 and the M10 grep output
+- [x] `npm run check` and `npm test` pass
+- [x] One commit on the feature branch: `T10: CLAUDE.md, ops and final manual checks`
+- [x] This file's `Status:` is `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Spec or plan status changes (the main session and user do those). Setting the Google quota (the user). Opening the PR (`/ship`).
 
 ## Notes / blocked reason
+Done as designed. Only `CLAUDE.md` and this file changed. T01 facts filled in: ToS 3.2.3(b) quote, prices, `AutocompletePlaces` method, 500/day (D7). Extra detail beyond the task text: the Places API bullet records the prices and the monthly ceiling; principle 5's D1 exception also notes SST 3 / 14.3 and that the policies' street-address exception doesn't cover area suggestions.
+
+M10 results (run here): `npm run build` passed. Step 1, `grep -rl "GOOGLE_PLACES_API_KEY\|places.googleapis.com" .next/static`: printed nothing (exit 1). Step 3, `grep -rn GOOGLE_PLACES_API_KEY src`: lists `src/lib/places/server.ts` (the only code reader) plus two test files that mention the name only as assertion strings (`src/app/area-suggest-route.test.ts`, `src/app/places-privacy.test.ts`). Step 2 (Network panel) is manual.
+
+PR manual-check list (all NOT RUN unless stated; cloud session cannot show the app; M1-M3, M7 need a real key):
+- M1 (AT1, AT23): type "Ko" no list; "re" shows up to 5 suggestions after about 300 ms with the logo at the bottom; one `/area-suggestions` request, no query string, `x-area-text` header.
+- M2 (AT9, AT28): response `Cache-Control: private, no-store`, JSON only `main`/`secondary`/`placeId`, no cookie on the request, no request to any Google host.
+- M3 (AT10, AT12): pick "Koregaon Park, Pune, ..."; field shows full text, focus stays; Start shows the area; editing after a pick removes `input[name=placeId]`.
+- M4 (AT16): no key, type "Kore": no list, spinner or error; Start creates a curated session.
+- M5 (AT19): JavaScript off, type "Pune", Start creates the session.
+- M6 (AT20, AT21): keyboard (Down/Up wrap, Enter selects without submit, Enter with nothing highlighted submits, Escape, Tab) and screen reader (combo box, options, "5 suggestions available", silent on failure).
+- M7 (AT5 live, plan P6; user, real key, once, before merge): "221B Baker Street" and "560001" give no street or postal-code suggestion; "Springfield" gives several areas; also confirms suggestions appear at all (corrected primary-type list from T01) and server-IP bias is acceptable.
+- M8 (AT22): light and dark at 375 px: options at least 48 px, active left bar and sunken background, focus ring, no animation with Reduce motion.
+- M9 (AT27, user, Google Cloud): (1) before merge set the Autocomplete daily quota to 500 (Google Cloud, APIs & Services, Places API (New), Quotas, method `AutocompletePlaces`; confirm the per-day row exists, T01 A6 assumption); (2) optionally set it to 1, type two searches: the second gets no list and no error, Start still creates a session with an area; then restore it.
+- M10 (AT28): steps 1 and 3 run above; step 2 (every Network request while typing goes to our origin) is manual.
