@@ -1,7 +1,7 @@
 # Plan setup (occasion, group size, time window; sessions of 1 to 6): implementation plan
 
 Spec: ./spec.md (`Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 Two PRs from one spec (D16, D17, R44):
 - **PR 1** (branch `feat/plan-setup`): T01–T08. Occasion and When before Where, the summary line, the occasion on the join screen, Swipe again opening the pre-filled setup. Every session is a pair; Who's coming is not shown; a create request with any `groupSize` field is rejected.
