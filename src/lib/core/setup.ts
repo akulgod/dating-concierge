@@ -82,12 +82,8 @@ export function parseSetup(raw: {
   timeEnd: unknown;
   groupSize: unknown;
 }): SetupAnswers | null {
-  // Absent means 2 until T17 makes the Who step required.
-  let groupSize = 2;
-  if (raw.groupSize !== null) {
-    if (typeof raw.groupSize !== "string" || !/^[1-6]$/.test(raw.groupSize)) return null;
-    groupSize = Number(raw.groupSize);
-  }
+  if (typeof raw.groupSize !== "string" || !/^[1-6]$/.test(raw.groupSize)) return null;
+  const groupSize = Number(raw.groupSize);
   const occ = OCCASIONS.find((o) => typeof raw.occasion === "string" && o.id === raw.occasion);
   if (!occ) return null;
   const when = raw.when;

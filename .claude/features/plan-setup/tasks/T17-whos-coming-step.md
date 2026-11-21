@@ -1,7 +1,7 @@
 # T17: Who's coming step; group size required
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T16
 Covers: AT1 (full), AT4, AT56 (UI, N part), AT57 (UI), AT8 (required)
@@ -79,3 +79,4 @@ Manual (for the PR):
 - Session screens for groups (T18, T19). Pre-selecting a size from the occasion (spec *Later*).
 
 ## Notes / blocked reason
+Done. Deviation: the "copy: Who" test checks the tile labels in `setup-flow.ts` (where `WHO_TILES` lives, per the design) rather than `who-step.tsx`. Existing `setup.test.ts` default raw input now posts `groupSize: "2"`. The first screen has no Back (unchanged); Who has Back to Occasion.

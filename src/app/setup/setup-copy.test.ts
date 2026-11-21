@@ -16,6 +16,15 @@ describe("setup screens", () => {
       expect(s).toContain(t);
   });
 
+  it("copy: Who", () => {
+    const s = read("who-step.tsx");
+    for (const t of ["Who's coming?", "That's us", 'aria-live="polite"', "disabled="]) expect(s).toContain(t);
+    // The tile labels live with WHO_TILES, which who-step.tsx renders.
+    const flow = readFileSync(new URL("../../lib/core/setup-flow.ts", import.meta.url), "utf8");
+    for (const t of ["Just me", "The two of us", "Double date", "A group"]) expect(flow).toContain(t);
+    expect(s).toContain("WHO_TILES");
+  });
+
   it("AT6: the error is an alert", () => {
     const s = read("when-step.tsx");
     expect(s).toContain('role="alert"');

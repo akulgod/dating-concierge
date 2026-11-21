@@ -11,7 +11,7 @@ const B: Bounds = { south: 18.5, west: 73.8, north: 18.6, east: 73.9 };
 const NOW = new Date("2026-11-16T12:00:00Z");
 const DAY = 86_400_000;
 const SETUP = { occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, groupSize: 2 } as const;
-const SETUP_FIELDS = { occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: null };
+const SETUP_FIELDS = { occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2" };
 const okArea = {
   ok: true as const,
   value: { id: "ChIJkp", types: ["sublocality_level_1", "sublocality", "political"], viewport: B },

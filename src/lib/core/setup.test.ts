@@ -5,7 +5,7 @@ import {
 } from "./setup";
 
 const raw = (o: Partial<Record<"occasion" | "when" | "timeStart" | "timeEnd" | "groupSize", unknown>> = {}) => ({
-  occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: null, ...o,
+  occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2", ...o,
 });
 
 describe("setup rules", () => {
@@ -72,8 +72,8 @@ describe("setup rules", () => {
     expect(parseSetup(c("1140", null))).toBeNull();
     expect(parseSetup(raw({ when: "brunch", timeStart: "660" }))).toBeNull();
   });
-  it("group size: absent means 2 (until T17)", () => {
-    expect(parseSetup(raw({ groupSize: null }))?.groupSize).toBe(2);
+  it("group size required", () => {
+    expect(parseSetup(raw({ groupSize: null }))).toBeNull();
   });
   it("group size: 1 to 6", () => {
     for (const n of [1, 2, 3, 4, 5, 6]) expect(parseSetup(raw({ groupSize: String(n) }))?.groupSize).toBe(n);
