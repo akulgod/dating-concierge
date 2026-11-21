@@ -92,7 +92,7 @@ function parsePlace(raw: unknown): RawPlace | null {
   };
 }
 
-function parseArea(raw: unknown): AreaCandidate | null {
+export function parseAreaCandidate(raw: unknown): AreaCandidate | null {
   const p = rec(raw);
   if (typeof p.id !== "string") return null;
   const low = rec(rec(p.viewport).low);
@@ -152,7 +152,7 @@ async function post<T>(
 }
 
 export function lookupArea(text: string, o: PlacesOptions): Promise<PlacesResult<AreaCandidate | null>> {
-  return post(buildAreaBody(text), AREA_FIELD_MASK, o, (places) => (places.length ? parseArea(places[0]) : null));
+  return post(buildAreaBody(text), AREA_FIELD_MASK, o, (places) => (places.length ? parseAreaCandidate(places[0]) : null));
 }
 
 export function searchText(req: TextSearchRequest, o: PlacesOptions): Promise<PlacesResult<RawPlace[]>> {

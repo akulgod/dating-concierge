@@ -1,7 +1,7 @@
 # T05: Google area-by-ID client
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04 (both edit `src/lib/places/server.ts`)
 Parallel group: D (with T06)
@@ -66,3 +66,5 @@ File `src/lib/places/area-by-id.test.ts`. Same stub and console-spy helpers; eve
 - Using it in `createSession` (T07). Any behaviour change to `lookupArea` or `searchText`.
 
 ## Notes / blocked reason
+
+Done. `parseArea` in google.ts renamed to exported `parseAreaCandidate` (only the rename). No deviations. Wrapper `lookupAreaByIdWithEnv` added to server.ts after T04's.
