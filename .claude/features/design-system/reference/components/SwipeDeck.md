@@ -13,3 +13,4 @@ The core of the product: a stack of `ActivityCard`s you drag, flick, tap or arro
 - Stamps appear only while dragging. Button and arrow-key swipes fly away without one.
 - Rapid taps and key presses are guarded with refs, so one card can never be recorded twice.
 - `onSwipe` fires once per card, the moment it commits. Retry and ordering of saves are the caller's job (the app queues them).
+- In a places session each card is a `PlaceCard` instead of an `ActivityCard`, with the same frame, motion and stamps. Like and Pass work whatever state the card is in (ok, loading or couldn't load).
