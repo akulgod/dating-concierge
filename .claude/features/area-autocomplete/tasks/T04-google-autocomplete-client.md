@@ -1,7 +1,7 @@
 # T04: Google Autocomplete client
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02
 Parallel group: C (with T08)
@@ -100,3 +100,5 @@ File `src/lib/places/autocomplete.test.ts`. Reuse the `stub`, `json`, `status` a
 - Filtering, the endpoint and logging (T06). The ID lookup (T05). Any change to `google.ts`.
 
 ## Notes / blocked reason
+
+Implemented as designed with T01's corrected primary types. No deviations; no files outside the list. Note: the stub timeout test uses fake timers with an abort-rejecting fetch.
