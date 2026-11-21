@@ -9,7 +9,7 @@ export type LogEvent = `llm_fallback:${LlmFailure}` | "picks_failed" | "picks_ma
   | "llm_log_failed"
   | `places_fallback:${PlacesFallbackReason}` | "area_unresolved" | "area_too_precise" | "area_lookup_failed"
   | "places_details_failed" | "places_photo_failed" | "places_rank_fallback" | "places_build_failed"
-  | "session_create_failed";
+  | "session_create_failed" | "area_suggest_failed" | "area_id_lookup_failed";
 
 export function logEvent(event: LogEvent): void {
   console.warn(`[preferences] ${event}`);

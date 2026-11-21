@@ -1,7 +1,7 @@
 # T02: Core suggestion rules and log names
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
 Parallel group: B (with T03)
@@ -109,12 +109,13 @@ File `src/lib/core/area-suggest.test.ts`. Helper `p(over)` builds a `RawPredicti
 - "rejects extra keys": a suggestion with `types: []` → fail; a top-level `lat` → fail; `unavailable: false` → fail; 6 suggestions → fail; a bad placeId → fail.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npx vitest run src/lib/core/area-suggest.test.ts` passes; `npm test` green
-- [ ] One commit on the feature branch: `T02: Core suggestion rules and log names`
-- [ ] This file's `Status:` is `done` (or `blocked` with the reason below)
+- [x] `npm run check` passes
+- [x] `npx vitest run src/lib/core/area-suggest.test.ts` passes; `npm test` green
+- [x] One commit on the feature branch: `T02: Core suggestion rules and log names`
+- [x] This file's `Status:` is `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - The keyboard reducer (T03), the Google client (T04), the endpoint (T06).
 
 ## Notes / blocked reason
+Done as designed. No plan corrections applied (none from T01 touch this task). `SuggestReply` type is inferred from the schema. No files outside the list were touched.
