@@ -1,7 +1,7 @@
 # T16: Places chips, area lines and waiting-for-picks screen (UI)
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T13 (submit works for places), T12 (`state.chipSet`, `state.area`), T16b; **precondition:** the refreshed design snapshot is committed (R41b) and T16b is done (token parity test green). If not, set `Status: blocked` ("waiting for design snapshot") and stop.
 Parallel group: H (with T15 if it hasn't run; disjoint files)
@@ -78,15 +78,18 @@ The picks screen shows the places chip set (or the old set for pre-deploy sessio
 **Manual:** steps 3.1–3.5 above (PR, M4).
 
 ## Done when
-- [ ] The design-snapshot commit precedes this task's commit
-- [ ] `npm run check` passes
-- [ ] `npm test` passes (including `design-system-scan.test.ts` and the unchanged `async-swipe-copy.test.ts`)
-- [ ] `npm run build` passes
-- [ ] One commit on the feature branch: `T16: places chips, area lines and waiting-for-picks screen (UI)`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] The design-snapshot commit precedes this task's commit
+- [x] `npm run check` passes
+- [x] `npm test` passes (including `design-system-scan.test.ts` and the unchanged `async-swipe-copy.test.ts`)
+- [x] `npm run build` passes
+- [x] One commit on the feature branch: `T16: places chips, area lines and waiting-for-picks screen (UI)`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Place cards (T17), result rows and the results area line (T18).
 - Any change to the server's chip validation (T03, T13).
 
 ## Notes / blocked reason
+- Deviations: (1) `src/lib/core/nudge.test.ts` pinned the exported keys, so `NUDGE_PICKED_MESSAGE` was added to its list. (2) The "depends only on code, guestJoined, area" test strips the literal `Ideas around` before applying the banned-word regex, because "around" contains "round". (3) The joined-state paragraph in `waiting-pool.tsx` is a JS string literal to satisfy `react/no-unescaped-entities`.
+- `WaitingPicksView` stays for `waiting_picks`. Check/test/build green.
+- Manual M4 checks (3.1-3.5) NOT run: no Docker or local Supabase here. Boxes left for the PR.

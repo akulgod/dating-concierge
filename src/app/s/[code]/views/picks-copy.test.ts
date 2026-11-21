@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PLACES_CHIP_IDS, chipLabel } from "@/lib/core/places";
 
 const form = readFileSync(new URL("./picks-form.tsx", import.meta.url), "utf8");
 const view = readFileSync(new URL("./picks.tsx", import.meta.url), "utf8");
@@ -29,5 +30,31 @@ describe("picks screen copy", () => {
 
   it("R4: maxLength uses MAX_TEXT_LENGTH", () => {
     expect(form).toContain("maxLength={MAX_TEXT_LENGTH}");
+  });
+
+  const placesChips = [
+    ["eat", "🍜", "Eat"],
+    ["drinks", "🍸", "Drinks"],
+    ["coffee", "☕", "Coffee"],
+    ["games", "🎳", "Games"],
+    ["parks", "🌳", "Parks"],
+    ["museums", "🖼️", "Museums"],
+  ] as const;
+
+  it("AT9: places chips in spec order", () => {
+    const at = placesChips.map(([id, emoji, l]) => {
+      expect(form).toContain(`id: "${id}", emoji: "${emoji}", label: "${l}"`);
+      return form.indexOf(`label: "${l}"`);
+    });
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it("AT9: the chip set comes from the session", () => {
+    expect(form).toContain('chipSet === "places"');
+  });
+
+  it("places labels match core", () => {
+    expect(placesChips.map((c) => c[2])).toEqual(PLACES_CHIP_IDS.map(chipLabel));
+    expect(placesChips.map((c) => c[0])).toEqual([...PLACES_CHIP_IDS]);
   });
 });

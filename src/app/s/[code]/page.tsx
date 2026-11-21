@@ -10,6 +10,7 @@ import { PicksView } from "./views/picks";
 import { ShareView } from "./views/share";
 import { SwipeView } from "./views/swipe";
 import { WaitingPicksView } from "./views/waiting-picks";
+import { WaitingPoolView } from "./views/waiting-pool";
 import { WaitingView } from "./views/waiting";
 
 // /s/[code]: every link state renders here. resolveView (via loadSessionView)
@@ -54,13 +55,13 @@ async function SessionScreen({
     case "join":
       return <JoinView code={code} />;
     case "share":
-      return <ShareView code={code} sharedDeck={state.session.deck !== null} />;
+      return <ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} />;
     case "picks":
-      return <PicksView code={code} />;
+      return <PicksView code={code} chipSet={state.chipSet} area={state.area} />;
     case "waiting_picks":
       return <WaitingPicksView />;
     case "waiting_pool":
-      return <WaitingPicksView />; // interim; T16 adds the real screen
+      return <WaitingPoolView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} area={state.area} />;
     case "swipe": {
       const cards = state.pool
         ? (await getPoolCards(state.session.id, state.remaining)).map(placeDeckActivity)

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitPicks } from "../actions";
 import type { Category } from "@/lib/core/categories";
+import type { ChipSet, PlacesChipId } from "@/lib/core/places";
 import { MAX_TEXT_LENGTH, MIN_CHIPS, type PicksState } from "@/lib/core/picks-input";
 import { PickTile } from "./pick-tile";
 import { TextField } from "./text-field";
@@ -17,8 +18,18 @@ const CHIPS: readonly { id: Category; emoji: string; label: string }[] = [
   { id: "chill", emoji: "☕", label: "Chill" },
 ];
 
-export function PicksForm({ code }: { code: string }) {
-  const [selected, setSelected] = useState<Set<Category>>(new Set());
+const PLACES_CHIPS_UI: readonly { id: PlacesChipId; emoji: string; label: string }[] = [
+  { id: "eat", emoji: "🍜", label: "Eat" },
+  { id: "drinks", emoji: "🍸", label: "Drinks" },
+  { id: "coffee", emoji: "☕", label: "Coffee" },
+  { id: "games", emoji: "🎳", label: "Games" },
+  { id: "parks", emoji: "🌳", label: "Parks" },
+  { id: "museums", emoji: "🖼️", label: "Museums" },
+];
+
+export function PicksForm({ code, chipSet }: { code: string; chipSet: ChipSet }) {
+  const chips: readonly { id: string; emoji: string; label: string }[] = chipSet === "places" ? PLACES_CHIPS_UI : CHIPS;
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   // Controlled, so React's post-action form reset doesn't wipe the text after an error.
   const [text, setText] = useState("");
   const [state, formAction, pending] = useActionState<PicksState, FormData>(
@@ -27,7 +38,7 @@ export function PicksForm({ code }: { code: string }) {
   );
   const n = selected.size;
 
-  function toggle(id: Category) {
+  function toggle(id: string) {
     const next = new Set(selected);
     if (!next.delete(id)) next.add(id);
     setSelected(next);
@@ -36,7 +47,7 @@ export function PicksForm({ code }: { code: string }) {
   return (
     <form action={formAction} className="flex w-full flex-col gap-6">
       <div role="group" aria-label="Categories" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {CHIPS.map(({ id, emoji, label }) => (
+        {chips.map(({ id, emoji, label }) => (
           <PickTile
             key={id}
             emoji={emoji}
@@ -47,7 +58,7 @@ export function PicksForm({ code }: { code: string }) {
           />
         ))}
       </div>
-      {CHIPS.filter((c) => selected.has(c.id)).map((c) => (
+      {chips.filter((c) => selected.has(c.id)).map((c) => (
         <input key={c.id} type="hidden" name="category" value={c.id} />
       ))}
       <p aria-live="polite" className="text-body-sm text-ink-muted">
