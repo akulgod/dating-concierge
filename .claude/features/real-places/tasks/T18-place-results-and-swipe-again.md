@@ -35,8 +35,14 @@ The header shows "Ideas around …" while the area is visible. "Swipe again" / "
 - Header: when `area` is set, `<p className="text-body text-ink-muted">Ideas around {area}</p>` right after the `ScreenHeader`.
 - Rows: `places` → `<PlaceRows items={…} photos={true} />` for matches and `photos={false}` for near-misses; else today's `ActivityRows`, unchanged.
 - `PlaceRow` (in `results.tsx`), ported from the snapshot's place result row:
-  - `view.status === "unavailable"` → `PlacePhoto src={null}` tile, `<p className="text-row-title">{view.label}</p>`, `<p>Couldn't load details.</p>`, `<GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>`; **no** attribution.
-  - ok → `{photos ? <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="row" /> : <tile with view.emoji>}`, name (`text-row-title`), short area, rating, price (`aria-label`), `GoogleLink` "Open in Google Maps", `<GoogleMapsText />`, and `{photos && view.photo && <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar={false} />}`; the Google content in its own container per the snapshot (R47 d).
+  - Frame (both states) = `ResultRow`'s: an `<li>` with `bg-surface-sunken`, `rounded-md`, `space-3` padding, flat (no shadow, no border), a 56px tile on the left and the text beside it `space-4` apart; rows in a `<ul>` with a `space-3` gap. The row itself is never tappable; only its links are. The whole ok row is Google's container (R47 d).
+  - `view.status === "unavailable"` → `PlacePhoto src={null}` tile, `<p className="text-row-title text-ink">{view.label}</p>`, `<p className="text-body-sm text-ink-muted">Couldn't load details.</p>`, `<GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>`; **no** attribution (no `GoogleMapsText`, no `PhotoCredit`).
+  - ok → tile: `{photos ? <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="row" /> : <PlacePhoto src={null} … size="row" />}` (emoji tile, 30px emoji on `categoryArt`); then the text, **in this order** (snapshot `PlaceResultRow.md`):
+    1. name, `text-row-title text-ink`;
+    2. one `text-body-sm text-ink-muted` line: short area · rating ("4.5 ★ (1,203)") · price (`aria-label={view.price.label}`), joined by " · ", missing parts left out;
+    3. `<GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>` in `text-body-sm text-ink`;
+    4. `{photos && view.photo && <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar={false} />}`;
+    5. `<GoogleMapsText />`, last, on its own line (never the logo in rows).
   - Near-miss rows never render an `<img>` (the loader passed `photo: "none"`, so `view.photo` is null too).
 - Both `StartButton`s get `fromCode={code}` (labels unchanged: "Start a new one" / "Swipe again").
 - Update `views/places-copy.test.ts` "AT8/R6": `area={state.area}` now appears exactly **5** times in `page.tsx` (share, picks, waiting_pool, and the two results branches), or assert per case as you prefer, as long as join, full, expired, not_found, swipe and waiting get no area.
@@ -61,7 +67,7 @@ The header shows "Ideas around …" while the area is visible. "Swipe again" / "
 `src/app/s/[code]/views/places-copy.test.ts` (add):
 - "AT40: Swipe again posts the old code": `results.tsx` contains `fromCode={code}` twice.
 - "AT38/A4/AT35: near-misses have no photos": `results.tsx` passes `photos={false}` for near-misses and `photos={true}` for matches; `PlacePhoto` with a non-null `src` and `PhotoCredit` render only behind `photos`; `page.tsx` calls `loadPlaceViews(` with `photo: "row"` for matches and `photo: "none"` for near-misses.
-- "AT56: row attribution": `results.tsx` contains `<GoogleMapsText />`, `showAvatar={false}`, and no `GoogleMapsLogo`.
+- "AT56: row attribution": `results.tsx` contains `<GoogleMapsText />`, `showAvatar={false}`, and no `GoogleMapsLogo`; in the ok branch `<GoogleMapsText />` comes after `<PhotoCredit` (it's last).
 - "AT55: couldn't-load row": `results.tsx` contains `Couldn't load details.` (or `Couldn&apos;t …`), and the unavailable branch has no `GoogleMapsText` or `PhotoCredit`.
 - "R6: results area line": `results.tsx` contains `Ideas around {area}`; `page.tsx` area count as updated above.
 - The existing `async-swipe-copy.test.ts` (nudge lines), `swipe-privacy.test.ts` ("A1": `getActivitiesInCatalogueOrder(`, `state.results`, no `getDeckActivities(` in results) and `design-system-scan.test.ts` pass unchanged.

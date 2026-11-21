@@ -68,12 +68,19 @@ function PlaceCardUnavailable({ base, onRetry, retrying })
 // {onRetry && <div onPointerDown={(e) => e.stopPropagation()}><SecondaryButton onClick={onRetry} disabled={retrying}>Try again</SecondaryButton></div>},
 // <GoogleLink href={base.mapsUrl}>Open in Google Maps</GoogleLink>. NO GoogleMapsLogo / GoogleMapsText / PhotoCredit (R46).
 function PlaceCardOk({ view })
-// photo area: <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="card" />
-//   with <GoogleMapsLogo variant={view.photo ? "outlined" : "plain"} /> where the snapshot places it (top or bottom, inside the card);
-// Google content container (border/background/spacing per the snapshot, R47 d):
-//   <h2 className="text-card-title">{view.name}</h2>, shortArea, rating text, <span aria-label={price.label}>{price.text}</span>,
-//   <GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>,
-//   {view.photo && <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar />}
+// Frame = ActivityCard's (surface-raised, rounded-card, shadow-(--shadow-card), 1px line ring); the whole card is Google's container (R47 d):
+//   nothing of ours (no chip, no blurb) inside an ok card.
+// Art area (grows, min 120px): <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="card" />.
+//   NO logo in the art area (decided 2026-11-21: the outlined logo isn't used on cards).
+// Body (space-5 padding, space-2 gap), in this order:
+//   1. <h2 className="text-card-title text-ink">{view.name}</h2>   (long names wrap)
+//   2. <p className="text-body text-ink-muted">: shortArea · rating "4.5 ★ (1,203)" · <span aria-label={view.price.label}>{view.price.text}</span>,
+//      joined by " · ", leaving out any that's missing (never "0")
+//   3. <p className="text-body-sm text-ink"><GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink></p>
+//   4. {view.photo && <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar />}
+//   5. ALWAYS, last: <div className="-ms-2.5"><GoogleMapsLogo /></div>   (plain logo, own row at the start, pulled 10px
+//      to the start so the logo lines up with the text and its clear space falls inside the body padding).
+//      Exactly one logo per ok card, photo or not; no `variant` prop exists.
 ```
 Missing area, rating or price are left out (never "0").
 
@@ -98,7 +105,7 @@ Missing area, rating or price are left out (never "0").
 1. Confirm the snapshot precondition; read the place card doc. Write the source tests; see them fail.
 2. Implement the hook, the card, the deck switch, `SwipeView` and the page case.
 3. **Manual** (M5, M6; `npm run dev`, real keys in `.env.local`, two browsers, a built pool):
-   1. A card shows the photo, name, short area (no street), "4.5 ★ (1,203)"-style rating, price symbols with the screen-reader label (₹ in India, £ in London, `$` with no currency), "Open in Google Maps", the logo (outlined over the photo; plain when there's no photo), "Photo: <author>" with the avatar, and "View photo". Light and dark themes.
+   1. A card shows the photo, name, short area (no street), "4.5 ★ (1,203)"-style rating, price symbols with the screen-reader label (₹ in India, £ in London, `$` with no currency), "Open in Google Maps", the plain Google Maps logo at the bottom of the card body, under the text (also on a card without a photo; grey in light, white in dark; never over the photo), "Photo: <author>" with the avatar, and "View photo". Light and dark themes.
    2. Reload at card 3 → no `/card/` request; `/photo/` requests only for cards 3 and 4 (and their avatars), each `Cache-Control: private, no-store`; no request to any Google host.
    3. Swipe card 3 → exactly one `/card/` request (card 5); card 4 shows without a new `/card/` request.
    4. psql: break the next card's `place_id` (e.g. `'ChIJdoesNotExist000000000'`) and reload → that card shows "Couldn't load this place right now.", **Try again** and "Open in Google Maps", no logo or credit; Like and Pass move on; a fast double tap on Try again → one `/card/` request; the server log has `places_details_failed`.
@@ -114,6 +121,7 @@ Missing area, rating or price are left out (never "0").
 - "AT55: Try again is single-flight": in `use-place-views.ts`, `inFlight.current.has(` appears before `fetch(` inside `load`.
 - "AT55: couldn't-load copy": `place-card.tsx` contains `Couldn't load this place right now.` (or `Couldn&apos;t …`), `Try again` and `Open in Google Maps`.
 - "AT56/R46: no attribution unless loaded": the source of `function PlaceCardUnavailable` and of `function PlaceCardLoading` (each up to the next top-level `function`) contains none of `GoogleMapsLogo`, `GoogleMapsText`, `PhotoCredit`; `function PlaceCardOk` contains `GoogleMapsLogo`, `PhotoCredit` and `showAvatar`.
+- "AT56: one plain logo, last in the body": `place-card.tsx` contains exactly one `<GoogleMapsLogo />` (no props), no `variant` and no `Outline`; inside `function PlaceCardOk` it appears after `<PhotoCredit` and is not inside a `view.photo &&` / `view.photo ?` expression (the line holding it doesn't contain `view.photo`).
 - "AT32: price label": `place-card.tsx` contains `aria-label={view.price.label}` (or equivalent from `price.label`).
 - "AT39/R31: pop-up": `match-popup.tsx` doesn't contain `PlacePhoto` or `<img`; `swipe-deck.tsx` sets the pop-up title from `v.name` only when `status === "ok"`.
 - "AT54/AT32: the page fetches current and next": `page.tsx` contains `loadPlaceViews(`, `refs.slice(0, 2)` and `photo: "card"`, and still contains `<SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />`.

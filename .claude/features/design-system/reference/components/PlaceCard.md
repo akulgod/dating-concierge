@@ -8,16 +8,15 @@ One real place as a full-bleed card in the deck: the photo on top, then the name
 
 **Ok:**
 - **Art:** a `PlacePhoto` at card size: the photo covers the art area. With no photo, or if it fails, the kind's emoji (about 96px) on its `cat-<art>` gradient, as on an activity card.
-- **Logo over the photo:** when the card has a photo, a `GoogleMapsLogo` (outlined) sits in the art area's bottom-left corner, flush with the corner so its clear space puts the logo 10px from the left edge and 5px from the bottom. It's the bottom-left, not a top corner, because the YES and NOPE stamps use the top corners while dragging.
 - **Body, in order:**
   1. The name in `card-title`, `ink`. Long names wrap; the art area shrinks to make room.
   2. One line in `body`, `ink-muted`: the short area, the rating and the price, joined by " · ". Leave out any that's missing. Never show 0.
      - Rating: "4.5 ★ (1,203)" (one decimal, the count with thousands separators).
      - Price: 1 to 4 of the place's currency symbol ("₹₹", "££"), or "$" to "$$$$" with no currency, with the screen-reader label "Price level 2 of 4".
   3. "Open in Google Maps", a `GoogleLink` in `body-sm`, `ink`, on its own line.
-  4. With a photo: the `PhotoCredit` with the avatar ("Photo: <author>" · "View photo"), last, in `body-sm`, `ink-muted`.
-  5. With no photo: the `GoogleMapsLogo` (plain), last, on its own row at the start. The row is pulled 10px to the start so the logo lines up with the text and its clear space falls inside the body's padding.
-- Every ok card shows exactly one logo: outlined over the photo, or plain at the bottom of the body.
+  4. With a photo: the `PhotoCredit` with the avatar ("Photo: <author>" · "View photo"), in `body-sm`, `ink-muted`.
+  5. Always: the `GoogleMapsLogo` (plain), last, on its own row at the start. The row is pulled 10px to the start so the logo lines up with the text and its clear space falls inside the body's padding.
+- Every ok card shows exactly one logo: the plain one at the bottom of the body, with or without a photo. The outlined logo isn't used on cards (decision 2026-11-21: Google's "top or bottom inside the card" rule, read strictly).
 
 **Loading** (the details are still on their way, because someone swiped faster than the network):
 - Art: the kind's emoji on its gradient.

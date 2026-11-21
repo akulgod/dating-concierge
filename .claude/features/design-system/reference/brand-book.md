@@ -72,7 +72,7 @@ These are the real values from the swipe deck. Keep them in sync.
 Place cards and rows show Google's content (photo, name, area, rating, price), so they carry Google's credit. It's a rule, not a style: keep it exactly as below.
 
 - **The whole card or row is Google's container.** On an ok place card or row, everything inside comes from Google Maps. Our own bits (the counter, the Pass and Like buttons, headings, near-miss copy) stay outside it.
-- **Cards show the logo.** Use Google's official logo files from `assets/google-maps/`, unmodified, 18px tall (16–19px allowed), with at least 10px clear left, right and top and 5px below, labelled "Google Maps". Use the outlined logo over the photo (bottom-left, clear of the stamps) and the plain one at the bottom of the body when there's no photo. One logo per card.
+- **Cards show the logo.** Use Google's official logo files from `assets/google-maps/`, unmodified, 18px tall (16–19px allowed), with at least 10px clear left, right and top and 5px below, labelled "Google Maps". Use the plain logo at the bottom of the card body, under the text, on every ok card. One logo per card.
 - **Rows show the words.** "Google Maps" in `body-sm`, weight 400, in the `attribution` colour, never translated, wrapped or re-capitalised.
 - **Every photo is credited.** "Photo: <author>" linked to their profile, then "View photo" linked to the photo on Google Maps. Cards add the author's avatar before it; rows leave it out.
 - **No Google content, no credit.** Loading and couldn't-load cards and rows show the kind's emoji, its label ("Restaurant"), a status line and "Open in Google Maps", and nothing of Google's: no logo, no "Google Maps", no credit.
