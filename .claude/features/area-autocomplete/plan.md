@@ -51,7 +51,7 @@ In `src/lib/places/autocomplete.ts` (subject to T01 corrections):
 |----------|-------|
 | `AUTOCOMPLETE_URL` | `https://places.googleapis.com/v1/places:autocomplete` |
 | `AUTOCOMPLETE_FIELD_MASK` | `suggestions.placePrediction.placeId,suggestions.placePrediction.types,suggestions.placePrediction.structuredFormat` |
-| `AUTOCOMPLETE_PRIMARY_TYPES` | `["locality", "sublocality", "neighborhood", "postal_town", "administrative_area_level_3"]` (5, the API's maximum; no type collection mixed in) |
+| `AUTOCOMPLETE_PRIMARY_TYPES` | `["locality", "sublocality", "sublocality_level_1", "neighborhood", "postal_town"]` (5, the API's maximum; no type collection mixed in) |
 | `AUTOCOMPLETE_TIMEOUT_MS` | 3000 (R14) |
 
 In `src/lib/places/area-by-id.ts`: `AREA_ID_FIELD_MASK = "id,types,viewport"`, timeout `PLACES_TIMEOUT_MS` (3000, R11/AT14).

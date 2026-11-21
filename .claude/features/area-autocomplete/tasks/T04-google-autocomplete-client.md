@@ -24,7 +24,7 @@ File `src/lib/places/autocomplete.ts` (no `server-only`, no logging):
 export const AUTOCOMPLETE_URL = "https://places.googleapis.com/v1/places:autocomplete";
 export const AUTOCOMPLETE_FIELD_MASK =
   "suggestions.placePrediction.placeId,suggestions.placePrediction.types,suggestions.placePrediction.structuredFormat";
-export const AUTOCOMPLETE_PRIMARY_TYPES = ["locality", "sublocality", "neighborhood", "postal_town", "administrative_area_level_3"] as const;
+export const AUTOCOMPLETE_PRIMARY_TYPES = ["locality", "sublocality", "sublocality_level_1", "neighborhood", "postal_town"] as const;
 export const AUTOCOMPLETE_TIMEOUT_MS = 3000;
 export function buildAutocompleteBody(text: string): Record<string, unknown>;
 export function autocompleteAreas(text: string, o: PlacesOptions): Promise<PlacesResult<RawPrediction[]>>;
