@@ -1,7 +1,7 @@
 # T15: Landing area field (UI)
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T11 (server accepts `area`), T16b; **precondition:** the user has committed the refreshed design snapshot (R41b, D16) and T16b is done (it makes the token parity test green again). If `.claude/features/design-system/reference/` has no place card (with its couldn't-load state), place result row, attribution token and Google Maps logo files, set `Status: blocked` ("waiting for design snapshot") and stop.
 Parallel group: E or H (with T10, T14, or with T16; disjoint files)
@@ -63,15 +63,18 @@ The landing page has the required "Where?" field above Start. It's a single-line
 **Manual:** steps 3.1–3.5 above (PR, M1).
 
 ## Done when
-- [ ] The design-snapshot commit exists on this branch before this task's commit (`git log --oneline -- .claude/features/design-system/reference/`)
-- [ ] `npm run check` passes
-- [ ] `npm test` passes (including `design-system-scan.test.ts`)
-- [ ] `npm run build` passes
-- [ ] One commit on the feature branch: `T15: landing area field (UI)`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] The design-snapshot commit exists on this branch before this task's commit (`git log --oneline -- .claude/features/design-system/reference/`)
+- [x] `npm run check` passes
+- [x] `npm test` passes (including `design-system-scan.test.ts`)
+- [x] `npm run build` passes
+- [x] One commit on the feature branch: `T15: landing area field (UI)`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Server validation and copy strings (T11 owns them in `actions.ts`).
 - Results' Swipe again wiring (T18).
 
 ## Notes / blocked reason
+- Added `TextInput` (single-line, same classes as `TextField`; the snapshot defines no separate input). `StartButton` gained optional `fromCode` hidden input.
+- Snapshot commits 6b2cc18 and 7bb1830 precede this commit. check, test (798 pass, incl. design-system-scan) and build pass.
+- Manual M1 (3.1 to 3.5) NOT run: no Docker/local Supabase in this environment. Box left unticked for the PR.
