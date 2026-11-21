@@ -1,7 +1,7 @@
 # T01: Core setup rules: lists, time window, summary, parse, pre-fill
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT5, AT6, AT7 (summary part), AT13, AT59 (pure part), AT67 (parse part)
