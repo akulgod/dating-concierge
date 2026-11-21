@@ -1,7 +1,7 @@
 # T06: Suggestions endpoint
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04 (and T02)
 Parallel group: D (with T05)
@@ -88,3 +88,6 @@ Existing `src/app/places-privacy.test.ts` must stay green (AT28: key only in `se
 - The client fetch and controller (T08), the UI (T09), CLAUDE.md (T10), `next.config.ts` (the route sets its own headers).
 
 ## Notes / blocked reason
+- Build route table line: `├ ƒ /area-suggestions` (dynamic; no `connection()` needed).
+- `PlacesFailure` is imported from `@/lib/core/log-event` so the flow avoids importing `@/lib/places/google` (keeps it DB/server-free); the result type is the structurally identical `PlacesResult`.
+- Route test asserts `logEvent` appears exactly twice (import + `log: logEvent`).
