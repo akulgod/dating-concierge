@@ -1,7 +1,7 @@
 # T02: Schema: setup columns, immutability trigger, read into SessionRow
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Covers: AT12, AT65 (and the DB half of AT8)
@@ -88,3 +88,4 @@ alter table public.sessions
 - Writing the columns at create (T07). No `group_size` column (PR 2, T09).
 
 ## Notes / blocked reason
+Fixtures in the pgTAP file use `deck = null` (nullable, as real_places.test.sql does) rather than a seeded activity id. Plan is 23 tests (two has_function_privilege checks: anon and authenticated). No other files touched.

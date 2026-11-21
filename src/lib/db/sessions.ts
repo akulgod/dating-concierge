@@ -1,5 +1,6 @@
 import "server-only";
 import { CHIP_SETS, type ChipSet } from "@/lib/core/places";
+import { OCCASIONS, TIME_BLOCKS, type SetupAnswers } from "@/lib/core/setup";
 import type { PoolStatus } from "@/lib/core/pool-state";
 import type { Role } from "@/lib/core/view";
 import { db } from "./client";
@@ -15,6 +16,8 @@ export type SessionRow = {
   chipSet: ChipSet;
   areaText: string | null;
   poolStatus: PoolStatus | null;
+  /** null for a pre-deploy session (R35). */
+  setup: SetupAnswers | null;
 };
 export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
 
@@ -38,7 +41,7 @@ function toParticipant(row: {
 export async function getSessionByCode(code: string): Promise<SessionRow | null> {
   const { data, error } = await db()
     .from("sessions")
-    .select("id, code, deck, expires_at, chip_set, area_text, pool_status")
+    .select("id, code, deck, expires_at, chip_set, area_text, pool_status, occasion, time_block, time_start, time_end")
     .eq("code", code)
     .maybeSingle();
   if (error) throw error;
@@ -49,6 +52,20 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
   if (poolStatus !== null && poolStatus !== "pending" && poolStatus !== "built" && poolStatus !== "fallback") {
     throw new Error("unknown pool_status");
   }
+  let setup: SetupAnswers | null = null;
+  if (data.occasion !== null) {
+    const occasion = OCCASIONS.find((o) => o.id === data.occasion);
+    if (!occasion) throw new Error("unknown occasion");
+    if (data.time_block === null) {
+      setup = { occasion: occasion.id, time: null };
+    } else {
+      const block =
+        data.time_block === "custom" ? "custom" : TIME_BLOCKS.find((b) => b.id === data.time_block)?.id;
+      if (!block) throw new Error("unknown time_block");
+      // The all-or-none check guarantees start and end are set with the block.
+      setup = { occasion: occasion.id, time: { block, start: data.time_start!, end: data.time_end! } };
+    }
+  }
   return {
     id: data.id,
     code: data.code,
@@ -57,6 +74,7 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
     chipSet,
     areaText: data.area_text,
     poolStatus,
+    setup,
   };
 }
 
