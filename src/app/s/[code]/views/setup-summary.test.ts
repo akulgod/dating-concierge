@@ -24,9 +24,16 @@ function walk(dir: string): string[] {
 
 describe("plan-setup summary line and join occasion", () => {
   it("AT11: summary on the six allowed views only", () => {
-    for (const v of ["share", "picks", "waiting_picks", "waiting_pool", "waiting", "results"]) {
+    for (const v of ["share", "picks", "waiting_picks", "waiting_pool", "waiting"]) {
       expect(block(v)).toMatch(/withSummary\(|<SummaryLine/);
     }
+    // Results renders it inside the setup launcher, so it hides when the flow opens.
+    expect(block("results")).not.toContain("withSummary(");
+    expect(block("results")).toContain("summary={summary}");
+    expect(block("results").match(/summary=\{summary\}/g)).toHaveLength(2);
+    const results = read("./results.tsx");
+    expect(results).toContain("<SummaryLine");
+    expect(results).toMatch(/<SetupLauncher[^>]*>\s*\{summaryEl\}/);
     for (const v of ["not_found", "expired", "full", "join", "swipe"]) {
       expect(block(v)).not.toMatch(/withSummary\(|<SummaryLine/);
     }

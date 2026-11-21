@@ -75,3 +75,13 @@ describe("setup screens", () => {
     expect(s).not.toMatch(/\?\w+=/);
   });
 });
+
+describe("plan-setup review fixes", () => {
+  const rd = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  it("one suggester per flow, and the Where step takes focus", () => {
+    expect(rd("./setup-flow.tsx")).toContain("useAreaSuggesterHost()");
+    expect(rd("../use-area-suggestions.ts")).toContain("createAreaSuggester(");
+    expect(rd("../area-combobox.tsx")).not.toContain("createAreaSuggester");
+    expect(rd("../create-form.tsx")).toMatch(/querySelector<HTMLInputElement>\("#area"\)\?\.focus\(\)/);
+  });
+});

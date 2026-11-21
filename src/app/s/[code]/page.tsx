@@ -109,7 +109,7 @@ async function SessionScreen({
           loadPlaceViews({ code, sessionId: sid, cards: mRefs, photo: "row" }),
           loadPlaceViews({ code, sessionId: sid, cards: nRefs, photo: "none" }),
         ]);
-        return withSummary(
+        return (
           <ResultsView
             code={code}
             matches={[]}
@@ -118,14 +118,15 @@ async function SessionScreen({
             nudge={state.finishedLast}
             area={state.area}
             prefill={prefill}
-          />,
+            summary={summary}
+          />
         );
       }
       const [matchCards, nearMissCards] = await Promise.all([
         getActivitiesInCatalogueOrder(matches),
         getActivitiesInCatalogueOrder(nearMisses),
       ]);
-      return withSummary(
+      return (
         <ResultsView
           code={code}
           matches={matchCards}
@@ -134,7 +135,8 @@ async function SessionScreen({
           nudge={state.finishedLast}
           area={state.area}
           prefill={prefill}
-        />,
+          summary={summary}
+        />
       );
     }
   }

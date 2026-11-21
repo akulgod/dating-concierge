@@ -376,11 +376,19 @@ describe("picked place ID", () => {
     expect(d.resolveArea).toHaveBeenCalledWith("Pu");
   });
 
-  it("Swipe again ignores placeId", async () => {
+  it("Swipe again: same text with a different placeId resolves by ID", async () => {
     const at = new Date(NOW.getTime() - DAY);
     const d = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJold", bounds: B, boundsAt: at })) });
     await handleCreateSession(d, { area: "Pune", fromCode: "AbcdEfgh1234", placeId: "ChIJkp", ...SETUP_FIELDS });
+    expect(d.resolveAreaById).toHaveBeenCalledWith("ChIJkp");
+  });
+
+  it("Swipe again: same text with the stored placeId reuses the stored area", async () => {
+    const at = new Date(NOW.getTime() - DAY);
+    const d = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJold", bounds: B, boundsAt: at })) });
+    await handleCreateSession(d, { area: "Pune", fromCode: "AbcdEfgh1234", placeId: "ChIJold", ...SETUP_FIELDS });
     expect(d.resolveAreaById).not.toHaveBeenCalled();
+    expect(d.resolveArea).not.toHaveBeenCalled();
   });
 });
 

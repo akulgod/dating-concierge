@@ -124,7 +124,9 @@ export async function handleCreateSession(
       const field = AreaFieldSchema.safeParse(input.area);
       if (!field.success) return { ok: false, error: "area_invalid" };
       const p = parseArea(field.data ?? "");
-      if (stored && p.ok && p.area === stored.text) {
+      const pickedId = PlaceIdSchema.safeParse(input.placeId);
+      // A picked suggestion with a different place ID is a changed area even when the fill text matches.
+      if (stored && p.ok && p.area === stored.text && (!pickedId.success || pickedId.data === stored.placeId)) {
         // Unchanged area: reuse the stored one.
         if (stored.bounds && canCopyBounds(stored.boundsAt, now)) {
           area = { text: stored.text, placeId: stored.placeId, bounds: stored.bounds, boundsAt: stored.boundsAt! };

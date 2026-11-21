@@ -3,6 +3,7 @@
 import { useReducer, useState, type ReactNode } from "react";
 import { OCCASIONS, type SetupPrefill } from "@/lib/core/setup";
 import { SETUP_STEPS, initialFlow, setupFormFields, setupReducer, stepIndicator } from "@/lib/core/setup-flow";
+import { useAreaSuggesterHost } from "../use-area-suggestions";
 import { CreateForm } from "../create-form";
 import { PrimaryButton, SecondaryButton } from "../s/[code]/views/ui";
 import { ChoiceScreen } from "./choice-screen";
@@ -36,6 +37,7 @@ export function SetupLauncher({
 
 export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromCode?: string }) {
   const [s, dispatch] = useReducer(setupReducer, prefill, initialFlow);
+  const host = useAreaSuggesterHost();
   const stepLabel = stepIndicator(s.step);
   const back = () => dispatch({ type: "back" });
   switch (SETUP_STEPS[s.step]) {
@@ -67,6 +69,7 @@ export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromC
           onAreaChange={(text) => dispatch({ type: "area", text })}
           onBack={back}
           fromCode={fromCode}
+          host={host}
         />
       );
   }
