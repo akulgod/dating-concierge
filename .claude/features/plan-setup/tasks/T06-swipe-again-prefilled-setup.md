@@ -17,7 +17,7 @@ On results, "Swipe again" and "Start a new one" open the setup at Occasion, pre-
 - `src/app/s/[code]/views/async-swipe-copy.test.ts` ("AT31": `page.tsx` must still contain `nudge={state.finishedLast}`)
 
 ## Design (copied from plan.md)
-- `page.tsx`, `results` case: compute `const prefill = prefillFrom({ setup: state.session.setup, areaText: state.session.areaText });` and pass `prefill={prefill}` to both `<ResultsView …/>` calls. `state.session.areaText` is the raw stored text, not `state.area`: D23 pre-fills it even after a pool fallback (plan P8). Results is reachable only by participants (`resolveView`), so only participants receive it.
+- `page.tsx`, `results` case: compute `const prefill = prefillFrom({ setup: state.session.setup, areaText: state.session.areaText });` and pass `prefill={prefill}` to both `<ResultsView …/>` calls. `state.session.areaText` is the raw stored text, not `state.area`: D23 pre-fills it even after a pool fallback (plan P8, confirmed by the user 2026-11-21). Results is reachable only by participants (`resolveView`), so only participants receive it.
 - `ResultsView` gains `prefill: SetupPrefill`.
   - In the matches branch, `<StartButton label="Start a new one" fromCode={code} variant="secondary" />` becomes `<SetupLauncher label="Start a new one" variant="secondary" fromCode={code} prefill={prefill}>…</SetupLauncher>`.
   - In the no-match branch, `<StartButton label="Swipe again" fromCode={code} />` becomes `<SetupLauncher label="Swipe again" variant="primary" fromCode={code} prefill={prefill}>…</SetupLauncher>`.

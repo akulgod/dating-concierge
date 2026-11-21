@@ -15,11 +15,11 @@ Covers: AT1 (server), AT7, AT8, AT56 (server), AT57 (area part), AT62, AT67
 - `src/lib/flows/create-session.ts` and `src/lib/flows/create-session.test.ts` (the existing helper `setup()`, `okArea`, `loggedEvents`)
 - `src/app/actions.ts` (`createSession`), `src/lib/db/create-session.ts` (`insertSession`)
 - `src/lib/core/setup.ts` (`parseSetup`, `SetupAnswers`), `src/lib/core/text-checks.ts` (`parseArea`), `src/lib/core/place-search.ts` (`canCopyBounds`)
-- **PR #12:** if it has merged, `handleCreateSession` also takes `placeId` and `resolveAreaById`. Rebase first, and run the typed path below through PR #12's existing text-or-ID logic unchanged.
+- **PR #12 (merged first, user decision 2026-11-21):** `handleCreateSession` already takes `placeId` and `resolveAreaById`, and its test has a `describe("picked place ID")` block. The typed path below is PR #12's existing text-or-ID logic, unchanged. The `placeId` tests gain the default setup fields and nothing else. Confirm the branch is rebased on `main` before starting.
 
 ## Design (copied from plan.md)
 - `handleCreateSession(deps, input)`:
-  - **input** `{ area, fromCode, occasion, when, timeStart, timeEnd, groupSize }`, all `unknown` (plus `placeId` if PR #12 merged).
+  - **input** `{ area, fromCode, occasion, when, timeStart, timeEnd, groupSize }`, all `unknown`, plus PR #12's `placeId`.
   - `deps.insertSession` takes `{ code: string; area: AreaToStore | null; setup: SetupAnswers }`.
   - Steps:
     1. `const setup = parseSetup({ occasion, when, timeStart, timeEnd, groupSize })`. If null, `return { ok: false, error: "failed" }` **before calling any dependency**: no `resolveArea`, `loadResultsSession`, `getAreaForCopy`, `insertSession` or `log` (R6, AT8, AT62). Put this inside the existing outer try so nothing throws out.
@@ -29,7 +29,7 @@ Covers: AT1 (server), AT7, AT8, AT56 (server), AT57 (area part), AT62, AT67
        3. `stored = await deps.getAreaForCopy(old.sessionId)`, `p = parseArea(field)`, where `field` is the `area` input after `AreaFieldSchema` (a non-string → `area_invalid`, as on the landing path).
        4. If `stored && p.ok && p.area === stored.text` → **copy path**, exactly today's: copy the bounds when `stored.bounds && canCopyBounds(stored.boundsAt, now)`, else re-resolve `stored.text` with today's logging.
        5. Otherwise → **typed path**.
-    3. Without `fromCode` → **typed path**: today's non-fromCode branch, unchanged (`area_empty`, `area_invalid`, lookup failures → curated, `area_not_found`, `area_too_precise`). Extract it into a local function `resolveTyped(field)` so both callers share it.
+    3. Without `fromCode` → **typed path**: today's non-fromCode branch, unchanged (`area_empty`, `area_invalid`, lookup failures → curated, `area_not_found`, `area_too_precise`). This includes PR #12's `placeId` handling. Extract it into a local function `resolveTyped(field, placeId)` so both callers share it. An edited area on Swipe again with a picked suggestion therefore resolves by ID, exactly as on the landing page.
     4. `insertSession({ code, area, setup })` with today's retry, `insertCreator`, cleanup and logging.
   - Today's behaviour "fromCode with no stored area → curated session without asking" is gone. The Where field is now always posted, and an empty one gives `area_empty` like the landing page.
 - `createSession` action (`src/app/actions.ts`): pass `occasion: formData.get("occasion")`, `when: formData.get("when")`, `timeStart: formData.get("timeStart")`, `timeEnd: formData.get("timeEnd")` and `groupSize: formData.get("groupSize")`, along with today's `area` and `fromCode`. The `ERROR_COPY` map is unchanged, so setup errors show today's `failed` string, "Something went wrong. Try again?" (plan P7). Update the doc comment.
@@ -82,7 +82,7 @@ Manual (for the PR): M5 (in T04) and M9 (in T06) now pass end to end.
 
 ## Done when
 - [ ] `npm run check` passes
-- [ ] `npx vitest run src/lib/flows/create-session.test.ts` passes
+- [ ] `npx vitest run src/lib/flows/create-session.test.ts` passes, including PR #12's "picked place ID" tests
 - [ ] `npm test` passes
 - [ ] One commit on the feature branch: `T07: create validates and stores the setup`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)

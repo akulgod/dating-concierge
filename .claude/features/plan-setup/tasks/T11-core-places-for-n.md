@@ -16,6 +16,8 @@ The places search plan, candidate collection, fairness and person labels work fo
 - `src/lib/core/place-search.ts` (`planSearches`, `collectCandidates`, `SearchPerson`, `PlannedSearch`, `ROLE_ORDER`), `src/lib/core/pool.ts` (`enforceFairness`, `labelPeople`, `selectPool`, `FAIR_MIN`, `POOL_SIZE`), `src/lib/core/random.ts`
 - `src/lib/core/place-search.test.ts`, `src/lib/core/pool.test.ts`
 
+**Before starting:** check the product-manager's amended spec R29. The step-1 reading below ("shared" = chosen by at least min(2, N) people) went to them as spec problem 6 on 2026-11-21. If the amendment says otherwise, follow it and tell the senior-developer.
+
 ## Design (copied from plan.md)
 - `export type PersonKey = string`. `SearchPerson = { key: PersonKey; kinds: readonly PlaceKind[]; query: string | null }`, renamed from `role: Role`. `PlannedSearch.servedBy: PersonKey[]`. `Candidate.servedBy: PersonKey[]`.
 - `planSearches(creator, guest, sessionId)` keeps its exact algorithm, reading `.key` where it read `.role`. Replace `ROLE_ORDER` with `[creator.key, guest.key]`.

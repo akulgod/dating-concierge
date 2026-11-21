@@ -209,13 +209,13 @@ This always terminates with everyone at target when Σ targets ≤ 8, which hold
 ## Server logic
 
 ### `createSession` (`src/app/actions.ts`) → `handleCreateSession` (`src/lib/flows/create-session.ts`) (T07; PR 2: T16)
-- **Input:** `FormData` fields `area`, `fromCode`, `occasion`, `when`, `timeStart`, `timeEnd`, `groupSize` (plus `placeId` if PR #12 has merged).
+- **Input:** `FormData` fields `area`, `fromCode`, `occasion`, `when`, `timeStart`, `timeEnd`, `groupSize`, and PR #12's `placeId` (PR #12 merges first, user decision 2026-11-21).
 - **Steps:**
   1. `setup = parseSetup(...)`. If null, return `{ ok: false, error: "failed" }` before any other dependency is called: no area lookup, no `loadResultsSession`, no insert and **no log** (R6, AT8, AT62).
   2. If `fromCode` is present, it must pass `isValidCode`, and `loadResultsSession` must return the old session (the caller is its participant on results); else `failed`. Then `stored = getAreaForCopy(old)`, `p = parseArea(area)`.
      - If `stored && p.ok && p.area === stored.text`, run today's copy path: copy the bounds if `canCopyBounds`, else re-resolve `stored.text` (R37, D23, AT56).
      - Otherwise run the **typed path** below (R37 "edited", AT57).
-  3. Without `fromCode`, run the typed path: today's landing logic (`parseArea` errors `area_empty` / `area_invalid`, `resolveArea`, `classifyArea`, and PR #12's `placeId` branch if present).
+  3. Without `fromCode`, run the typed path: today's landing logic (`parseArea` errors `area_empty` / `area_invalid`, `resolveArea`, `classifyArea`, and PR #12's `placeId` / `resolveAreaById` branch).
   4. `insertSession({ code, area, setup })` with today's 3-attempt code retry, then `insertCreator`. On failure, delete the session and log `session_create_failed`, as today.
 - **Response:** `{ ok: true, sessionId, code, token }`. The action sets the cookie and redirects to `/s/<code>`. For PR 2 solo sessions, `resolveView` then gives `picks`, because the session is full.
 - **Errors:** the existing `CreateError` values. Setup errors use `failed`, whose copy is today's `"Something went wrong. Try again?"`.
@@ -316,7 +316,7 @@ All new components use design tokens only, and are "use client" when they set `o
   - group and solo copy on share, waiting, waiting_pool, join, full and results;
   - the counts on the swipe screen, updated from the swipe reply, with no poller (D24).
 
-**Copy.** PR 1 copy is all in the spec. PR 2 needs strings the spec doesn't give; they're proposed below and **must be confirmed before T18/T19** (spec problem 1):
+**Copy.** PR 1 copy is all in the spec. PR 2 needs strings the spec doesn't give. The proposals below are with the product-manager (2026-11-21), and **the amended spec's wording replaces them before T18/T19 start**:
 
 | Screen (group N ≥ 3 unless noted) | Proposed |
 |---|---|
@@ -366,13 +366,13 @@ Spec-given PR 2 copy:
 
 ## Decisions & risks
 - **P1** Answers live only in React state inside one component, with no route per step, because R7 forbids URL-encoded answers and separate page views, and D14 accepts losing them on reload.
-- **P2** `CreateForm` stays as the Where step, in the same file with the same field attributes, so PR #12 (which rewrites that field) conflicts only on a few lines.
+- **P2** **User decision (2026-11-21): PR #12 merges first**, and `feat/plan-setup` is rebased on `main` before T04 and T07. `CreateForm` stays as the Where step, keeping PR #12's `AreaCombobox` and its `placeId` hidden input. The setup adds only props and hidden fields around it.
 - **P3** Time is stored as block id + minutes. The block id lets Swipe again re-select the tile the person tapped (AT56), and lets the planner (#3) read it later.
 - **P4** The setup columns are made immutable by a trigger, not only by having no code path, which gives AT12 a real test.
 - **P5** PR 1 adds no `group_size` column. N is the constant 2 in PR 1 code, so PR 1's schema stays minimal.
 - **P6** PR 1's task order puts the UI tasks (T03–T06) **before** the server switch (T07). Until T07, the server ignores the extra form fields, so the landing page, dead ends and Swipe again keep working on the branch after every task.
 - **P7** Setup validation failures reuse today's `failed` copy ("Something went wrong. Try again?") and log nothing, rather than adding a near-duplicate string or a new log name.
-- **P8** Swipe again pre-fills `area_text` whenever it's stored, including after a pool fallback (when real-places hides it on screens). Both participants saw it on the picks screen while the pool was pending, and D23 asks for it. See question 4.
+- **P8** Swipe again pre-fills `area_text` whenever it's stored, including after a pool fallback (when real-places hides it on screens). Both participants saw it on the picks screen while the pool was pending, and D23 asks for it. **User decision 2026-11-21: confirmed.**
 - **P9** There's no seat column: join order is creator first, then `created_at`. Capacity is enforced by count under a row lock, which avoids rewriting existing rows.
 - **P10** Pair-equivalence:
   - the pure results and rounds rules are generalised and **property-tested** against a verbatim copy of today's pair functions;
@@ -380,7 +380,8 @@ Spec-given PR 2 copy:
   - fairness is generalised in place, which is proven identical for pairs.
 - **P11** The finished count and the round come from markers only. An empty round 2 counts as finished (async-swipe R10).
 - **P12** Risk: `resolveView` / `deriveSessionState` reshaping is the security boundary, so T12 is `opus`. The existing view and session-state tests are reshaped mechanically (input shape only). No case or expected view may change.
-- **P13** Risk: PR 2 needs copy the spec lacks. T18/T19 wait for confirmation.
+- **P13** PR 2 needs copy the spec lacks. The proposed strings and the 6 spec problems went to the product-manager (2026-11-21), who is amending spec.md. **T18/T19 stay blocked until the amended spec has the final copy.** Then the PROPOSED strings in those tasks are replaced with the spec's, and P15–P16 and the R29 reading are checked against the amendment.
+- **P18** **User decision 2026-11-21:** the time-block tiles use one label each ("Brunch o'clock · 11 AM – 2 PM") in today's `PickTile`, with no design-system change.
 - **P14** In PR 2, T16 temporarily treats an absent `groupSize` as 2, so the landing page keeps working until T17 adds the Who step and makes it required.
 - **P15** AT58 as built: reloading the pre-filled setup returns to the results screen, and tapping Swipe again pre-fills again. The pre-fill is re-read from the server for that participant, and nothing is kept in the browser or the URL. Literally "starting empty at Occasion" after a reload would need the open setup encoded in the URL, which R7 forbids (spec problem 3).
 - **P16** R16's "waiting-for-picks screen shows the share link" is read as the places waiting screen (`waiting_pool`). Today's "Getting your cards ready…" (`waiting_picks`) has no share link, and R16 says pairs are unchanged (spec problem 2).
@@ -468,10 +469,10 @@ Manual checks M1–M22 are written out in the task that owns them. They all go i
 | T01 | Core setup rules: lists, time window, summary, parse, pre-fill | sonnet | none | A | todo |
 | T02 | Schema: setup columns, immutability trigger, read into SessionRow | sonnet | T01 | B | todo |
 | T03 | Setup flow reducer, choice screen and When step | sonnet | T01 | B | todo |
-| T04 | Setup launcher: landing, Where step, dead ends | sonnet | T03 | C | todo |
+| T04 | Setup launcher: landing, Where step, dead ends | sonnet | T03 (+ PR #12 merged and branch rebased) | C | todo |
 | T05 | Summary line and occasion on the join screen | sonnet | T01, T02 | C | todo |
 | T06 | Swipe again opens the pre-filled setup | sonnet | T02, T04, T05 | D | todo |
-| T07 | Create validates and stores the setup (server) | sonnet | T01, T02, T04, T06 | E | todo |
+| T07 | Create validates and stores the setup (server) | sonnet | T01, T02, T04, T06 (+ rebased on PR #12) | E | todo |
 | T08 | PR 1 docs: CLAUDE.md, earlier-spec history, manual checks | sonnet | T01–T07 | F | todo |
 
 ### PR 2: sessions of 1 to 6 (branch from main after PR 1 merges)
@@ -486,14 +487,17 @@ Manual checks M1–M22 are written out in the task that owns them. They all go i
 | T15 | Pool build for N: inputs, labels, ranking prompt | sonnet | T09, T11 | H | todo |
 | T16 | Create accepts a group size (server) | sonnet | T09 | H | todo |
 | T17 | Who's coming step; group size required | sonnet | T16 | I | todo |
-| T18 | Group and solo start, done and places-waiting screens | sonnet | T13, T16 (+ copy confirmed) | J | todo |
-| T19 | Swipe-screen counts; group and solo results, join and full | sonnet | T14, T18 (+ copy confirmed) | K | todo |
+| T18 | Group and solo start, done and places-waiting screens | sonnet | T13, T16 (+ final copy in amended spec) | J | todo |
+| T19 | Swipe-screen counts; group and solo results, join and full | sonnet | T14, T18 (+ final copy in amended spec) | K | todo |
 | T20 | PR 2 docs: principles 2–4, Roles, architecture, history | sonnet | T09–T19 | L | todo |
 
 Tasks in the same parallel group touch disjoint files and may run concurrently, but only in separate worktrees or cloud sessions. Otherwise, run in ID order.
 
 ## Questions for the user
-1. **PR #12 (area autocomplete) order.** (a) Merge #12 first, then rebase `feat/plan-setup` before T04/T07 *(recommended: #12 is finished and reviewed, and P2 keeps the Where field in place)*; (b) ship PR 1 first and rebase #12; (c) build both and resolve at whichever merges second.
-2. **PR 2 copy gaps** (the table in *UI*). (a) Send the proposed strings to the product-manager to add to the spec before T18 *(recommended)*; (b) accept them as written.
-3. **When tiles.** (a) One label per tile, "Brunch o'clock · 11 AM – 2 PM", in today's `PickTile` *(recommended: no design-system change)*; (b) a second muted line for the time, which changes `PickTile` and needs a refreshed snapshot.
-4. **Swipe again after a pool fallback** (P8). (a) Pre-fill the stored area text anyway *(recommended)*; (b) pre-fill it only when the old session's area was visible (pool pending or built).
+Answered by the user on 2026-11-21:
+1. PR #12 merges first. `feat/plan-setup` is rebased on `main` before T04 and T07 (P2).
+2. The PR 2 copy gaps and spec problems are with the product-manager, who is amending spec.md. T18/T19 are blocked on the final copy (P13).
+3. Time blocks get one label per tile in today's `PickTile` (P18).
+4. Swipe again after a pool fallback pre-fills the stored area text (P8).
+
+Still open: none for the user. Waiting on the product-manager's spec amendment, which gates T18 and T19 and may touch P15, P16 and the R29 step-1 reading in T11.

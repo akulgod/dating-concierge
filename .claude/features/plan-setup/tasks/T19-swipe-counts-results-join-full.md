@@ -3,7 +3,7 @@
 Feature: plan-setup (PR 2)
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T14, T18. **Blocked until the PROPOSED copy below is confirmed** (plan question 2).
+Depends on: T14, T18. **Blocked until the product-manager's amended spec.md has the final group/solo copy** (sent 2026-11-21). Before starting, replace every PROPOSED string below with the spec's wording, and update the matching test strings.
 Covers: AT17 (UI), AT18 (UI), AT23 (UI), AT23a, AT26 (UI), AT33–AT36 (UI)
 
 ## Goal

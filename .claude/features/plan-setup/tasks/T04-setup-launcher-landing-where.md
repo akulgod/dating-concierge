@@ -3,7 +3,7 @@
 Feature: plan-setup (PR 1)
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T03
+Depends on: T03. **PR #12 must be merged into `main` and this branch rebased on it before starting** (user decision 2026-11-21).
 Covers: AT1 (UI, PR 1 variant), AT9, AT10 (URL part), AT58 (no URL), AT60, AT67 (UI)
 
 ## Goal
@@ -16,7 +16,7 @@ Mount the setup. `SetupLauncher` opens `SetupFlow` (Occasion → When → Where)
 - `src/app/create-form.tsx`, `src/app/page.tsx`, `src/app/actions.ts` (`createSession`, `CreateState`), `src/app/start-button.tsx`
 - `src/app/s/[code]/views/dead-end.tsx`, `ui.tsx`
 - `src/app/create-copy.test.ts`
-- **PR #12 (area autocomplete):** if it has merged into `main`, rebase this branch first. `create-form.tsx` then uses `<AreaCombobox … value onValueChange>` instead of `<TextInput>`; keep whichever field component is in the file, and change only the props listed below.
+- **PR #12 (area autocomplete), merged first:** `create-form.tsx` uses `<AreaCombobox … value onValueChange>`, which renders its own `placeId` hidden input. Keep `AreaCombobox` and all its attributes, and wire `value={area}` / `onValueChange={onAreaChange}`. Keep PR #12's `create-copy.test.ts` assertions (`<AreaCombobox`, `id="area"`, `name="area"`). Read `src/app/area-combobox.tsx` first.
 
 ## Design (copied from plan.md)
 `src/app/setup/setup-flow.tsx` ("use client"):
@@ -38,7 +38,7 @@ Mount the setup. `SetupLauncher` opens `SetupFlow` (Occasion → When → Where)
   - keep `useActionState(createSession, { error: null })`;
   - render, in order:
     1. `<p className="text-body-sm text-ink-muted">{stepLabel}</p>`;
-    2. today's Where field with **unchanged** `id`, `name`, `label`, `placeholder`, `help`, `maxLength` and `autoComplete`, with `value={area}` and the change handler calling `onAreaChange`;
+    2. PR #12's `<AreaCombobox>` Where field with **unchanged** `id`, `name`, `label`, `placeholder`, `help` and `maxLength`, with `value={area}` and `onValueChange={onAreaChange}`. Its `placeId` hidden input comes along unchanged;
     3. one `<input type="hidden" name={k} value={v} />` per `fields` entry;
     4. `{fromCode && <input type="hidden" name="fromCode" value={fromCode} />}`;
     5. today's submit `PrimaryButton` ("Start" / "Starting…");

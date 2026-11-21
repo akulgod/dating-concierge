@@ -53,7 +53,7 @@ export function setupFormFields(s: FlowState): Record<string, string> | null;
 `src/app/setup/when-step.tsx` ("use client"):
 - `WhenStep({ stepLabel, value, onChoose, onBack })`, with `value: WhenAnswer | null`, `onChoose(w: WhenAnswer)` and `onBack(): void`.
 - It renders a `ChoiceScreen` with `question="When are we doing this?"` and 7 options, keyed by block id, `"none"` and `"custom"`:
-  - each block: `label = `${b.label} · ${formatWindow(b.start, b.end)}``, e.g. "Brunch o'clock · 11 AM – 2 PM" (plan question 3, option a);
+  - each block: `label = `${b.label} · ${formatWindow(b.start, b.end)}``, e.g. "Brunch o'clock · 11 AM – 2 PM" (user decision 2026-11-21: one label per tile, `PickTile` unchanged);
   - `NOT_SURE`;
   - `PICK_OWN`.
 - `selectedKey`: from `value` (`block.id`, `"none"` or `"custom"`), **or** `"custom"` while the panel is open.
