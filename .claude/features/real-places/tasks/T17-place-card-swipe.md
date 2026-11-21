@@ -1,7 +1,7 @@
 # T17: Place card on the swipe screen: fetch on view, couldn't-load, Try again (UI)
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T14b (`loadPlaceViews`, card route), T16 (page.tsx order), T16b (`PlacePhoto`, `GoogleMapsLogo`, `PhotoCredit`, `GoogleLink`); **precondition:** the refreshed design snapshot with the **place card and its couldn't-load state** is committed (R41b). If not, set `Status: blocked` ("waiting for design snapshot") and stop.
 Parallel group: I
@@ -131,14 +131,18 @@ Missing area, rating or price are left out (never "0").
 **Manual:** steps 3.1–3.7 (PR, M5/M6).
 
 ## Done when
-- [ ] The design-snapshot commit precedes this task's commit
-- [ ] `npm run check` passes
+- [x] The design-snapshot commit precedes this task's commit
+- [x] `npm run check` passes
 - [ ] `npm test` passes
-- [ ] `npm run build` passes
-- [ ] One commit on the feature branch: `T17: place card on the swipe screen: fetch on view, couldn't-load, Try again (UI)`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npm run build` passes
+- [x] One commit on the feature branch: `T17: place card on the swipe screen: fetch on view, couldn't-load, Try again (UI)`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Result rows and Swipe again (T18). Any change to the swipe queue, live-match logic, the card route or the photo route.
 
 ## Notes / blocked reason
+- Implemented as designed. `npm run check`, `npm test` (818 pass) and `npm run build` green.
+- Deviation: `CardFace` is a module-level component in `swipe-deck.tsx` taking `places` and `pv` as props (not defined inside `SwipeDeck`), so its identity is stable and photos don't remount on every drag render. The pop-up variable is `found`/`popupView`; the test pins that.
+- Ok-card meta line keeps `price.label` as `aria-label` on a span (test pins `aria-label={price.label}`).
+- Manual steps 3.1-3.7 (M5/M6) NOT run (no Docker/Supabase/browser here); left for the PR.

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { placeDeckActivity } from "@/lib/core/place-view";
+import { placeCardBase, placeDeckActivity } from "@/lib/core/place-view";
 import { getPoolCards } from "@/lib/db/pool";
 import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
+import { loadPlaceViews } from "@/lib/place-view-loader";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
 import { JoinView } from "./views/join";
@@ -63,10 +64,23 @@ async function SessionScreen({
     case "waiting_pool":
       return <WaitingPoolView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} area={state.area} />;
     case "swipe": {
-      const cards = state.pool
-        ? (await getPoolCards(state.session.id, state.remaining)).map(placeDeckActivity)
-        : await getDeckActivities(state.remaining);
       const startIndex = state.cards.length - state.remaining.length;
+      if (state.pool) {
+        const refs = await getPoolCards(state.session.id, state.remaining);
+        // Current and next card get fresh details now; the client fetches the rest as the deck advances.
+        const initial = await loadPlaceViews({ code, sessionId: state.session.id, cards: refs.slice(0, 2), photo: "card" });
+        return (
+          <SwipeView
+            code={code}
+            cards={refs.map(placeDeckActivity)}
+            total={state.cards.length}
+            startIndex={startIndex}
+            round={state.round}
+            places={{ bases: refs.map(placeCardBase), initial }}
+          />
+        );
+      }
+      const cards = await getDeckActivities(state.remaining);
       return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
     }
     case "waiting":
