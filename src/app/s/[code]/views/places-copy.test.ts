@@ -31,8 +31,8 @@ describe("places copy", () => {
     expect(body.filter((l) => /round|finishedAt|participants|swipe|count|deck|picks\b/i.test(l))).toEqual([]);
   });
 
-  it("AT8/R6: area only on three screens so far", () => {
-    expect(page.split("area={state.area}").length - 1).toBe(3);
+  it("AT8/R6: area only on share, picks, waiting_pool and results", () => {
+    expect(page.split("area={state.area}").length - 1).toBe(5);
     for (const v of ["JoinView", "FullView", "ExpiredView", "NotFoundView"]) {
       const lines = page.split("\n").filter((l) => l.includes(`<${v}`));
       expect(lines.length).toBeGreaterThan(0);
@@ -60,5 +60,39 @@ describe("places copy", () => {
 
   it("nudge message", () => {
     expect(NUDGE_PICKED_MESSAGE).toBe("I've picked, your turn:");
+  });
+
+  const results = read("results.tsx");
+  const okBranch = results.slice(results.indexOf("const price = view.price"), results.indexOf("function PlaceRows"));
+  const unavailable = results.slice(results.indexOf('view.status === "unavailable"'), results.indexOf("const price = view.price"));
+
+  it("AT40: Swipe again posts the old code", () => {
+    expect(results.split("fromCode={code}").length - 1).toBe(2);
+  });
+
+  it("AT38/A4/AT35: near-misses have no photos", () => {
+    expect(results).toContain("<PlaceRows items={places.nearMisses} photos={false} />");
+    expect(results).toContain("<PlaceRows items={places.matches} photos={true} />");
+    expect(okBranch).toContain("{photos ? (");
+    expect(okBranch).toContain("{photos && view.photo && (");
+    expect(page).toMatch(/cards: mRefs, photo: "row"/);
+    expect(page).toMatch(/cards: nRefs, photo: "none"/);
+  });
+
+  it("AT56: row attribution", () => {
+    expect(results).toContain("<GoogleMapsText />");
+    expect(results).toContain("showAvatar={false}");
+    expect(results).not.toContain("GoogleMapsLogo");
+    expect(okBranch.indexOf("<GoogleMapsText />")).toBeGreaterThan(okBranch.indexOf("<PhotoCredit"));
+  });
+
+  it("AT55: couldn't-load row", () => {
+    expect(results).toMatch(/Couldn(')?(&apos;)?t load details\./);
+    expect(unavailable).not.toContain("GoogleMapsText");
+    expect(unavailable).not.toContain("PhotoCredit");
+  });
+
+  it("R6: results area line", () => {
+    expect(results).toContain("Ideas around {area}");
   });
 });

@@ -1,7 +1,7 @@
 # T18: Place result rows and Swipe again (UI)
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T14b (`loadPlaceViews`), T15 (`StartButton` `fromCode`), T16b (`PlacePhoto`, `GoogleMapsText`, `PhotoCredit`, `GoogleLink`), T17 (page.tsx order); **precondition:** the refreshed design snapshot with a **place result row with a small photo** (and its couldn't-load row) is committed (R41b).
 Parallel group: J
@@ -86,3 +86,4 @@ The header shows "Ideas around …" while the area is visible. "Swipe again" / "
 - The server side of Swipe again (T11) and results computation (T06, T12). CLAUDE.md and spec history (T19).
 
 ## Notes / blocked reason
+Implemented as designed. Manual checks 3.1-3.7 (M6) NOT run; left for the orchestrator. The "Couldn't" apostrophe is `&apos;` in JSX (lint rule); the test accepts both. Frame/line formatting duplicates place-card.tsx's price/rating line rather than sharing a helper (out of file list).

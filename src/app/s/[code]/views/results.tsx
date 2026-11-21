@@ -1,8 +1,11 @@
 import { StartButton } from "@/app/start-button";
 import type { DeckActivity } from "@/lib/db/swipes";
 import { NUDGE_RESULTS_MESSAGE } from "@/lib/core/nudge";
+import type { PlaceView } from "@/lib/core/place-view";
 import { categoryArt } from "./activity-card";
+import { GoogleLink, GoogleMapsText, PhotoCredit } from "./google-maps-attribution";
 import { NudgeButton } from "./nudge-button";
+import { PlacePhoto } from "./place-photo";
 import { ScreenHeader } from "./ui";
 
 function ActivityRows({ items }: { items: DeckActivity[] }) {
@@ -29,22 +32,93 @@ function ActivityRows({ items }: { items: DeckActivity[] }) {
   );
 }
 
+function PlaceRow({ view, photos }: { view: PlaceView; photos: boolean }) {
+  const frame = "flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink";
+  if (view.status === "unavailable") {
+    return (
+      <li className={frame}>
+        <PlacePhoto src={null} emoji={view.emoji} art={view.art} size="row" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-row-title text-ink">{view.label}</p>
+          <p className="text-body-sm text-ink-muted">Couldn&apos;t load details.</p>
+          <p className="text-body-sm text-ink">
+            <GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>
+          </p>
+        </div>
+      </li>
+    );
+  }
+  const price = view.price;
+  const parts = [
+    view.shortArea,
+    view.rating,
+    price ? <span key="price" aria-label={price.label}>{price.text}</span> : null,
+  ].filter((p) => p !== null && p !== "");
+  return (
+    <li className={frame}>
+      {photos ? (
+        <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="row" />
+      ) : (
+        <PlacePhoto src={null} emoji={view.emoji} art={view.art} size="row" />
+      )}
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="text-row-title text-ink">{view.name}</p>
+        {parts.length > 0 && (
+          <p className="text-body-sm text-ink-muted">
+            {parts.map((p, i) => (
+              <span key={i}>
+                {i > 0 && " · "}
+                {p}
+              </span>
+            ))}
+          </p>
+        )}
+        <p className="text-body-sm text-ink">
+          <GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>
+        </p>
+        {photos && view.photo && (
+          <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar={false} />
+        )}
+        <GoogleMapsText />
+      </div>
+    </li>
+  );
+}
+
+function PlaceRows({ items, photos }: { items: PlaceView[]; photos: boolean }) {
+  return (
+    <ul className="flex w-full flex-col gap-3">
+      {items.map((v) => (
+        <PlaceRow key={v.id} view={v} photos={photos} />
+      ))}
+    </ul>
+  );
+}
+
 export function ResultsView({
   code,
   matches,
   nearMisses,
+  places,
   nudge,
+  area,
 }: {
   code: string;
   matches: DeckActivity[];
   nearMisses: DeckActivity[];
+  places: { matches: PlaceView[]; nearMisses: PlaceView[] } | null;
   nudge: boolean;
+  area: string | null;
 }) {
-  if (matches.length > 0) {
+  const hasMatches = places ? places.matches.length > 0 : matches.length > 0;
+  const hasNearMisses = places ? places.nearMisses.length > 0 : nearMisses.length > 0;
+  const areaLine = area ? <p className="text-body text-ink-muted">Ideas around {area}</p> : null;
+  if (hasMatches) {
     return (
       <>
         <ScreenHeader emoji="🎉" title="You both said yes to:" />
-        <ActivityRows items={matches} />
+        {areaLine}
+        {places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
         {nudge && (
           <NudgeButton
             code={code}
@@ -53,7 +127,7 @@ export function ResultsView({
             variant="secondary"
           />
         )}
-        <StartButton label="Start a new one" variant="secondary" />
+        <StartButton label="Start a new one" fromCode={code} variant="secondary" />
       </>
     );
   }
@@ -63,14 +137,15 @@ export function ResultsView({
         emoji="🤏"
         title="No perfect match this time."
         subtitle={
-          nearMisses.length > 0
+          hasNearMisses
             ? "You were close on these:"
             : "You didn't overlap on anything this time. Fresh deck?"
         }
       />
-      {nearMisses.length > 0 && (
+      {areaLine}
+      {hasNearMisses && (
         <>
-          <ActivityRows items={nearMisses} />
+          {places ? <PlaceRows items={places.nearMisses} photos={false} /> : <ActivityRows items={nearMisses} />}
           <p className="text-body-sm text-ink-muted">
             One of you liked each of these.
           </p>
@@ -84,7 +159,7 @@ export function ResultsView({
           variant="secondary"
         />
       )}
-      <StartButton label="Swipe again" />
+      <StartButton label="Swipe again" fromCode={code} />
     </>
   );
 }

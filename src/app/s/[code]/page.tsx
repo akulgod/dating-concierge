@@ -88,13 +88,38 @@ async function SessionScreen({
     case "results": {
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
-      const [matchCards, nearMissCards] = state.pool
-        ? await Promise.all([
-            getPoolCards(state.session.id, matches).then((r) => r.map(placeDeckActivity)),
-            getPoolCards(state.session.id, nearMisses).then((r) => r.map(placeDeckActivity)),
-          ])
-        : await Promise.all([getActivitiesInCatalogueOrder(matches), getActivitiesInCatalogueOrder(nearMisses)]);
-      return <ResultsView code={code} matches={matchCards} nearMisses={nearMissCards} nudge={state.finishedLast} />;
+      if (state.pool) {
+        const sid = state.session.id;
+        const [mRefs, nRefs] = await Promise.all([getPoolCards(sid, matches), getPoolCards(sid, nearMisses)]);
+        const [mViews, nViews] = await Promise.all([
+          loadPlaceViews({ code, sessionId: sid, cards: mRefs, photo: "row" }),
+          loadPlaceViews({ code, sessionId: sid, cards: nRefs, photo: "none" }),
+        ]);
+        return (
+          <ResultsView
+            code={code}
+            matches={[]}
+            nearMisses={[]}
+            places={{ matches: mViews, nearMisses: nViews }}
+            nudge={state.finishedLast}
+            area={state.area}
+          />
+        );
+      }
+      const [matchCards, nearMissCards] = await Promise.all([
+        getActivitiesInCatalogueOrder(matches),
+        getActivitiesInCatalogueOrder(nearMisses),
+      ]);
+      return (
+        <ResultsView
+          code={code}
+          matches={matchCards}
+          nearMisses={nearMissCards}
+          places={null}
+          nudge={state.finishedLast}
+          area={state.area}
+        />
+      );
     }
   }
 }
