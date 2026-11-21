@@ -60,7 +60,10 @@ describe("setup screens", () => {
   });
 
   it("AT56: page passes the stored answers", () => {
-    expect(page()).toContain("prefillFrom({ setup: state.session.setup, areaText: state.session.areaText })");
+    const m = page().match(/prefillFrom\(([^)]*)\)/);
+    expect(m?.[1]).toContain("setup: state.session.setup");
+    expect(m?.[1]).toContain("areaText: state.session.areaText");
+    expect(m?.[1]).toContain("groupSize: state.session.groupSize");
   });
 
   it("AT58a: the raw stored area, not the visible one", () => {

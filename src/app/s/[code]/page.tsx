@@ -50,7 +50,7 @@ async function SessionScreen({
 
   // R8: the setup summary shows to participants on six views only.
   const summary =
-    state.view !== "not_found" && state.session.setup ? summaryLine(state.session.setup, 2) : null;
+    state.view !== "not_found" && state.session.setup ? summaryLine(state.session.setup, state.session.groupSize) : null;
   const withSummary = (el: ReactNode) => (
     <>
       {summary && <SummaryLine text={summary} />}
@@ -101,7 +101,11 @@ async function SessionScreen({
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
       // The raw stored area text, not state.area: it pre-fills even after a pool fallback.
-      const prefill = prefillFrom({ setup: state.session.setup, areaText: state.session.areaText });
+      const prefill = prefillFrom({
+        setup: state.session.setup,
+        areaText: state.session.areaText,
+        groupSize: state.session.groupSize,
+      });
       if (state.pool) {
         const sid = state.session.id;
         const [mRefs, nRefs] = await Promise.all([getPoolCards(sid, matches), getPoolCards(sid, nearMisses)]);

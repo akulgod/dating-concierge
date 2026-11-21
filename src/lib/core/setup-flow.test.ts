@@ -53,21 +53,21 @@ describe("setup flow", () => {
   });
 
   it("prefill", () => {
-    const s = initialFlow({ occasion: "date", when: { kind: "none" }, area: "Pune" });
+    const s = initialFlow({ occasion: "date", when: { kind: "none" }, area: "Pune", groupSize: null });
     expect(s).toEqual({ step: 0, occasion: "date", when: { kind: "none" }, area: "Pune" });
   });
 
   it("form fields", () => {
     expect(setupFormFields(initialFlow())).toBeNull();
-    expect(setupFormFields(initialFlow({ occasion: "date", when: null, area: "" }))).toBeNull();
-    expect(setupFormFields(initialFlow({ occasion: null, when: { kind: "none" }, area: "" }))).toBeNull();
+    expect(setupFormFields(initialFlow({ occasion: "date", when: null, area: "", groupSize: null }))).toBeNull();
+    expect(setupFormFields(initialFlow({ occasion: null, when: { kind: "none" }, area: "", groupSize: null }))).toBeNull();
     expect(setupFormFields(afterTwo())).toEqual({ occasion: "birthday", when: "night" });
-    expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "" }))).toEqual({
+    expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: null }))).toEqual({
       occasion: "date",
       when: "none",
     });
     expect(
-      setupFormFields(initialFlow({ occasion: "date", when: { kind: "custom", start: 1260, end: 120 }, area: "" })),
+      setupFormFields(initialFlow({ occasion: "date", when: { kind: "custom", start: 1260, end: 120 }, area: "", groupSize: null })),
     ).toEqual({ occasion: "date", when: "custom", timeStart: "1260", timeEnd: "120" });
   });
 

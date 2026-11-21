@@ -1,6 +1,6 @@
 import "server-only";
 import { CHIP_SETS, type ChipSet } from "@/lib/core/places";
-import { OCCASIONS, TIME_BLOCKS, type SetupAnswers } from "@/lib/core/setup";
+import { OCCASIONS, TIME_BLOCKS, type StoredSetup } from "@/lib/core/setup";
 import type { PoolStatus } from "@/lib/core/pool-state";
 import type { Role } from "@/lib/core/view";
 import { db } from "./client";
@@ -18,7 +18,7 @@ export type SessionRow = {
   poolStatus: PoolStatus | null;
   groupSize: number;
   /** null for a pre-deploy session (R35). */
-  setup: SetupAnswers | null;
+  setup: StoredSetup | null;
 };
 export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
 
@@ -53,7 +53,7 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
   if (poolStatus !== null && poolStatus !== "pending" && poolStatus !== "built" && poolStatus !== "fallback") {
     throw new Error("unknown pool_status");
   }
-  let setup: SetupAnswers | null = null;
+  let setup: StoredSetup | null = null;
   if (data.occasion !== null) {
     const occasion = OCCASIONS.find((o) => o.id === data.occasion);
     if (!occasion) throw new Error("unknown occasion");
