@@ -1,13 +1,17 @@
 import { isLiveMatch, type SavedAnswer } from "@/lib/core/live-match";
 import { checkSwipe, isComplete } from "@/lib/core/swipe";
+import type { Progress } from "@/lib/core/session-state";
 import { SwipeInputSchema, type SwipeResult } from "@/lib/core/swipe-input";
 import type { View } from "@/lib/core/view";
 
 export type SwipeContext = {
   view: View;
   callerId: string | null;
-  /** The other participant of this session, if joined. */
+  /** The other participant, only in a pair (groupSize 2) once joined; null otherwise. */
   otherId: string | null;
+  groupSize: number;
+  /** Counts for groups of 3+ (as loaded, before this swipe); null for pairs and solo. */
+  progress: Progress | null;
   round: 1 | 2;
   /** The caller's cards for the current round, in order; [] unless view is swipe. */
   cards: readonly string[];
@@ -28,7 +32,8 @@ export type RecordSwipeDeps = {
  * Save one swipe and say whether it completed a live match. Acts only when
  * resolveView says `swipe`; the match follows saved answers only (live-match R2)
  * and goes only to the second liker (R1, R3); a pass never reads anything (R4);
- * a failed read gives `match: false` (R11); nothing is logged (R14).
+ * a failed read gives `match: false` (R11); nothing is logged (R14). Only pairs
+ * have a live match: in a group or solo nothing of anyone else is read (plan-setup R27).
  */
 export async function handleSwipe(deps: RecordSwipeDeps, input: unknown): Promise<SwipeResult> {
   const parsed = SwipeInputSchema.safeParse(input);
@@ -47,7 +52,7 @@ export async function handleSwipe(deps: RecordSwipeDeps, input: unknown): Promis
   if (finished) await deps.markFinished(callerId, ctx.round);
 
   let match = false;
-  if (liked) {
+  if (liked && ctx.groupSize === 2) {
     try {
       const ids = ctx.otherId ? [callerId, ctx.otherId] : [callerId];
       const answers = await deps.getSavedAnswers(activityId, ids);
@@ -57,6 +62,10 @@ export async function handleSwipe(deps: RecordSwipeDeps, input: unknown): Promis
     } catch {
       match = false;
     }
+  }
+  if (ctx.progress !== null) {
+    const progress = { ...ctx.progress, count: ctx.progress.count + (finished ? 1 : 0) };
+    return { ok: true, finished, match, progress };
   }
   return { ok: true, finished, match };
 }

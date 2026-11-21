@@ -30,7 +30,8 @@ type Participant = { id: string; role: Role; finishedAt: Date | null; round2Fini
 function memorySession({
   shared = null,
   decks = {},
-}: { shared?: string[] | null; decks?: { creator?: string[]; guest?: string[] } } = {}) {
+  groupSize = 2,
+}: { shared?: string[] | null; decks?: { creator?: string[]; guest?: string[] }; groupSize?: number } = {}) {
   let now = new Date(createdAt.getTime() + MIN);
   const participants: Participant[] = [];
   const pickDecks = new Map<string, readonly string[] | null>();
@@ -39,7 +40,7 @@ function memorySession({
   const reads: unknown[][] = [];
 
   const input = (callerId: string | null): Omit<SessionStateInput, "likes"> => ({
-    session: { expiresAt, groupSize: 2, sharedDeck: shared },
+    session: { expiresAt, groupSize, sharedDeck: shared },
     participants,
     callerId,
     pickDecks,
@@ -102,12 +103,24 @@ function memorySession({
           const st = s.state(callerId);
           const swipedIds = input(callerId).callerSwipedIds;
           if (!caller) {
-            return { view: st.view, callerId: null, otherId: null, round: 1, cards: [], roundFinishedAt: null, swipedIds };
+            return {
+              view: st.view,
+              callerId: null,
+              otherId: null,
+              groupSize,
+              progress: st.progress,
+              round: 1,
+              cards: [],
+              roundFinishedAt: null,
+              swipedIds,
+            };
           }
           return {
             view: st.view,
             callerId: caller.id,
-            otherId: participants.find((p) => p.id !== caller.id)?.id ?? null,
+            otherId: groupSize === 2 ? (participants.find((p) => p.id !== caller.id)?.id ?? null) : null,
+            groupSize,
+            progress: st.progress,
             round: st.round,
             cards: st.cards,
             roundFinishedAt: st.round === 1 ? caller.finishedAt : caller.round2FinishedAt,
@@ -361,6 +374,76 @@ describe("handleSwipe", () => {
     for (const r of [await s.swipe(a, c1, true), await s.swipe(b, c1, true), await s.swipe(b, c2, false)]) {
       expect(Object.keys(r).sort()).toStrictEqual(["finished", "match", "ok"]);
     }
+  });
+});
+
+describe("handleSwipe: groups and solo (plan-setup)", () => {
+  function group(n: number, joined: number) {
+    const s = memorySession({ shared: c, groupSize: n });
+    const ids = [s.join("creator")];
+    for (let i = 1; i < joined; i++) ids.push(s.join("guest"));
+    return { s, ids };
+  }
+
+  it("AT42: no pop-up in a group of 3, and the reply ignores others' answers", async () => {
+    const one = group(3, 3);
+    await one.s.swipe(one.ids[0], c1, true);
+    await one.s.swipe(one.ids[1], c1, true);
+    const r1 = await one.s.swipe(one.ids[2], c1, true);
+    const two = group(3, 3);
+    const r2 = await two.s.swipe(two.ids[2], c1, true);
+    expect(r1).toStrictEqual({
+      ok: true,
+      finished: false,
+      match: false,
+      progress: { size: 3, here: 3, count: 0, kind: "finished" },
+    });
+    expect(r2).toStrictEqual(r1);
+    expect(one.s.reads).toHaveLength(0);
+    expect(logged()).toBe(false);
+  });
+
+  it("AT43: N = 4 and solo read nothing", async () => {
+    for (const [n, joined] of [
+      [4, 4],
+      [1, 1],
+    ]) {
+      const { s, ids } = group(n, joined);
+      await s.swipe(ids[0], c1, true);
+      await s.swipe(ids[0], c2, false);
+      expect(s.reads).toHaveLength(0);
+    }
+  });
+
+  it("AT23: the reply carries counts", async () => {
+    const { s, ids } = group(5, 4);
+    await s.walk(ids[1], c);
+    const r = await s.swipe(ids[0], c1, true);
+    expect(r).toMatchObject({ progress: { size: 5, here: 4, count: 1, kind: "finished" } });
+    await s.walk(ids[2], c);
+    expect(await s.swipe(ids[0], c2, true)).toMatchObject({ progress: { count: 2 } });
+    for (const id of [c3, c4]) await s.swipe(ids[0], id, false);
+    const last = await s.swipe(ids[0], c5, false);
+    expect(last).toMatchObject({ finished: true, progress: { count: 3 } });
+  });
+
+  it("AT23b: pair replies have no progress key", async () => {
+    const { s, a, b } = pair();
+    for (const r of [await s.swipe(a, c1, true), await s.swipe(b, c1, true), await s.swipe(b, c2, false)]) {
+      expect("progress" in r).toBe(false);
+    }
+  });
+
+  it("AT64: a visitor on a full group can't swipe", async () => {
+    const { s } = group(4, 4);
+    expect(await s.swipe(null, c1, true)).toStrictEqual(NOT_ALLOWED);
+    expect(s.inserts).toBe(0);
+    expect(s.reads).toHaveLength(0);
+  });
+
+  it("AT62: handleSwipe deps have no logger", () => {
+    const { s, ids } = group(3, 3);
+    expect("log" in s.deps(ids[0])).toBe(false);
   });
 });
 

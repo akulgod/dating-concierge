@@ -1,7 +1,7 @@
 # T14: Swipe and join server for N: pair-only live match, reply counts
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T13
 Covers: AT23 (reply), AT23b (pair reply), AT26 (no live match solo), AT42, AT43, AT44, AT62 (swipe), AT64 (swipe part)
