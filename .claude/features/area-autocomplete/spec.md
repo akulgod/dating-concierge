@@ -93,7 +93,7 @@ On the first screen, the "Where?" field shows up to 5 suggested cities, district
 4. **Links unguessable, 2 people:** not touched. The endpoint is not tied to any session or link.
 5. **Short retention:** nothing of ours is retained (R7, R27). Google may retain suggestion inputs (same ToS §4.4(a) known exception as the area lookup). **Accepted terms risk (D1):** the stored area text can be Google suggestion text, against "Google place content is never stored". The build PR must edit CLAUDE.md principle 5 to record it. The place ID and bounds rules (30 days, `erase_old_area_bounds`) are unchanged.
 6. **Server-only data access:** The browser calls only our endpoint (R26). The key stays in `src/lib/places/server.ts`. The logo is self-hosted (R21).
-7. **Analytics:** no custom events or props; the typed text must never reach analytics. The endpoint's query string carries partial area text, so the endpoint path must not be sent by analytics (Web Analytics tracks page views, not fetches; verify in build).
+7. **Analytics:** no custom events or props; the typed text must never reach analytics. The endpoint carries partial area text in a request header (D6), never in the URL, so no URL sent by analytics contains it; the endpoint path still must not be sent by analytics (Web Analytics tracks page views, not fetches; verify in build).
 
 Google terms (no legal conclusions; verify before building, see "Verify before building"): Maps Service Specific Terms on Places caching (prediction text and place names may not be cached or stored; place IDs may), Autocomplete session-token billing, and the attribution rule for suggestions shown without a Google map. The already accepted breaches (no Terms/Privacy pages, no location notice; D28 launch gate) apply to this feature too and are made slightly worse: more data goes to Google, earlier. It does not change the launch blocker list, but the notice should now say "as you type".
 
@@ -185,7 +185,7 @@ To be checked against Google's current docs by the senior-developer or the user,
 - **Assumption A2:** The endpoint is a GET Route Handler (like `card` and `photo`), not a Server Action, because actions run one at a time and cannot be cancelled when text changes.
 - **Assumption A3:** A new combobox component is built from existing tokens and the existing `TextInput` look; the design-system snapshot has no combobox, and this does not change tokens. If the user wants it in the snapshot first, that is a separate design step.
 - **Assumption A4:** "Swipe again" is unchanged: it reuses the stored area and has no field.
-- **Assumption A5:** *(Open item.)* The Autocomplete daily quota value is not chosen. The user sets it in Google Cloud before deploy; suggested starting point 1,000 per day.
+- **Assumption A5:** The Autocomplete daily quota is 500 per day for the first test period (user decision, 2026-11-21). The user sets it in Google Cloud before deploy.
 - **Assumption A6:** English-only suggestions and no location bias, so results are not tailored to where the creator is. Worldwide ambiguity ("Springfield") shows several secondary-text variants; the creator picks.
 
 ## Decisions
@@ -196,8 +196,12 @@ User decisions, 2026-11-21.
 - **D4 Pick resolved by place ID.** The server re-validates it with one Place Details call and falls back to the text lookup on failure (R10, R11).
 - **D5 No help-text change now.** The disclosure belongs to the launch-blocker spec. Accepted risk: the field now sends typed text to Google, per keystroke pause, without telling people. Still covered by the D28 launch gate.
 
+- **D6 Typed text travels in a request header, not the URL.** The text is sent in `x-area-text` (URI-encoded), so it is not in Vercel request logs, browser history or analytics. This replaces the query-string wording in the privacy review (item 7).
+- **D7 Autocomplete daily quota is 500 per day** for the first test period.
+- **D8 The previous suggestion list stays visible** until the new answer arrives (the highlighted option resets on every edit).
+
 ## Open questions
-1. **Autocomplete daily quota (open item for the user).** No value chosen. Set it in Google Cloud before deploy. Options: 1,000 per day (suggested, about 200 to 300 sessions' typing); a lower number such as 500 for the first test period; a higher number once real usage is known.
+None.
 
 ## History
 - 2026-11-21 draft written

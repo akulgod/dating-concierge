@@ -359,7 +359,7 @@ Parallel groups (only in separate worktrees or cloud sessions; one at a time per
 
 Shared files: `server.ts` (T04 then T05, sequential), `log-event.ts` (T02 only), `create-session.ts` / `actions.ts` (T07 only), `text-field.tsx` / `create-form.tsx` (T09 only).
 
-## Questions for the user
-1. **Where the typed text travels** (P1): (a) a request header, so it never appears in Vercel request logs, browser history or URLs (recommended); (b) the query string `?q=` as the spec's privacy note assumed, accepting that Vercel's request logs show it for their retention period (CLAUDE.md would then record that exception).
-2. **Autocomplete daily quota** (A5): (a) 1,000 per day (recommended, about 200–300 sessions' typing); (b) 500 per day for the first test period; (c) a higher number once real usage is known.
-3. **List while typing** (P3): (a) keep the last list visible until the new answer arrives (recommended, no flicker); (b) close the list on every keystroke and reopen it when the answer comes.
+## User answers (2026-11-21)
+1. **Where the typed text travels** (P1): a request header (`x-area-text`), not the query string.
+2. **Autocomplete daily quota** (A5): 500 per day for the first test period. The user sets it in Google Cloud before merge (T10 ops step).
+3. **List while typing** (P3): keep the last list visible until the new answer arrives.
