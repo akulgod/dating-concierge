@@ -2,6 +2,7 @@
 // (view, round, their cards, group progress) plus the server-only decks.
 // Spec: R1, R4, R7–R15, R17, R21, R22 (.claude/features/async-swipe/spec.md);
 // N people: R13, R15, R18, R21, R22, R24–R26, R28, R33, D18, D19 (.claude/features/plan-setup/spec.md).
+import { groupKind, type GroupKind } from "./group";
 import { computeGroupResults, type Results } from "./results";
 import { hasRound1MatchIn, isLastFinisherAmong, round2CardsFor, unionAll } from "./rounds";
 import { resolveView, type Role, type View } from "./view";
@@ -32,6 +33,11 @@ export type SessionStateInput = {
 /** Group-only progress counts (plan-setup R13, R33). Never says who. */
 export type Progress = { size: number; here: number; count: number; kind: "finished" | "picked" };
 
+/** True while the pool builds and every seat has picked: nothing left to wait on or nudge. */
+export function everyonePicked(progress: Progress | null): boolean {
+  return progress !== null && progress.kind === "picked" && progress.count === progress.size;
+}
+
 export type SessionState = {
   view: View;
   /** 1 while caller.finishedAt is null, else 2. */
@@ -48,6 +54,12 @@ export type SessionState = {
   results: Results | null;
   /** Groups of 3 or more on swipe, waiting and waiting_pool only; null otherwise (pairs and solo never). */
   progress: Progress | null;
+  /** Every seat is taken (false when there is no session). */
+  full: boolean;
+  /** solo / pair / group by the session's size; "pair" when there is no session. */
+  kind: GroupKind;
+  /** Pairs only: the other participant's id, for the live match. Null for solo, groups and non-participants. */
+  otherId: string | null;
 };
 
 /**
@@ -154,5 +166,10 @@ export function deriveSessionState(input: SessionStateInput): SessionState {
     round1Match,
   });
 
-  return { view, round, cards, remaining, decks, finishedLast, results, progress };
+  const full = session !== null && participants.length >= groupSize;
+  const kind = session ? groupKind(groupSize) : "pair";
+  const otherId =
+    kind === "pair" && caller ? (participants.find((p) => p.id !== caller.id)?.id ?? null) : null;
+
+  return { view, round, cards, remaining, decks, finishedLast, results, progress, full, kind, otherId };
 }

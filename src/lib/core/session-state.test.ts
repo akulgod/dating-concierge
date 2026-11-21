@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   deriveSessionState,
+  everyonePicked,
   needsLikes,
   type SessionStateInput,
   type StateParticipant,
@@ -126,8 +127,8 @@ describe("deriveSessionState", () => {
   it("AT26: the done screen state doesn't depend on the other person", () => {
     const expected = { view: "waiting", round: 2, cards: [], remaining: [], finishedLast: false, results: null, progress: null };
     const strip = (r: ReturnType<typeof deriveSessionState>) => {
-      const { decks: _decks, ...rest } = r;
-      void _decks;
+      const { decks: _decks, full: _f, kind: _k, otherId: _o, ...rest } = r;
+      void [_decks, _f, _k, _o];
       return rest;
     };
     const withC = (extra: [string, readonly string[] | null][]) => new Map([["c", A] as const, ...extra]);
@@ -262,6 +263,9 @@ describe("deriveSessionState", () => {
       "finishedLast",
       "results",
       "progress",
+      "full",
+      "kind",
+      "otherId",
     ]);
   });
 
@@ -510,7 +514,7 @@ describe("deriveSessionState", () => {
         likes: likesOf([["c", []], ["g1", []], ["g2", []]]),
       });
       expect(r.view).toBe("waiting");
-      expect(Object.keys(r)).toEqual(["view", "round", "cards", "remaining", "decks", "finishedLast", "results", "progress"]);
+      expect(Object.keys(r)).toEqual(["view", "round", "cards", "remaining", "decks", "finishedLast", "results", "progress", "full", "kind", "otherId"]);
       expect(Object.keys(r.progress!)).toEqual(["size", "here", "count", "kind"]);
       expect(r.round).toBe(2);
     });
@@ -624,5 +628,46 @@ describe("deriveSessionState", () => {
       const r = derive({ ...sized(3), participants: [P("c"), P("g1"), P("g2")], pickDecks: decksOf([["c", A3], ["g1", null]]) });
       expect([...r.decks.entries()]).toEqual([["c", A3], ["g1", null], ["g2", null]]);
     });
+  });
+});
+
+describe("everyonePicked", () => {
+  it("is true only when the picked count reaches the group size", () => {
+    expect(everyonePicked({ size: 4, here: 4, count: 4, kind: "picked" })).toBe(true);
+    expect(everyonePicked({ size: 4, here: 4, count: 3, kind: "picked" })).toBe(false);
+    expect(everyonePicked({ size: 4, here: 4, count: 4, kind: "finished" })).toBe(false);
+    expect(everyonePicked(null)).toBe(false);
+  });
+});
+
+describe("deriveSessionState: full, kind, otherId", () => {
+  const p = (id: string, role: "creator" | "guest" = "guest"): StateParticipant => ({ id, role, finishedAt: null, round2FinishedAt: null });
+  const grp = (size: number, ids: string[], callerId: string | null) =>
+    deriveSessionState(
+      state({
+        session: { expiresAt, groupSize: size, sharedDeck: null },
+        participants: ids.map((id, i) => p(id, i === 0 ? "creator" : "guest")),
+        callerId,
+      }),
+    );
+
+  it("pair: full once both are in, otherId is the other person", () => {
+    const s = grp(2, ["c", "g"], "c");
+    expect(s).toMatchObject({ full: true, kind: "pair", otherId: "g" });
+    expect(grp(2, ["c"], "c")).toMatchObject({ full: false, kind: "pair", otherId: null });
+  });
+  it("pair: a non-participant gets no otherId", () => {
+    expect(grp(2, ["c", "g"], "x").otherId).toBeNull();
+    expect(grp(2, ["c", "g"], null).otherId).toBeNull();
+  });
+  it("group: full only at N, never an otherId", () => {
+    expect(grp(4, ["c", "a", "b"], "c")).toMatchObject({ full: false, kind: "group", otherId: null });
+    expect(grp(4, ["c", "a", "b", "d"], "c")).toMatchObject({ full: true, kind: "group", otherId: null });
+  });
+  it("solo: full with one person, no otherId", () => {
+    expect(grp(1, ["c"], "c")).toMatchObject({ full: true, kind: "solo", otherId: null });
+  });
+  it("no session: not full, pair, no otherId", () => {
+    expect(deriveSessionState(state({ session: null, participants: [], callerId: null }))).toMatchObject({ full: false, kind: "pair", otherId: null });
   });
 });

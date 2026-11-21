@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { groupKind } from "@/lib/core/group";
 import { occasionInfo, prefillFrom, summaryLine } from "@/lib/core/setup";
 import { placeCardBase, placeDeckActivity } from "@/lib/core/place-view";
 import { getPoolCards } from "@/lib/db/pool";
@@ -59,8 +58,8 @@ async function SessionScreen({
     </>
   );
 
-  const full = state.view !== "not_found" && state.participants.length >= state.session.groupSize;
-  const kind = state.view !== "not_found" ? groupKind(state.session.groupSize) : "pair";
+  const full = state.view !== "not_found" && state.full;
+  const kind = state.view !== "not_found" ? state.kind : "pair";
 
   switch (state.view) {
     case "not_found":

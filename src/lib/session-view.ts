@@ -1,6 +1,7 @@
 import "server-only";
 import { isValidCode } from "@/lib/core/code";
 import { logEvent } from "@/lib/core/log-event";
+import type { GroupKind } from "@/lib/core/group";
 import type { ChipSet } from "@/lib/core/places";
 import { isPoolStuck, visibleArea } from "@/lib/core/pool-state";
 import {
@@ -52,6 +53,12 @@ export type SessionView =
       groupSize: number;
       /** Group-only counts (never who); null for pairs and outside swipe/waiting views. */
       progress: Progress | null;
+      /** Every seat is taken. */
+      full: boolean;
+      /** solo, pair or group, by the session's size. */
+      kind: GroupKind;
+      /** Pairs only: the other participant's id (live match); null otherwise. Server-side only. */
+      otherId: string | null;
     };
 
 /**
@@ -151,5 +158,8 @@ export async function loadSessionView(
     pool: poolStatus === "built",
     groupSize: session.groupSize,
     progress: state.progress,
+    full: state.full,
+    kind: state.kind,
+    otherId: state.otherId,
   };
 }

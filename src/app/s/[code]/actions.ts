@@ -62,10 +62,7 @@ const swipeDeps: RecordSwipeDeps = {
     return {
       view: s.view,
       callerId: caller?.id ?? null,
-      otherId:
-        s.session.groupSize === 2 && caller
-          ? (s.participants.find((p) => p.id !== caller.id)?.id ?? null)
-          : null,
+      otherId: s.otherId,
       groupSize: s.session.groupSize,
       progress: s.progress,
       round: s.round,

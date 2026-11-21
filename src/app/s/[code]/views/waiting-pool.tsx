@@ -1,5 +1,5 @@
 import { NUDGE_PICKED_MESSAGE } from "@/lib/core/nudge";
-import type { Progress } from "@/lib/core/session-state";
+import { everyonePicked, type Progress } from "@/lib/core/session-state";
 import { GroupProgress } from "./group-progress";
 import { NudgeButton } from "./nudge-button";
 import { RefreshPoller } from "./refresh-poller";
@@ -34,13 +34,19 @@ export function WaitingPoolView({ code, full, group, progress, area }: { code: s
     );
   }
   if (group) {
+    // Everyone has picked and the pool is just building: no status line, nothing to nudge.
+    const allPicked = everyonePicked(progress);
     return (
       <div className="flex w-full flex-col items-center gap-6" data-view="waiting_pool">
-        <ScreenHeader emoji="✅" title="Nice, you've picked." subtitle="Not everyone has picked yet." />
+        <ScreenHeader
+          emoji="✅"
+          title="Nice, you've picked."
+          subtitle={allPicked ? undefined : "Not everyone has picked yet."}
+        />
         <p className="text-body text-ink-muted">Your cards appear once everyone has picked. Come back to this link on this browser.</p>
         {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
         {progress && <GroupProgress progress={progress} />}
-        <NudgeButton code={code} label="Nudge them" message={NUDGE_PICKED_MESSAGE} variant="primary" />
+        {!allPicked && <NudgeButton code={code} label="Nudge them" message={NUDGE_PICKED_MESSAGE} variant="primary" />}
         <RefreshPoller />
       </div>
     );
