@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { comboKey } from "../lib/core/combobox";
-import type { AreaSuggestion } from "../lib/core/area-suggest";
 import { GoogleMapsLogo } from "./s/[code]/views/google-maps-attribution";
 import { TextInput } from "./s/[code]/views/text-field";
 import { useAreaSuggestions } from "./use-area-suggestions";
@@ -22,10 +21,12 @@ export function AreaCombobox(props: {
   const { id, onValueChange, disabled, ...field } = props;
   const { snapshot, input, select, setOpen } = useAreaSuggestions(disabled);
   const { list, open, announcement, placeId } = snapshot;
-  // The controller emits a new list array on every list change, so a new list means no active option.
-  const [act, setAct] = useState<{ list: AreaSuggestion[]; index: number | null }>({ list, index: null });
-  const active = act.list === list ? act.index : null;
-  const setActive = (i: number | null) => setAct({ list, index: i });
+  // The controller copies the list array on every emit, so identity can't tell list changes apart.
+  // Key the active option to the list's contents: a different list means no active option.
+  const listKey = list.map((s) => s.placeId).join("|");
+  const [act, setAct] = useState<{ key: string; index: number | null }>({ key: listKey, index: null });
+  const active = act.key === listKey ? act.index : null;
+  const setActive = (i: number | null) => setAct({ key: listKey, index: i });
 
   const choose = (i: number) => {
     const fill = select(i);
@@ -56,8 +57,9 @@ export function AreaCombobox(props: {
           const r = comboKey({ open, active, count: list.length }, e.key);
           if (r.preventDefault) e.preventDefault();
           setActive(r.active);
-          if (r.open !== open) setOpen(r.open);
+          // select() closes the list itself; calling setOpen(false) first would make it return null.
           if (r.select !== null) choose(r.select);
+          else if (r.open !== open) setOpen(r.open);
         }}
         onBlur={() => setOpen(false)}
         below={

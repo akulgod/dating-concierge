@@ -66,4 +66,16 @@ describe("area combobox source", () => {
       for (const s of ["geolocation", "navigator.language", "Intl.DateTimeFormat"]) expect(src).not.toContain(s);
     }
   });
+
+  it("AT20: Enter selects before the list is closed (select() returns null once closed)", () => {
+    const sel = box.indexOf("if (r.select !== null) choose(r.select);");
+    const close = box.indexOf("else if (r.open !== open) setOpen(r.open);");
+    expect(sel).toBeGreaterThan(-1);
+    expect(close).toBeGreaterThan(sel);
+  });
+
+  it("AT20: the active option is keyed to list contents, not array identity", () => {
+    expect(box).toContain('list.map((s) => s.placeId).join("|")');
+    expect(box).not.toContain("act.list === list");
+  });
 });
