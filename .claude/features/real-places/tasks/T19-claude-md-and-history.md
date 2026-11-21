@@ -1,7 +1,7 @@
 # T19: CLAUDE.md, earlier-spec history and AT51 record
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T18 (all code tasks done); the user's AT51 run (plan M8) results, if available
 Parallel group: K (last)
@@ -75,3 +75,12 @@ No automated tests (docs only). Review (AT50), by the implementer and again in t
 - Setting the spec to `shipped` (the user, after merge).
 
 ## Notes / blocked reason
+Review (AT50):
+1. CLAUDE.md diff has items 1-8: principle 1 (two exceptions), principle 5 (Google retention, never-stored rule, open breaches note with the launch blocker, D28 rule), principle 6 (no Google from the browser), out of scope, OpenAI bullet, new Google Places bullet, status/architecture (places sessions, `src/lib/places/`, schema, core modules, erasure rule), design-system place components, new gotchas (client handlers per c3ac952, Route Handlers/sequential actions), `db:cleanup`.
+2. One 2026-11-21 History line each in preferences, async-swipe, live-match, llm-call-log (and real-places).
+3. CLAUDE.md says the browser never talks to Supabase or Google; `GOOGLE_PLACES_API_KEY` is "never CI, cloud env or `NEXT_PUBLIC_*`"; no Google place content is stored.
+4. AT49: `T01b:` (8833ed4) precedes T02 and every later task commit; the snapshot commit 6b2cc18 precedes `T16b:` (96ff0db) and T15-T18 UI. (T01's own blocked commit 09e0d22 is before T01b, as intended.)
+
+AT51 (plan M8): NOT RUN. It needs real Google and OpenAI keys, which this session doesn't have. No results recorded; the user runs it before merge (latency, details >= 48/50 within 3 s, currency check, query review). The real-places spec's History says so.
+
+Deviations: also recorded the user's D28 gate, EEA billing, plain-logo decision, the c3ac952 gotcha, and the status line in CLAUDE.md; plan.md set to `Status: done` (all tasks done). In the swipes schema line I wrote that the FK is dropped and `swipes_card_exists` checks catalogue or pool (matches the migration).

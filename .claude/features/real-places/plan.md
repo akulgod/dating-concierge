@@ -1,7 +1,7 @@
 # Real places: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 Revision: 2026-11-16, re-planned after T01 blocked the first build and the spec was revised (D24–D28). The 7-day snapshot is gone: we store only place IDs, and fetch Place Details fresh on every view. T01's *Plan corrections* are applied throughout this file, so tasks don't need to re-read them.
 
