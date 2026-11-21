@@ -1,7 +1,7 @@
 # T05: Summary line and occasion on the join screen
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T02
 Covers: AT10 (metadata part), AT11, AT18 (occasion and metadata part), AT19, AT20
@@ -74,3 +74,4 @@ Manual (for the PR):
 - Group wording on join and counts (PR 2), Swipe again (T06).
 
 ## Notes / blocked reason
+Build passed; no deviations. Prettier-style formatting of long lines in page.tsx left as-is.

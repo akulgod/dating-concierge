@@ -1,4 +1,5 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+import { occasionInfo, summaryLine } from "@/lib/core/setup";
 import { placeCardBase, placeDeckActivity } from "@/lib/core/place-view";
 import { getPoolCards } from "@/lib/db/pool";
 import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
@@ -9,6 +10,7 @@ import { JoinView } from "./views/join";
 import { ResultsView } from "./views/results";
 import { PicksView } from "./views/picks";
 import { ShareView } from "./views/share";
+import { SummaryLine } from "./views/summary-line";
 import { SwipeView } from "./views/swipe";
 import { WaitingPicksView } from "./views/waiting-picks";
 import { WaitingPoolView } from "./views/waiting-pool";
@@ -46,6 +48,16 @@ async function SessionScreen({
   const { swipe } = await searchParams;
   const state = await loadSessionView(code, { skipShare: swipe === "1" });
 
+  // R8: the setup summary shows to participants on six views only.
+  const summary =
+    state.view !== "not_found" && state.session.setup ? summaryLine(state.session.setup, 2) : null;
+  const withSummary = (el: ReactNode) => (
+    <>
+      {summary && <SummaryLine text={summary} />}
+      {el}
+    </>
+  );
+
   switch (state.view) {
     case "not_found":
       return <NotFoundView />;
@@ -54,15 +66,15 @@ async function SessionScreen({
     case "full":
       return <FullView />;
     case "join":
-      return <JoinView code={code} />;
+      return <JoinView code={code} occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} />;
     case "share":
-      return <ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} />;
+      return withSummary(<ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} />);
     case "picks":
-      return <PicksView code={code} chipSet={state.chipSet} area={state.area} />;
+      return withSummary(<PicksView code={code} chipSet={state.chipSet} area={state.area} />);
     case "waiting_picks":
-      return <WaitingPicksView />;
+      return withSummary(<WaitingPicksView />);
     case "waiting_pool":
-      return <WaitingPoolView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} area={state.area} />;
+      return withSummary(<WaitingPoolView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} area={state.area} />);
     case "swipe": {
       const startIndex = state.cards.length - state.remaining.length;
       if (state.pool) {
@@ -84,7 +96,7 @@ async function SessionScreen({
       return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
     }
     case "waiting":
-      return <WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />;
+      return withSummary(<WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />);
     case "results": {
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
@@ -95,7 +107,7 @@ async function SessionScreen({
           loadPlaceViews({ code, sessionId: sid, cards: mRefs, photo: "row" }),
           loadPlaceViews({ code, sessionId: sid, cards: nRefs, photo: "none" }),
         ]);
-        return (
+        return withSummary(
           <ResultsView
             code={code}
             matches={[]}
@@ -103,14 +115,14 @@ async function SessionScreen({
             places={{ matches: mViews, nearMisses: nViews }}
             nudge={state.finishedLast}
             area={state.area}
-          />
+          />,
         );
       }
       const [matchCards, nearMissCards] = await Promise.all([
         getActivitiesInCatalogueOrder(matches),
         getActivitiesInCatalogueOrder(nearMisses),
       ]);
-      return (
+      return withSummary(
         <ResultsView
           code={code}
           matches={matchCards}
@@ -118,7 +130,7 @@ async function SessionScreen({
           places={null}
           nudge={state.finishedLast}
           area={state.area}
-        />
+        />,
       );
     }
   }
