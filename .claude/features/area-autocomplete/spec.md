@@ -1,6 +1,6 @@
 # Area autocomplete
 
-Status: building
+Status: shipped
 Slug: area-autocomplete
 Build order: new (after real-places)
 Depends on: real-places (area lookup `lookupArea`, `classifyArea`, `parseArea`, `createSession`, the self-hosted Google Maps logo, the `GOOGLE_PLACES_API_KEY` server-only rule), design-system (tokens, global focus ring)

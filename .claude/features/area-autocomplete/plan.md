@@ -1,7 +1,7 @@
 # Area autocomplete: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 ## Base
 On top of real-places (merged to `main`, PR #11). Builds on, unchanged unless a task says so:
@@ -340,16 +340,16 @@ Manual checks M1–M10 are written out in T09 (M1–M8) and T10 (M9, M10, M7 liv
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
-| T01 | Verify Google facts and terms | opus | none | A | todo |
-| T02 | Core suggestion rules and log names | sonnet | T01 | B | todo |
-| T03 | Core combobox keyboard reducer | sonnet | T01 | B | todo |
-| T04 | Google Autocomplete client | sonnet | T02 | C | todo |
-| T05 | Google area-by-ID client | sonnet | T04 | D | todo |
-| T06 | Suggestions endpoint | sonnet | T04 | D | todo |
-| T07 | Create from a picked place ID | sonnet | T05 | E | todo |
-| T08 | Client suggestion controller | sonnet | T02 | C | todo |
-| T09 | Area combobox on the create form | sonnet | T03, T06, T07, T08 | F | todo |
-| T10 | CLAUDE.md, ops and final manual checks | sonnet | T09 | G | todo |
+| T01 | Verify Google facts and terms | opus | none | A | done |
+| T02 | Core suggestion rules and log names | sonnet | T01 | B | done |
+| T03 | Core combobox keyboard reducer | sonnet | T01 | B | done |
+| T04 | Google Autocomplete client | sonnet | T02 | C | done |
+| T05 | Google area-by-ID client | sonnet | T04 | D | done |
+| T06 | Suggestions endpoint | sonnet | T04 | D | done |
+| T07 | Create from a picked place ID | sonnet | T05 | E | done |
+| T08 | Client suggestion controller | sonnet | T02 | C | done |
+| T09 | Area combobox on the create form | sonnet | T03, T06, T07, T08 | F | done |
+| T10 | CLAUDE.md, ops and final manual checks | sonnet | T09 | G | done |
 
 Parallel groups (only in separate worktrees or cloud sessions; one at a time per checkout):
 - B: T02 ∥ T03.
