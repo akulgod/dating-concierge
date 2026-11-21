@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { occasionInfo, summaryLine } from "@/lib/core/setup";
+import { occasionInfo, prefillFrom, summaryLine } from "@/lib/core/setup";
 import { placeCardBase, placeDeckActivity } from "@/lib/core/place-view";
 import { getPoolCards } from "@/lib/db/pool";
 import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
@@ -100,6 +100,8 @@ async function SessionScreen({
     case "results": {
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
+      // The raw stored area text, not state.area: it pre-fills even after a pool fallback.
+      const prefill = prefillFrom({ setup: state.session.setup, areaText: state.session.areaText });
       if (state.pool) {
         const sid = state.session.id;
         const [mRefs, nRefs] = await Promise.all([getPoolCards(sid, matches), getPoolCards(sid, nearMisses)]);
@@ -115,6 +117,7 @@ async function SessionScreen({
             places={{ matches: mViews, nearMisses: nViews }}
             nudge={state.finishedLast}
             area={state.area}
+            prefill={prefill}
           />,
         );
       }
@@ -130,6 +133,7 @@ async function SessionScreen({
           places={null}
           nudge={state.finishedLast}
           area={state.area}
+          prefill={prefill}
         />,
       );
     }

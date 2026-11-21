@@ -1,7 +1,7 @@
 # T06: Swipe again opens the pre-filled setup
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02, T04, T05
 Covers: AT56 (UI), AT58, AT58a, AT59 (UI)

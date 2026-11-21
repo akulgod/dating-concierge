@@ -46,4 +46,32 @@ describe("setup screens", () => {
     expect(s).not.toContain("prefill=");
     expect(s).not.toContain('href="/"');
   });
+
+  const results = () => readFileSync(new URL("../s/[code]/views/results.tsx", dir), "utf8");
+  const page = () => readFileSync(new URL("../s/[code]/page.tsx", dir), "utf8");
+
+  it("AT56: results open the pre-filled setup", () => {
+    const s = results();
+    expect(s).toContain('<SetupLauncher label="Swipe again"');
+    expect(s).toContain('<SetupLauncher label="Start a new one"');
+    expect(s).toContain("fromCode={code}");
+    expect(s.split("prefill={prefill}").length - 1).toBe(2);
+    expect(s).not.toContain("StartButton");
+  });
+
+  it("AT56: page passes the stored answers", () => {
+    expect(page()).toContain("prefillFrom({ setup: state.session.setup, areaText: state.session.areaText })");
+  });
+
+  it("AT58a: the raw stored area, not the visible one", () => {
+    const m = page().match(/prefillFrom\(([^)]*)\)/);
+    expect(m?.[1]).toContain("state.session.areaText");
+    expect(m?.[1]).not.toContain("state.area");
+  });
+
+  it("AT58: results build no URL", () => {
+    const s = results();
+    expect(s).not.toMatch(/href=.*fromCode/);
+    expect(s).not.toMatch(/\?\w+=/);
+  });
 });

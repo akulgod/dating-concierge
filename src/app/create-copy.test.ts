@@ -41,8 +41,7 @@ describe("landing area field", () => {
   });
 
   it("fromCode is a hidden input", () => {
-    const btn = read("./start-button.tsx");
-    expect(btn).toContain('name="fromCode"');
-    expect(btn).toContain('type="hidden"');
+    expect(form).toContain('name="fromCode"');
+    expect(form).toContain('type="hidden"');
   });
 });
