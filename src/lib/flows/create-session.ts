@@ -26,6 +26,8 @@ export type CreateOutcome =
   | { ok: false; error: CreateError };
 
 const FromCodeSchema = z.string().refine(isValidCode);
+// The raw field: a string (or absent). parseArea then applies the area rules.
+const AreaFieldSchema = z.string().max(500).nullish();
 
 /**
  * Create a places session (real-places R1-R5, R32, R48). Resolves the typed area
@@ -62,7 +64,9 @@ export async function handleCreateSession(
       }
     } else {
       // A missing field (formData.get -> null) counts as empty.
-      const p = parseArea(input.area ?? "");
+      const field = AreaFieldSchema.safeParse(input.area);
+      if (!field.success) return { ok: false, error: "area_invalid" };
+      const p = parseArea(field.data ?? "");
       if (!p.ok) return { ok: false, error: p.error === "empty" ? "area_empty" : "area_invalid" };
       const r = await deps.resolveArea(p.area);
       if (!r.ok) {

@@ -37,6 +37,7 @@ export function PlacePhoto({
       alt=""
       referrerPolicy="no-referrer"
       decoding="async"
+      draggable={false}
       onError={() => setFailed(true)}
       className={`bg-surface-sunken object-cover ${
         card ? "min-h-30 w-full flex-1" : "size-14 shrink-0 rounded-tile"

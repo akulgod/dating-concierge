@@ -25,6 +25,7 @@ export function GoogleMapsLogo() {
       <picture>
         <source srcSet="/google-maps/GoogleMaps_Logo_White.svg" media="(prefers-color-scheme: dark)" />
         <img
+          draggable={false}
           src="/google-maps/GoogleMaps_Logo_Gray.svg"
           alt="Google Maps"
           width={98}
@@ -57,6 +58,7 @@ export function PhotoCredit({
       {showAvatar && credit.avatarSrc ? (
         // eslint-disable-next-line @next/next/no-img-element -- self-hosted logo / our own gated photo route; next/image would fetch and cache server-side
         <img
+          draggable={false}
           src={credit.avatarSrc}
           alt=""
           width={20}

@@ -34,7 +34,9 @@ describe("real-places photo endpoint privacy", () => {
   it("R28: referrer policy", () => {
     const cfg = read("next.config.ts");
     expect(cfg).toContain("Referrer-Policy");
-    expect(cfg).toContain("no-referrer");
+    expect(cfg).toContain('value: "same-origin"');
+    // no-referrer would make pre-hydration form posts send Origin: null, which Next rejects.
+    expect(cfg).not.toContain('value: "no-referrer"');
     expect(cfg).toContain('"/s/:code/:path*"');
   });
 

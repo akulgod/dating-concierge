@@ -63,6 +63,14 @@ describe("typed area", () => {
     }
   });
 
+  it("AT2: a non-string area field (e.g. a File) is invalid, checked by Zod", async () => {
+    for (const v of [new Blob(["Pune"]), 42, { area: "Pune" }, "x".repeat(501)]) {
+      const d = setup();
+      expect(await handleCreateSession(d, { area: v, fromCode: null })).toEqual({ ok: false, error: "area_invalid" });
+      expect(d.resolveArea).not.toHaveBeenCalled();
+    }
+  });
+
   it("AT2: invalid", async () => {
     for (const v of ["x".repeat(61), "P", "a@b.com", "http://x", "www.x.in", "call 9876543210", "Pu\u0000ne"]) {
       const d = setup();

@@ -75,3 +75,13 @@ describe("Google Maps attribution parts", () => {
     }
   });
 });
+
+describe("images inside the swipe card never start a native drag", () => {
+  it("every <img> in the photo and attribution parts sets draggable={false}", () => {
+    for (const src of [attribution, photo]) {
+      const imgs = src.match(/<img\b[^>]*>/g) ?? [];
+      expect(imgs.length).toBeGreaterThan(0);
+      for (const tag of imgs) expect(tag).toContain("draggable={false}");
+    }
+  });
+});

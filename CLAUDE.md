@@ -113,7 +113,7 @@ Out of scope until a spec says otherwise: accounts, >2 people, chat, notificatio
 - **Font:** Bricolage Grotesque via `next/font/google` in `src/app/layout.tsx`, with the `opsz` axis. It's self-hosted at build time, so the browser never requests it from Google. Geist was removed. Never add a font `<link>` or `@import`.
 - **Theme:** follows the system `prefers-color-scheme`, with no toggle. `html` sets `color-scheme: light dark` and the `surface` background, so the first paint and overscroll match.
 - **Focus:** one global `:focus-visible` rule draws the 3px `focus` ring with a 2px offset. Don't add per-component focus classes or `outline-none`.
-- **Components** (ported from the snapshot; no `className` prop; the caller owns every string), all under `src/app/s/[code]/views/`:
+- **Components** (ported from the snapshot; no `className` prop; the caller owns every string, except the fixed place-card and Google-attribution copy the snapshot defines: "Loading…", "Couldn't load this place right now.", "Try again", "Open in Google Maps", "Photo:", "View photo", "Google Maps"), all under `src/app/s/[code]/views/`:
   - `ui.tsx`: `PrimaryButton`, `PrimaryLink`, `SecondaryButton`, `ScreenHeader`;
   - `activity-card.tsx`: `ActivityCard`, `Chip`, `categoryArt`;
   - `action-button.tsx`, `pick-tile.tsx`, `text-field.tsx`;

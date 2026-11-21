@@ -278,7 +278,7 @@ export function SwipeDeck({
         {card ? (
           <>
             {next && (
-              <div aria-hidden className="pointer-events-none absolute inset-0 scale-95 opacity-80">
+              <div key={next.id} aria-hidden className="pointer-events-none absolute inset-0 scale-95 opacity-80">
                 <CardFace card={next} places={places} pv={pv} interactive={false} />
               </div>
             )}
