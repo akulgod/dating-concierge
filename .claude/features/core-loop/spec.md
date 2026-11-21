@@ -164,3 +164,4 @@ None open. Resolved 2026-11-12:
 - 2026-11-12 T08 done: deployed to https://dating-concierge-psi.vercel.app/ (Vercel Hobby + Supabase Free); two-phone smoke test passed. Daily `db:cleanup` runs via .github/workflows/cleanup.yml.
 - 2026-11-15 async-swipe: "Start swiping" becomes "Start", then picks (R2 otherwise holds); R7 (one fixed deck per session) holds for legacy sessions only; R10–R12 apply per round; R13/R14's "in deck order" becomes catalogue order (async-swipe A1).
 - 2026-11-21 plan-setup: Start opens the setup questions (occasion, time) before Where; the join screen shows the occasion for sessions that have one (R4); Swipe again (R15) opens the pre-filled setup instead of creating a session at once.
+- 2026-11-21 plan-setup: up to N − 1 guests and full at N (R4, R5); match = like count ≥ ⌈0.7 × N⌉ and near-misses = the top like count below it (R12–R14); pairs unchanged.
