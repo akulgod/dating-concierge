@@ -1,7 +1,7 @@
 # T16b: Attribution token, Google Maps logo, photo and credit parts (UI)
 
 Feature: real-places
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01b (logo download location, hosts); **precondition:** the user has committed the refreshed design snapshot (R41b, D16; commit 6b2cc18 plus the 2026-11-21 logo-placement amendment, see plan.md *Snapshot amendment*) with the place card (and its couldn't-load state), the place result row, the **attribution colour token** in `tokens.json`, and the **Google Maps logo files** in `assets/google-maps/`. If any is missing, set `Status: blocked` ("waiting for design snapshot") and stop. **Run this task right after the snapshot commit**: until it lands, `src/app/design-tokens.test.ts` fails on the new token.
 Parallel group: B (with T02, T03, T06 if they haven't run; disjoint files)
@@ -97,3 +97,4 @@ The shared building blocks every place card and row uses, ported from the snapsh
 
 ## Notes / blocked reason
 <!-- Re-planned 2026-11-21: plain logo only (Gray light / White dark via <picture>), original file names, token count 28 → 29. -->
+Done. Deviation: the `eslint-disable` comment above the logo `<img>` was omitted because the rule doesn't flag an `<img>` inside `<picture>` (it reported an unused directive); the other two `<img>`s keep it. The no-next/image test checks for an import rather than the substring (the directive comment mentions it). Manual step 3 not run (no browser in this session): left for the PR (M5/M6).

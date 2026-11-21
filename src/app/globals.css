@@ -22,6 +22,7 @@
   --color-focus: var(--color-brand);
   --color-like: oklch(55% 0.14 162);
   --color-pass: var(--color-ink-muted);
+  --color-attribution: #5e5e5e;
   --color-danger: oklch(57.7% 0.245 27.325);
   --color-cat-food-from: oklch(75% 0.183 55.934);
   --color-cat-food-to: oklch(65.6% 0.241 354.308);
@@ -92,6 +93,7 @@
     --color-line-strong: #7d6f68;
     --color-focus: oklch(72% 0.2 4);
     --color-like: oklch(72% 0.15 162);
+    --color-attribution: #ffffff;
     --color-danger: oklch(72% 0.17 25);
     --shadow-card: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
     --shadow-button: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
