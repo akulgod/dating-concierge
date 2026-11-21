@@ -1,8 +1,8 @@
-// Builds a session's place pool from two complete picks: exactly one outcome, 8 place ids or a fallback.
+// Builds a session's place pool from every participant's complete picks: exactly one outcome, 8 place ids or a fallback.
 // No server-only import and no db imports: dependencies are injected so this is unit-testable.
 // Search results live in memory only; nothing here logs anything but fixed event names (R29).
 import type { LogEvent, PlacesFailure } from "@/lib/core/log-event";
-import { collectCandidates, planSearches, toTextSearch } from "@/lib/core/place-search";
+import { collectCandidates, planGroupSearches, toTextSearch } from "@/lib/core/place-search";
 import {
   PLACES_CHIP_IDS,
   chipLabel,
@@ -12,19 +12,18 @@ import {
   type RawPlace,
   type TextSearchRequest,
 } from "@/lib/core/places";
-import { POOL_SIZE, labelPeople, selectPool, toPoolCards, validRankRefs, type PoolCardInsert } from "@/lib/core/pool";
-import type { Role } from "@/lib/core/view";
+import { POOL_SIZE, labelOrder, selectPool, toPoolCards, validRankRefs, type PoolCardInsert } from "@/lib/core/pool";
 import type { RankCandidate, RankPerson } from "@/lib/llm/rank";
 
-export type PoolPerson = { role: Role; chips: string[]; freeText: string | null; query: string | null };
-export type PoolBuildInputs = { bounds: Bounds; creator: PoolPerson; guest: PoolPerson };
+export type PoolPerson = { key: string; chips: string[]; freeText: string | null; query: string | null };
+export type PoolBuildInputs = { bounds: Bounds; people: PoolPerson[] };
 export type PlacesSearchResult = { ok: true; value: RawPlace[] } | { ok: false; reason: PlacesFailure };
 export type BuildPoolDeps = {
   loadInputs(sessionId: string): Promise<PoolBuildInputs | null>;
   claim(sessionId: string): Promise<boolean>;
   hasKey: boolean;
   search(req: TextSearchRequest): Promise<PlacesSearchResult>;
-  rank(candidates: RankCandidate[], people: [RankPerson, RankPerson]): Promise<number[] | null>;
+  rank(candidates: RankCandidate[], people: RankPerson[]): Promise<number[] | null>;
   saveBuilt(sessionId: string, cards: PoolCardInsert[]): Promise<boolean>;
   saveFallback(sessionId: string): Promise<boolean>;
   log(event: LogEvent): void;
@@ -45,10 +44,10 @@ export async function buildPool(deps: BuildPoolDeps, sessionId: string): Promise
 
   if (!deps.hasKey) return fallback("no_key");
 
-  const { bounds, creator, guest } = inputs;
-  const planned = planSearches(
-    { key: "creator", kinds: placeKindsFor(creator.chips), query: creator.query },
-    { key: "guest", kinds: placeKindsFor(guest.chips), query: guest.query },
+  const { bounds, people } = inputs;
+  const keys = people.map((p) => p.key);
+  const planned = planGroupSearches(
+    people.map((p) => ({ key: p.key, kinds: placeKindsFor(p.chips), query: p.query })),
     sessionId,
   );
   if (planned.length === 0) return fallback("too_few");
@@ -64,17 +63,14 @@ export async function buildPool(deps: BuildPoolDeps, sessionId: string): Promise
     values.push(r.value);
   }
 
-  const candidates = collectCandidates(planned, values, bounds);
+  const candidates = collectCandidates(planned, values, bounds, keys);
   if (candidates.length < POOL_SIZE) return fallback("too_few");
 
-  const [firstRole, secondRole] = labelPeople(sessionId);
-  const byRole = { creator, guest };
-  const person = (role: Role, label: RankPerson["label"]): RankPerson => ({
-    label,
-    chips: byRole[role].chips.filter(isChipId).map(chipLabel),
-    text: byRole[role].freeText,
+  const byKey = new Map(people.map((p) => [p.key, p]));
+  const rankPeople: RankPerson[] = labelOrder(keys, sessionId).map((k, i) => {
+    const p = byKey.get(k)!;
+    return { label: `person ${i + 1}`, chips: p.chips.filter(isChipId).map(chipLabel), text: p.freeText };
   });
-  const people: [RankPerson, RankPerson] = [person(firstRole, "person 1"), person(secondRole, "person 2")];
   const rankCandidates: RankCandidate[] = candidates.map((c) => ({
     ref: c.ref,
     name: c.place.name,
@@ -84,11 +80,11 @@ export async function buildPool(deps: BuildPoolDeps, sessionId: string): Promise
     priceLevel: c.place.priceLevel,
   }));
 
-  const refs = await deps.rank(rankCandidates, people).catch(() => null);
+  const refs = await deps.rank(rankCandidates, rankPeople).catch(() => null);
   const valid = validRankRefs(refs ?? [], candidates);
   if (valid.length < POOL_SIZE) deps.log("places_rank_fallback");
 
-  const cards = toPoolCards(selectPool(candidates, valid, sessionId));
+  const cards = toPoolCards(selectPool(candidates, valid, sessionId, keys));
   return (await deps.saveBuilt(sessionId, cards)) ? "built" : "lost_race";
 }
 

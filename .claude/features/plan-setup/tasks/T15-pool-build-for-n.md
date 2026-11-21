@@ -1,7 +1,7 @@
 # T15: Pool build for N: inputs, labels, ranking prompt
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09, T11
 Covers: AT45 (not ready), AT46 (solo build), AT48, AT49, AT63 (unit part)
@@ -86,3 +86,6 @@ The pool builds once every one of the N participants has picked: at most 3 searc
 - The 20 s stuck rule (T13), and UI.
 
 ## Notes / blocked reason
+Done. Participant keys are participant ids (creator first); pair requests are unchanged because planGroupSearches/labelOrder delegate to the pair code for n = 2.
+AT50 via build is checked loosely (saved pool spans more than one kind when the top 8 come from one search); the exact servedBy rule is covered by T11's core tests.
+Out-of-list files: none.
