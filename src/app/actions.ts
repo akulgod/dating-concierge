@@ -29,7 +29,8 @@ const ERROR_COPY: Record<CreateError, string> = {
  * the typed area once (or copy it on "Swipe again" via `fromCode`), create the
  * session and its creator, set the creator's cookie and go to the share screen.
  * A picked suggestion's `placeId` is resolved first (area-autocomplete R10/R11), with
- * the typed text as fallback. Input is validated in handleCreateSession (parseArea, Zod). Never logs the area.
+ * the typed text as fallback. The setup answers (occasion, when, time window) are validated
+ * first (plan-setup R6); a bad post shows the generic failure. Input is validated in handleCreateSession (parseArea, Zod). Never logs the area.
  */
 export async function createSession(_prev: CreateState, formData: FormData): Promise<CreateState> {
   void _prev;
@@ -50,7 +51,16 @@ export async function createSession(_prev: CreateState, formData: FormData): Pro
       newToken: newParticipantToken,
       log: logEvent,
     },
-    { area: formData.get("area"), fromCode: formData.get("fromCode"), placeId: formData.get("placeId") },
+    {
+      area: formData.get("area"),
+      fromCode: formData.get("fromCode"),
+      placeId: formData.get("placeId"),
+      occasion: formData.get("occasion"),
+      when: formData.get("when"),
+      timeStart: formData.get("timeStart"),
+      timeEnd: formData.get("timeEnd"),
+      groupSize: formData.get("groupSize"),
+    },
   );
   if (!outcome.ok) return { error: ERROR_COPY[outcome.error] };
   try {

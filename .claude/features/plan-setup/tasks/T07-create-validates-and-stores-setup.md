@@ -1,7 +1,7 @@
 # T07: Create validates and stores the setup (server)
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01, T02, T04, T06
 Covers: AT1 (server), AT7, AT8, AT56 (server), AT57 (area part), AT62, AT67
@@ -91,3 +91,8 @@ Manual (for the PR): M5 (in T04) and M9 (in T06) now pass end to end.
 - Accepting a group size (PR 2, T16). New log event names.
 
 ## Notes / blocked reason
+Implemented as designed. Notes:
+- `resolveTyped(field, placeId)` is a local closure in `handleCreateSession` shared by the landing and Swipe-again-edited paths.
+- On the fromCode path the `area` field is Zod-checked (non-string gives `area_invalid`) before comparing with the stored text.
+- The existing "Swipe again ignores placeId" test now posts the unchanged text "Pune" (it needs a field).
+- No DB migration (columns came with T02), so `db:test` was not needed.

@@ -10,6 +10,8 @@ import {
 const B: Bounds = { south: 18.5, west: 73.8, north: 18.6, east: 73.9 };
 const NOW = new Date("2026-11-16T12:00:00Z");
 const DAY = 86_400_000;
+const SETUP = { occasion: "birthday", time: { block: "night", start: 1140, end: 60 } } as const;
+const SETUP_FIELDS = { occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: null };
 const okArea = {
   ok: true as const,
   value: { id: "ChIJkp", types: ["sublocality_level_1", "sublocality", "political"], viewport: B },
@@ -52,8 +54,8 @@ function setup(over: Partial<CreateSessionDeps> = {}) {
   };
   return deps as typeof deps & { log: ReturnType<typeof vi.fn<(e: LogEvent) => void>> };
 }
-const run = (deps: CreateSessionDeps, area: unknown, fromCode?: unknown) =>
-  handleCreateSession(deps, { area, fromCode });
+const run = (deps: CreateSessionDeps, area: unknown, fromCode?: unknown, setupOverrides: Record<string, unknown> = {}) =>
+  handleCreateSession(deps, { area, fromCode, ...SETUP_FIELDS, ...setupOverrides });
 const loggedEvents = (d: { log: unknown }) => (d.log as { mock: { calls: unknown[][] } }).mock.calls.map((c) => c[0]);
 
 describe("typed area", () => {
@@ -69,7 +71,7 @@ describe("typed area", () => {
   it("AT2: a non-string area field (e.g. a File) is invalid, checked by Zod", async () => {
     for (const v of [new Blob(["Pune"]), 42, { area: "Pune" }, "x".repeat(501)]) {
       const d = setup();
-      expect(await handleCreateSession(d, { area: v, fromCode: null })).toEqual({ ok: false, error: "area_invalid" });
+      expect(await handleCreateSession(d, { area: v, fromCode: null, ...SETUP_FIELDS })).toEqual({ ok: false, error: "area_invalid" });
       expect(d.resolveArea).not.toHaveBeenCalled();
     }
   });
@@ -96,6 +98,7 @@ describe("typed area", () => {
     expect(d.insertSession).toHaveBeenCalledWith({
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
+      setup: SETUP,
     });
     expect(d.insertCreator).toHaveBeenCalledWith("s1", "hash");
     expect(d.log).not.toHaveBeenCalled();
@@ -121,13 +124,13 @@ describe("typed area", () => {
     for (const reason of ["timeout", "quota", "auth", "server_error", "invalid_response"] as const) {
       const d = setup({ resolveArea: vi.fn(async () => ({ ok: false as const, reason })) });
       expect((await run(d, "Pune")).ok).toBe(true);
-      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
       expect(loggedEvents(d)).toEqual(["area_lookup_failed"]);
       expect(d.resolveArea).toHaveBeenCalledTimes(1);
     }
     const d = setup({ resolveArea: vi.fn(async () => ({ ok: false as const, reason: "no_key" as const })) });
     expect((await run(d, "Pune")).ok).toBe(true);
-    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
     expect(loggedEvents(d)).toEqual(["places_fallback:no_key"]);
     expect(d.resolveArea).toHaveBeenCalledTimes(1);
   });
@@ -144,10 +147,11 @@ describe("Swipe again", () => {
   it("AT40: copies a fresh area", async () => {
     const at = new Date(NOW.getTime() - 2 * DAY);
     const d = setup({ getAreaForCopy: vi.fn(async () => stored(at)) });
-    expect((await run(d, "Other", "AbcdEfgh12")).ok).toBe(true);
+    expect((await run(d, "Koregaon Park, Pune", "AbcdEfgh12")).ok).toBe(true);
     expect(d.insertSession).toHaveBeenCalledWith({
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJold", bounds: B, boundsAt: at },
+      setup: SETUP,
     });
     expect(d.resolveArea).not.toHaveBeenCalled();
     expect(d.getAreaForCopy).toHaveBeenCalledWith("old");
@@ -156,28 +160,30 @@ describe("Swipe again", () => {
   it("AT57: exactly 20 days is copied", async () => {
     const at = new Date(NOW.getTime() - 20 * DAY);
     const d = setup({ getAreaForCopy: vi.fn(async () => stored(at)) });
-    await run(d, null, "AbcdEfgh12");
+    await run(d, "Koregaon Park, Pune", "AbcdEfgh12");
     expect(d.insertSession).toHaveBeenCalledWith({
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJold", bounds: B, boundsAt: at },
+      setup: SETUP,
     });
     expect(d.resolveArea).not.toHaveBeenCalled();
   });
 
   it("AT57: 20 days and 1 minute re-looks-up once", async () => {
     const d = setup({ getAreaForCopy: vi.fn(async () => stored(new Date(NOW.getTime() - 20 * DAY - 60_000))) });
-    await run(d, null, "AbcdEfgh12");
+    await run(d, "Koregaon Park, Pune", "AbcdEfgh12");
     expect(d.resolveArea).toHaveBeenCalledTimes(1);
     expect(d.resolveArea).toHaveBeenCalledWith("Koregaon Park, Pune");
     expect(d.insertSession).toHaveBeenCalledWith({
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
+      setup: SETUP,
     });
   });
 
   it("AT57: erased bounds re-look-up once", async () => {
     const d = setup({ getAreaForCopy: vi.fn(async () => stored(null, null)) });
-    await run(d, null, "AbcdEfgh12");
+    await run(d, "Koregaon Park, Pune", "AbcdEfgh12");
     expect(d.resolveArea).toHaveBeenCalledTimes(1);
   });
 
@@ -192,25 +198,32 @@ describe("Swipe again", () => {
         getAreaForCopy: vi.fn(async () => stored(null, null)),
         resolveArea: vi.fn(async () => res),
       });
-      expect((await run(d, null, "AbcdEfgh12")).ok).toBe(true);
-      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+      expect((await run(d, "Koregaon Park, Pune", "AbcdEfgh12")).ok).toBe(true);
+      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
       expect(loggedEvents(d)).toEqual([event]);
     }
   });
 
-  it("AT40: no stored area", async () => {
+  it("Swipe again, no stored area, empty field", async () => {
     const d = setup();
-    expect((await run(d, null, "AbcdEfgh12")).ok).toBe(true);
-    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+    expect(await run(d, "", "AbcdEfgh12")).toEqual({ ok: false, error: "area_empty" });
     expect(d.resolveArea).not.toHaveBeenCalled();
+    expect(d.insertSession).not.toHaveBeenCalled();
+  });
+
+  it("Swipe again, no stored area, typed text resolves once", async () => {
+    const d = setup();
+    expect((await run(d, "Pune", "AbcdEfgh12")).ok).toBe(true);
+    expect(d.resolveArea).toHaveBeenCalledTimes(1);
+    expect(d.resolveArea).toHaveBeenCalledWith("Pune");
   });
 
   it("refused", async () => {
     const d = setup({ loadResultsSession: vi.fn(async () => null) });
-    expect(await run(d, null, "AbcdEfgh12")).toEqual({ ok: false, error: "failed" });
+    expect(await run(d, "Koregaon Park, Pune", "AbcdEfgh12")).toEqual({ ok: false, error: "failed" });
     expect(d.insertSession).not.toHaveBeenCalled();
     const d2 = setup();
-    expect(await run(d2, null, "x")).toEqual({ ok: false, error: "failed" });
+    expect(await run(d2, "Pune", "x")).toEqual({ ok: false, error: "failed" });
     expect(d2.loadResultsSession).not.toHaveBeenCalled();
   });
 });
@@ -247,14 +260,14 @@ describe("insert", () => {
     await run(d, "Pune");
     expect(d.resolveArea).toHaveBeenCalledTimes(1);
     const d2 = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJold", bounds: B, boundsAt: NOW })) });
-    await run(d2, null, "AbcdEfgh12");
+    await run(d2, "Pune", "AbcdEfgh12");
     expect(d2.resolveArea).not.toHaveBeenCalled();
   });
 });
 
 describe("picked place ID", () => {
   const runId = (d: CreateSessionDeps, area: unknown, placeId: unknown) =>
-    handleCreateSession(d, { area, fromCode: null, placeId });
+    handleCreateSession(d, { area, fromCode: null, placeId, ...SETUP_FIELDS });
   const byId = (types: string[], viewport: Bounds | null = B) => ({
     ok: true as const,
     value: { id: "ChIJkp", types, viewport },
@@ -270,6 +283,7 @@ describe("picked place ID", () => {
     expect(d.insertSession).toHaveBeenCalledWith({
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune, Maharashtra, India", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
+      setup: SETUP,
     });
   });
 
@@ -279,6 +293,7 @@ describe("picked place ID", () => {
     expect(d.insertSession).toHaveBeenCalledWith({
       code: "AbcdEfgh1234",
       area: expect.objectContaining({ text: "Koregaon Park, Pune" }),
+      setup: SETUP,
     });
   });
 
@@ -316,6 +331,7 @@ describe("picked place ID", () => {
     expect(d.insertSession).toHaveBeenCalledWith({
       code: "AbcdEfgh1234",
       area: expect.objectContaining({ placeId: "ChIJtext" }),
+      setup: SETUP,
     });
     expect(loggedEvents(d)).toContain("area_id_lookup_failed");
   });
@@ -326,7 +342,7 @@ describe("picked place ID", () => {
       resolveArea: vi.fn(async () => ({ ok: false as const, reason: "timeout" as const })),
     });
     expect((await runId(d, "Pune", "ChIJkp")).ok).toBe(true);
-    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
     expect(loggedEvents(d)).toEqual(["area_id_lookup_failed", "area_lookup_failed"]);
   });
 
@@ -335,7 +351,7 @@ describe("picked place ID", () => {
       resolveArea: vi.fn(async () => ({ ok: false as const, reason: "no_key" as const })),
     });
     expect((await runId(d, "Pune", "ChIJkp")).ok).toBe(true);
-    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null });
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
     expect(loggedEvents(d)).toEqual(["places_fallback:no_key"]);
   });
 
@@ -363,7 +379,125 @@ describe("picked place ID", () => {
   it("Swipe again ignores placeId", async () => {
     const at = new Date(NOW.getTime() - DAY);
     const d = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJold", bounds: B, boundsAt: at })) });
-    await handleCreateSession(d, { area: null, fromCode: "AbcdEfgh1234", placeId: "ChIJkp" });
+    await handleCreateSession(d, { area: "Pune", fromCode: "AbcdEfgh1234", placeId: "ChIJkp", ...SETUP_FIELDS });
     expect(d.resolveAreaById).not.toHaveBeenCalled();
+  });
+});
+
+describe("setup", () => {
+  const BAD: Record<string, unknown>[] = [
+    { occasion: "wedding" },
+    { occasion: null },
+    { when: "custom", timeStart: "420", timeEnd: "1170" },
+    { when: "custom", timeStart: "1140", timeEnd: "1140" },
+    { when: "lunch" },
+    { occasion: new Blob(["x"]) },
+  ];
+  const untouched = (d: ReturnType<typeof setup>) => {
+    expect(d.resolveArea).not.toHaveBeenCalled();
+    expect(d.resolveAreaById).not.toHaveBeenCalled();
+    expect(d.loadResultsSession).not.toHaveBeenCalled();
+    expect(d.getAreaForCopy).not.toHaveBeenCalled();
+    expect(d.insertSession).not.toHaveBeenCalled();
+    expect(d.log).not.toHaveBeenCalled();
+  };
+
+  it("AT1: stores occasion and time", async () => {
+    const d = setup();
+    expect((await run(d, "Pune")).ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith(expect.objectContaining({ setup: SETUP }));
+  });
+
+  it("AT7: not sure yet", async () => {
+    const d = setup();
+    expect((await run(d, "Pune", undefined, { when: "none" })).ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith(
+      expect.objectContaining({ setup: { occasion: "birthday", time: null } }),
+    );
+  });
+
+  it("custom window", async () => {
+    const d = setup();
+    await run(d, "Pune", undefined, { when: "custom", timeStart: "1260", timeEnd: "120" });
+    expect(d.insertSession).toHaveBeenCalledWith(
+      expect.objectContaining({ setup: { occasion: "birthday", time: { block: "custom", start: 1260, end: 120 } } }),
+    );
+  });
+
+  it("AT8: invalid setup touches nothing", async () => {
+    for (const over of BAD) {
+      for (const fromCode of [undefined, "AbcdEfgh1234"]) {
+        const d = setup();
+        expect(await run(d, "Pune", fromCode, over)).toEqual({ ok: false, error: "failed" });
+        untouched(d);
+      }
+    }
+  });
+
+  it("AT67: any group size is rejected in PR 1", async () => {
+    for (const groupSize of ["2", "", "4"]) {
+      const d = setup();
+      expect(await run(d, "Pune", undefined, { groupSize })).toEqual({ ok: false, error: "failed" });
+      untouched(d);
+    }
+  });
+
+  it("AT56: Swipe again with the unchanged area copies it", async () => {
+    const at = new Date(NOW.getTime() - DAY);
+    const d = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJpune", bounds: B, boundsAt: at })) });
+    expect((await run(d, " Pune ", "AbcdEfgh12")).ok).toBe(true);
+    expect(d.resolveArea).not.toHaveBeenCalled();
+    expect(d.insertSession).toHaveBeenCalledWith({
+      code: "AbcdEfgh1234",
+      area: { text: "Pune", placeId: "ChIJpune", bounds: B, boundsAt: at },
+      setup: SETUP,
+    });
+    expect(d.log).not.toHaveBeenCalled();
+  });
+
+  it("AT56: unchanged area with stale bounds re-resolves the stored text", async () => {
+    const at = new Date(NOW.getTime() - 21 * DAY);
+    const d = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJpune", bounds: B, boundsAt: at })) });
+    await run(d, "Pune", "AbcdEfgh12");
+    expect(d.resolveArea).toHaveBeenCalledTimes(1);
+    expect(d.resolveArea).toHaveBeenCalledWith("Pune");
+  });
+
+  it("AT57: edited area is resolved fresh", async () => {
+    const at = new Date(NOW.getTime() - DAY);
+    const stored = async () => ({ text: "Pune", placeId: "ChIJpune", bounds: B, boundsAt: at });
+    const d = setup({ getAreaForCopy: vi.fn(stored) });
+    expect((await run(d, "Mumbai", "AbcdEfgh12")).ok).toBe(true);
+    expect(d.resolveArea).toHaveBeenCalledTimes(1);
+    expect(d.resolveArea).toHaveBeenCalledWith("Mumbai");
+    expect(d.insertSession).toHaveBeenCalledWith({
+      code: "AbcdEfgh1234",
+      area: { text: "Mumbai", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
+      setup: SETUP,
+    });
+    const d2 = setup({
+      getAreaForCopy: vi.fn(stored),
+      resolveArea: vi.fn(async () => areaWith(["street_address"])),
+    });
+    expect(await run(d2, "Mumbai", "AbcdEfgh12")).toEqual({ ok: false, error: "area_too_precise" });
+  });
+
+  it("Swipe again, not on results", async () => {
+    const d = setup({ loadResultsSession: vi.fn(async () => null) });
+    expect(await run(d, "Pune", "AbcdEfgh12")).toEqual({ ok: false, error: "failed" });
+    expect(d.resolveArea).not.toHaveBeenCalled();
+    expect(d.insertSession).not.toHaveBeenCalled();
+  });
+
+  it("AT62: logs carry no answers", async () => {
+    const d = setup({
+      resolveArea: vi.fn(async () => ({ ok: false as const, reason: "timeout" as const })),
+      insertSession: vi.fn(async () => { throw new Error("birthday night Pune"); }),
+    });
+    await run(d, "Pune");
+    await run(d, "Mumbai", undefined, { when: "custom", timeStart: "1260", timeEnd: "120" });
+    await run(d, "Pune", undefined, { occasion: "wedding" });
+    for (const e of loggedEvents(d)) expect(e).toMatch(/^[a-z_:]+$/);
+    expect(JSON.stringify(d.log.mock.calls)).not.toMatch(/birthday|night|1260|Pune|Mumbai/);
   });
 });
