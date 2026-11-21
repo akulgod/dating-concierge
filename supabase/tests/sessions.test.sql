@@ -57,7 +57,7 @@ insert into public.participants (id, session_id, role, token_hash) values
 select throws_ok(
   $$insert into public.participants (session_id, role, token_hash)
     values ('aaaaaaaa-0000-0000-0000-000000000001', 'guest', repeat('c', 64))$$,
-  '23505', null, 'a second guest is rejected (session is full)'
+  '23514', 'session_full', 'a second guest is rejected (session is full)'
 );
 select throws_ok(
   $$insert into public.participants (session_id, role, token_hash)

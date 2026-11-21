@@ -16,6 +16,7 @@ export type SessionRow = {
   chipSet: ChipSet;
   areaText: string | null;
   poolStatus: PoolStatus | null;
+  groupSize: number;
   /** null for a pre-deploy session (R35). */
   setup: SetupAnswers | null;
 };
@@ -41,7 +42,7 @@ function toParticipant(row: {
 export async function getSessionByCode(code: string): Promise<SessionRow | null> {
   const { data, error } = await db()
     .from("sessions")
-    .select("id, code, deck, expires_at, chip_set, area_text, pool_status, occasion, time_block, time_start, time_end")
+    .select("id, code, deck, expires_at, chip_set, area_text, pool_status, group_size, occasion, time_block, time_start, time_end")
     .eq("code", code)
     .maybeSingle();
   if (error) throw error;
@@ -74,13 +75,15 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
     chipSet,
     areaText: data.area_text,
     poolStatus,
+    groupSize: data.group_size,
     setup,
   };
 }
 
 /**
- * Everyone in the session, plus which of them (if any) holds this token. One
- * query: token hashes are compared here and never leave this module.
+ * Everyone in the session in join order (creator first, then by created_at,
+ * then id), plus which of them (if any) holds this token. One query: token
+ * hashes are compared here and never leave this module.
  */
 export async function getParticipantsAndCaller(
   sessionId: string,
@@ -88,11 +91,17 @@ export async function getParticipantsAndCaller(
 ): Promise<{ participants: ParticipantRow[]; caller: ParticipantRow | null }> {
   const { data, error } = await db()
     .from("participants")
-    .select("id, role, finished_at, round2_finished_at, token_hash")
+    .select("id, role, finished_at, round2_finished_at, token_hash, created_at")
     .eq("session_id", sessionId);
   if (error) throw error;
-  const participants = data.map(toParticipant);
-  const index = tokenHash === null ? -1 : data.findIndex((row) => row.token_hash === tokenHash);
+  const rows = [...data].sort(
+    (a, b) =>
+      Number(b.role === "creator") - Number(a.role === "creator") ||
+      new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+  const participants = rows.map(toParticipant);
+  const index = tokenHash === null ? -1 : rows.findIndex((row) => row.token_hash === tokenHash);
   return { participants, caller: index === -1 ? null : participants[index] };
 }
 
@@ -107,16 +116,16 @@ export async function getSwipedActivityIds(participantId: string): Promise<strin
 }
 
 /**
- * Claim the guest spot. 'taken' when unique(session_id, role) rejects it, i.e.
- * someone else joined first (R5 race).
+ * Claim a guest spot. 'taken' when the capacity trigger says the session is
+ * full, i.e. someone else joined first (R11 race).
  */
 export async function insertGuest(sessionId: string, tokenHash: string): Promise<"ok" | "taken"> {
   const { error } = await db()
     .from("participants")
     .insert({ session_id: sessionId, role: "guest", token_hash: tokenHash });
   if (!error) return "ok";
-  // Only the one-guest-per-session constraint means "someone joined first";
+  // Only the capacity trigger means "someone joined first";
   // any other violation (e.g. token_hash) is a real error.
-  if (error.code === "23505" && error.message.includes("participants_session_id_role_key")) return "taken";
+  if (error.code === "23514" && error.message === "session_full") return "taken";
   throw error;
 }
