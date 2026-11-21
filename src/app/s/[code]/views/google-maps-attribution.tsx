@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 
 // Every link that leaves for Google: no referrer, no opener, and a tap never starts a swipe drag.

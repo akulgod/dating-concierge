@@ -1,3 +1,5 @@
+"use client";
+
 import type { PlaceCardBase, PlaceView } from "@/lib/core/place-view";
 import { GoogleLink, GoogleMapsLogo, PhotoCredit } from "./google-maps-attribution";
 import { PlacePhoto } from "./place-photo";
