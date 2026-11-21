@@ -1,6 +1,6 @@
 # Plan setup: occasion, group size, time window (and sessions for 1 to 6 people)
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: plan-setup
 Build order: 1 of 10 (GitHub issue #13; feeds #3 planner and #8 group step)
 Depends on: core-loop, preferences, live-match, async-swipe, design-system (shipped); real-places and llm-call-log (built). Touches the same landing screen as area-autocomplete (open PR #12, branch `claude/serene-brahmagupta-s4w231`), so one of the two must be rebased on the other.
