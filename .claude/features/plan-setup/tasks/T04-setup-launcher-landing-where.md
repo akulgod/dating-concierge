@@ -1,7 +1,7 @@
 # T04: Setup launcher: landing, Where step, dead ends
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03. **PR #12 must be merged into `main` and this branch rebased on it before starting** (user decision 2026-11-21).
 Covers: AT1 (UI, PR 1 variant), AT9, AT10 (URL part), AT58 (no URL), AT60, AT67 (UI)
@@ -98,3 +98,5 @@ Manual (for the PR):
 - Area autocomplete behaviour (PR #12).
 
 ## Notes / blocked reason
+
+No deviations. Landing and dead ends mount SetupLauncher; CreateForm is now the Where step. start-button.tsx untouched (T06 removes it). M1/M5/M6 manual checks not run (no browser here).

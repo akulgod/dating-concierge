@@ -29,4 +29,21 @@ describe("setup screens", () => {
       for (const b of banned) expect(s, `${f} ${b}`).not.toContain(b);
     }
   });
+
+  it("copy: Occasion", () => {
+    const s = read("setup-flow.tsx");
+    for (const t of ["What's the occasion?", "stepIndicator(", "OCCASIONS"]) expect(s).toContain(t);
+  });
+
+  it("AT9/AT58: Where form has no storage or URL", () => {
+    const s = readFileSync(new URL("../create-form.tsx", dir), "utf8");
+    for (const b of ["localStorage", "sessionStorage", "history.", "useRouter"]) expect(s).not.toContain(b);
+  });
+
+  it("AT60: dead ends open an empty setup", () => {
+    const s = readFileSync(new URL("../s/[code]/views/dead-end.tsx", dir), "utf8");
+    expect(s).toContain('<SetupLauncher label="Start a new one"');
+    expect(s).not.toContain("prefill=");
+    expect(s).not.toContain('href="/"');
+  });
 });
