@@ -25,10 +25,10 @@ On the first screen, the "Where?" field shows up to 5 suggested cities, district
 - Addresses, streets, postal codes, businesses, "use my location", GPS, IP-based location bias, maps.
 - Remembered or recent areas, a fixed city list (rejected by the user).
 - The Terms/Privacy pages and location notice (real-places launch blocker, its own spec).
-- Accounts, rate limiting backed by our own storage of IPs.
+- Accounts, any abuse protection beyond the cheap limits in R1 and R24 (D2).
+- The "typed text goes to Google" notice (D5).
 
 **Later**
-- Session tokens, if billing review says they pay off.
 - Languages other than English for suggestions.
 
 ## User stories
@@ -53,7 +53,7 @@ On the first screen, the "Where?" field shows up to 5 suggested cities, district
 - **R10** On create, if a place ID is present, the server must resolve the area from that ID with one Google lookup and apply the same area rules as today (`classifyArea`: a precise or non-area place is refused with the existing "exact address" message, a place with no usable bounds is refused as not found). The place ID is untrusted input: it must match the place-ID format check or be ignored.
 - **R11** If the ID lookup fails (Google error, timeout, key missing) or the ID is malformed, create must fall back to the existing text lookup of the field text, with today's outcomes (area resolved, refused, or, when Google is unavailable, a curated session with no area).
 - **R12** The existing area validation must be unchanged: the field text must still be 2 to 60 characters, no control characters, not contact-like, and is checked on the server whether or not a suggestion was picked. Typing 2 characters and pressing Start remains valid (suggestions need 3, submitting needs 2). Picking a suggestion is never required to start a session.
-- **R13** The stored area text is the field text at submit (picked suggestion text or typed text), subject to open question 1.
+- **R13** The stored area text is the field text at submit (the picked suggestion's text, which is Google-provided, or the typed text). This is an accepted terms risk (D1).
 
 **Fallback and failure**
 - **R14** If there is no Google key, Google fails (timeout 3 s, network error, 429, 401/403, 5xx, invalid response) or the daily quota is exhausted, the suggestions endpoint must return an empty list, and the form must behave as a plain text field: no error message, no spinner left behind, Start works.
@@ -66,14 +66,14 @@ On the first screen, the "Where?" field shows up to 5 suggested cities, district
 - **R19** Each option's tap target must be at least 48 px high. The active option must be distinguishable without colour alone (marker plus background). The existing label, help text and error association of the field must still work.
 - **R20** The dropdown uses design tokens only (surface, line, ink and focus tokens; no Tailwind palette colours, no hex, no `dark:` variants), works in light and dark themes, and uses no animation that ignores `prefers-reduced-motion`.
 
-**Attribution and disclosure**
+**Attribution**
 - **R21** Whenever suggestions are visible, the dropdown must show the self-hosted Google Maps logo (the plain one used on place cards) at its bottom, because the suggestions are not shown on a Google map. Nothing from Google is shown when the list is empty or closed.
-- **R22** The field's help text must tell the creator that what they type is sent to Google to suggest places (proposed copy below). This does not replace the Terms/Privacy launch blocker.
+- **R22** The help text under the field must stay unchanged ("A city or neighbourhood, not your address."). The field sends typed text to Google without telling the creator; this is an accepted risk left to the launch-blocker spec (D5).
 
 **Abuse, quota and spend**
-- **R23** The suggestions endpoint must be a GET that needs no cookie, and must reject (empty list, no Google call) requests that are not same-origin as judged by browser fetch metadata or Origin, and requests whose text fails the checks in R1.
+- **R23** The suggestions endpoint must be a GET that needs no cookie, and must return an empty list without calling Google for text that fails the checks in R1. No other access control is required (D2).
 - **R24** The system must make at most 15 suggestion requests per page load of the form (client-side cap). Beyond that the field behaves as plain text.
-- **R25** Per-request Google cost must be bounded by a daily quota on the Autocomplete method set in Google Cloud (a manual step, value in A5). Exhausting it must trigger R14 for everyone until the quota resets, and must not affect session creation, which uses its own method quotas.
+- **R25** Per-request Google cost is bounded only by a daily quota on the Autocomplete method, set in Google Cloud by the user (a manual step; the value is an open item, A5). Exhausting it must trigger R14 for everyone until the quota resets, and must not affect session creation, which uses its own method quotas.
 - **R26** The endpoint must call Google only through the existing server-only module that reads `GOOGLE_PLACES_API_KEY`; the key never reaches the browser, a URL, or a log. The browser never contacts Google (principle 6).
 - **R27** The system must not store or log IP addresses, the typed text, or place IDs for this feature. Only fixed log event names are allowed (proposed: `area_suggest_failed`, with the existing `places_fallback:no_key`).
 
@@ -83,24 +83,24 @@ On the first screen, the "Where?" field shows up to 5 suggested cities, district
 | Partial area text (3 to 60 characters) per request, up to 15 per page load | Creator typing | Our server in transit (not stored or logged); Google (area search input) | Not stored by us. Google may retain it under Maps Platform ToS §4.4(a), no period stated |
 | Suggestion list (text, place IDs) | Google, via our server | The creator's browser, in memory | Gone on reload; never stored by us |
 | Picked place ID | Creator's selection | Our server, then used once to resolve the area | Stored as the area's place ID with the session (existing), deleted with it |
-| Stored area text | Field text at submit | The two participants (existing) | Deleted with the session (existing); see open question 1 |
+| Stored area text | Field text at submit (may be Google suggestion text, D1) | The two participants (existing) | Deleted with the session (existing) |
 | Requester IP, user agent | Network | Vercel and Google (as any request); not us | We store nothing |
 
 ## Privacy & safety review
-1. **No personal data:** Partial text typed in an area field can in theory contain personal data (someone typing their street). The existing area exception already sends the typed area to Google, but only once, after the creator pressed Start; autocomplete sends it per pause, before the creator decides. Mitigations: 3-character minimum, contact-like text never sent (R1), address-like suggestions never shown (R3), no location bias or identifiers (R5, R27), help text discloses it (R22). **Needs a CLAUDE.md principle 1 edit** in the build PR: the area exception extends to partial text sent for suggestions, never stored or logged by us. Flagged, not assumed.
+1. **No personal data:** Partial text typed in an area field can in theory contain personal data (someone typing their street). The existing area exception already sends the typed area to Google, but only once, after the creator pressed Start; autocomplete sends it per pause, before the creator decides. Mitigations: 3-character minimum, contact-like text never sent (R1), address-like suggestions never shown (R3), no location bias or identifiers (R5, R27), **The build PR must edit CLAUDE.md principle 1** in the build PR: the area exception extends to partial text sent for suggestions, never stored or logged by us. The field also sends typed text to Google without telling the creator (D5, accepted risk).
 2. **Nobody sees the other person's swipes:** not touched.
 3. **Results only after both finish:** not touched.
 4. **Links unguessable, 2 people:** not touched. The endpoint is not tied to any session or link.
-5. **Short retention:** nothing of ours is retained (R7, R27). Google may retain suggestion inputs (same ToS §4.4(a) known exception as the area lookup). **Conflict to resolve:** CLAUDE.md says "Google place content is never stored". The stored area text, if it is a picked suggestion's text, is Google-provided text (open question 1). The place ID and bounds rules (30 days, `erase_old_area_bounds`) are unchanged.
-6. **Server-only data access:** The browser calls only our endpoint (R26). The key stays in `src/lib/places/server.ts`. The logo is self-hosted (R21). Same-origin check (R23) so other sites can't use our endpoint as a free proxy from a visitor's browser.
+5. **Short retention:** nothing of ours is retained (R7, R27). Google may retain suggestion inputs (same ToS §4.4(a) known exception as the area lookup). **Accepted terms risk (D1):** the stored area text can be Google suggestion text, against "Google place content is never stored". The build PR must edit CLAUDE.md principle 5 to record it. The place ID and bounds rules (30 days, `erase_old_area_bounds`) are unchanged.
+6. **Server-only data access:** The browser calls only our endpoint (R26). The key stays in `src/lib/places/server.ts`. The logo is self-hosted (R21).
 7. **Analytics:** no custom events or props; the typed text must never reach analytics. The endpoint's query string carries partial area text, so the endpoint path must not be sent by analytics (Web Analytics tracks page views, not fetches; verify in build).
 
 Google terms (no legal conclusions; verify before building, see "Verify before building"): Maps Service Specific Terms on Places caching (prediction text and place names may not be cached or stored; place IDs may), Autocomplete session-token billing, and the attribution rule for suggestions shown without a Google map. The already accepted breaches (no Terms/Privacy pages, no location notice; D28 launch gate) apply to this feature too and are made slightly worse: more data goes to Google, earlier. It does not change the launch blocker list, but the notice should now say "as you type".
 
 Abuse scenarios considered:
 - **Using the endpoint to find or identify a person:** returns only city/district/neighbourhood text and IDs, never addresses, coordinates or businesses (R3, R6). No location bias, so it can't be steered to a person's surroundings. Not linked to any session.
-- **Scripted calls to burn Google budget:** unauthenticated, so no per-user limit. Bounded by the Autocomplete daily quota (R25), same-origin check, 3-character and 60-character limits (R23, R1). Same posture as the existing OpenAI and Google quotas. Not bounded per IP (open question 2).
-- **Using Google as a free autocomplete service for other sites:** the same-origin check blocks browsers on other sites; server-side scripts can still forge headers, so the quota is the real bound.
+- **Scripted calls to burn Google budget (accepted security risk, D2):** the endpoint is unauthenticated and has no per-user or per-IP limit. The Google daily quota is the only hard cap (R25). A determined abuser can exhaust it, after which everyone gets a plain text field (R14) until it resets. Cheap limits that stay: 3-character minimum, 60-character cap, debounce, client cap (R1, R24).
+- **Using the endpoint as a free autocomplete service from other sites or scripts:** not prevented. Same accepted risk as above (D2).
 - **Probing the endpoint with contact details or addresses:** refused before any Google call (R1), and address-typed suggestions are dropped (R3).
 - **Mismatched place ID and text** (someone submits the ID of one city and the text of another, to show a misleading area to the guest): the text is already free user input today, so no new exposure; the ID is re-validated (R10).
 - **Catfishing, stalking, harassment, retaliation:** no personal data, no accounts and no messaging; this feature adds none.
@@ -129,10 +129,10 @@ Abuse scenarios considered:
 - **AT21** (R17, R18, R19) Given a screen reader, Then the input is announced as a combobox with expanded state, options as options with selected state, and "N suggestions available" is announced when the list changes. Failures announce nothing.
 - **AT22** (R19, R20) Given light and dark themes and `prefers-reduced-motion`, Then each option is at least 48 px high, the active option shows a marker and a background, the global focus ring is used on the input, and `design-system-scan.test.ts` and `design-tokens.test.ts` pass with the new component.
 - **AT23** (R21) Given suggestions are visible, Then the Google Maps logo shows at the bottom of the dropdown and suggestions text is unedited. Given the list is empty, closed or failed, Then no logo shows.
-- **AT24** (R22) Given the create form, Then the help text discloses that typed text is sent to Google to suggest places.
-- **AT25** (R23) Given a request with a cross-site `Sec-Fetch-Site` or a foreign `Origin`, Then the endpoint returns an empty list and makes no Google call. Given a same-origin request with no cookie, Then it works.
+- **AT24** (R22) Given the create form, Then the help text is unchanged.
+- **AT25** (R23) Given a request with no cookie and valid text, Then the endpoint answers; given text that fails R1, Then it returns an empty list and makes no Google call.
 - **AT26** (R24) Given 15 suggestion requests on one page load, Then the 16th is not sent and the field behaves as plain text.
-- **AT27** (R25) Given the Autocomplete daily quota is exhausted, Then suggestions are empty for everyone and `createSession` still resolves areas (Text Search quota is separate). Manual check: the quota is configured in Google Cloud before deploy.
+- **AT27** (R25) Given the Autocomplete daily quota is exhausted, Then suggestions are empty for everyone and `createSession` still resolves areas (Text Search quota is separate). Manual check: the quota is set in Google Cloud before deploy.
 - **AT28** (R26) Given the production bundle and network log, Then the browser contacts only our origin for suggestions, the key appears in no response, URL or client bundle, and `GOOGLE_PLACES_API_KEY` is still read only in `src/lib/places/server.ts`.
 - **AT29** (R13) Given a session created from a picked suggestion, Then `area_text` equals the field text at submit and is deleted with the session.
 
@@ -168,7 +168,7 @@ Abuse scenarios considered:
 | R27 | AT9 |
 
 ## Proposed copy
-- Help text under "Where?" (replaces "A city or neighbourhood, not your address."): "A city or neighbourhood, not your address. As you type, we send it to Google to suggest places."
+- Help text under "Where?" is unchanged (D5).
 - Live region: "5 suggestions available" / "1 suggestion available" / "No suggestions".
 - No error copy for suggestion failures (R14).
 
@@ -177,23 +177,28 @@ To be checked against Google's current docs by the senior-developer or the user,
 1. Which type filters Autocomplete (New) accepts (includedPrimaryTypes has a 5-type limit and cannot mix collections), and whether the server-side filter in R3 is enough on its own.
 2. Place Details field mask and SKU for resolving an ID to `id,types,viewport` (R10), and whether using Text Search with the ID's text is cheaper.
 3. Autocomplete billing without a session token (per request) and the estimated cost per created session (about 3 to 5 requests).
-4. Maps Service Specific Terms on storing Autocomplete prediction text (open question 1) and the attribution rule for suggestions shown without a map (R21).
+4. Maps Service Specific Terms on storing Autocomplete prediction text (D1) and the attribution rule for suggestions shown without a map (R21).
 5. That Vercel Web Analytics does not record fetch URLs (principle 7).
 
 ## Assumptions
-- **Assumption A1:** No Autocomplete session token. Each request is billed on its own. Simpler, and avoids a client-generated identifier linking one person's requests. (Question 3.)
+- **Assumption A1:** *(Resolved by D3.)* No Autocomplete session token.
 - **Assumption A2:** The endpoint is a GET Route Handler (like `card` and `photo`), not a Server Action, because actions run one at a time and cannot be cancelled when text changes.
 - **Assumption A3:** A new combobox component is built from existing tokens and the existing `TextInput` look; the design-system snapshot has no combobox, and this does not change tokens. If the user wants it in the snapshot first, that is a separate design step.
 - **Assumption A4:** "Swipe again" is unchanged: it reuses the stored area and has no field.
-- **Assumption A5:** Daily Autocomplete quota suggested at 1,000 requests (about 200 to 300 sessions' typing). The user sets the real number in Google Cloud. (Question 5.)
+- **Assumption A5:** *(Open item.)* The Autocomplete daily quota value is not chosen. The user sets it in Google Cloud before deploy; suggested starting point 1,000 per day.
 - **Assumption A6:** English-only suggestions and no location bias, so results are not tailored to where the creator is. Worldwide ambiguity ("Springfield") shows several secondary-text variants; the creator picks.
 
+## Decisions
+User decisions, 2026-11-21.
+- **D1 Store the picked suggestion text as area text.** Google's suggestion text is stored with the session for up to 7 days. Accepted terms risk (Maps Service Specific Terms on caching Places content; to verify, see above). The build PR must edit CLAUDE.md principle 5 (known exception and the "Google place content is never stored" line) and extend the principle 1 area exception to per-keystroke partial text sent for suggestions, never stored or logged by us.
+- **D2 No extra abuse protection; accepted security risk.** The Google daily quota is the only hard cap. A determined abuser can exhaust it, and everyone then falls back to the plain text field. No same-origin check, no Vercel Firewall rule, no counter. Only the cheap limits already in this spec stay (R1, R24).
+- **D3 No session tokens.** Each Autocomplete request is billed on its own.
+- **D4 Pick resolved by place ID.** The server re-validates it with one Place Details call and falls back to the text lookup on failure (R10, R11).
+- **D5 No help-text change now.** The disclosure belongs to the launch-blocker spec. Accepted risk: the field now sends typed text to Google, per keystroke pause, without telling people. Still covered by the D28 launch gate.
+
 ## Open questions
-1. **Storing picked suggestion text (conflicts with principle 5, "Google place content is never stored").** The area text stored for 7 days would be Google's suggestion text. Options: (a) store the picked text, record it as a new accepted ToS risk and edit CLAUDE.md (recommended: simplest, area text is already stored and shown today, and the user accepted similar risks); (b) store only the place ID and fetch the area name fresh on each view that shows it (compliant, but adds a Google call and a failure state per view); (c) store only what the creator typed ("kore"), which can look wrong to the other person.
-2. **Abuse protection for an unauthenticated endpoint.** Options: (a) Google daily quota, same-origin check, client caps, 3-character minimum (recommended: no new infra, no personal data); (b) (a) plus a Vercel Firewall rate-limit rule per IP, set by hand in the dashboard (no IP in our storage; check the Hobby plan allows it); (c) our own counter in the database keyed by IP hash (not recommended: stores a personal-data derivative, against principle 1).
-3. **Autocomplete session tokens.** Options: (a) none, pay per request (recommended: simpler, no identifier); (b) a session token per focus, closed by a Place Details call on selection (cheaper if Google's pricing favours it, but a client-generated ID reaches Google and more code).
-4. **How selection is resolved at Start.** Options: (a) pass the place ID, re-validate server-side with one Place Details call, fall back to the text lookup on failure (recommended: exact, handles ambiguous names); (b) ignore the ID and re-run the text lookup on the picked text (no new Google call type, but "Springfield, IL, USA" could still resolve differently and costs a Text Search instead).
-5. **Disclosure and quota number.** Options: (a) put the "we send it to Google as you type" line in the help text now and set the Autocomplete quota to 1,000 per day (recommended); (b) leave the notice entirely to the launch-blocker spec; (c) (a) with a different quota number.
+1. **Autocomplete daily quota (open item for the user).** No value chosen. Set it in Google Cloud before deploy. Options: 1,000 per day (suggested, about 200 to 300 sessions' typing); a lower number such as 500 for the first test period; a higher number once real usage is known.
 
 ## History
 - 2026-11-21 draft written
+- 2026-11-21 revised after user answers (D1 to D5); same-origin check, help-text disclosure and abuse-protection requirements removed
