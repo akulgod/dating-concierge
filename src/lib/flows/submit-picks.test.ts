@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LogEvent } from "@/lib/core/log-event";
 import type { View } from "@/lib/core/view";
+import type { ChipSet } from "@/lib/core/places";
 import { CATALOGUE, byTitle } from "@/lib/core/catalogue.fixture";
 import { matchInterests } from "@/lib/llm/interpret";
 import { llmCallRecorder } from "./llm-call-log";
@@ -14,18 +15,18 @@ afterEach(() => spies.forEach((s) => s.mockClear()));
 const allLogged = () =>
   spies.flatMap((s) => s.mock.calls.flat()).map((a) => String(a)).join(" ");
 
-type Opts = { view?: View; participantId?: string | null };
+type Opts = { view?: View; participantId?: string | null; chipSet?: ChipSet; poolPending?: boolean };
 
-function fake({ view = "picks", participantId = "p1" }: Opts = {}) {
+function fake({ view = "picks", participantId = "p1", chipSet = "classic", poolPending = false }: Opts = {}) {
   const claimed = new Map<string, { categories: string[]; pending: boolean }>();
-  const calls = { loadView: [] as unknown[][], claim: [] as unknown[][], match: [] as unknown[][], fill: [] as unknown[][], ensureDeck: [] as unknown[][] };
+  const calls = { loadView: [] as unknown[][], claim: [] as unknown[][], match: [] as unknown[][], fill: [] as unknown[][], ensureDeck: [] as unknown[][], schedule: [] as unknown[][] };
   const events: LogEvent[] = [];
-  const o: { claimErr?: Error; loadErr?: Error; fillErr?: Error; matchErr?: Error; deckErr?: Error; pid: string | null } = { pid: participantId };
+  const o: { claimErr?: Error; loadErr?: Error; fillErr?: Error; matchErr?: Error; deckErr?: Error; pid: string | null; scheduleErr?: Error; result: { ids: string[]; query: string | null } } = { pid: participantId, result: { ids: ["id-bowling"], query: null } };
   const deps: SubmitPicksDeps = {
     async loadView(...a) {
       calls.loadView.push(a);
       if (o.loadErr) throw o.loadErr;
-      return { view, sessionId: "s1", participantId: o.pid };
+      return { view, sessionId: "s1", participantId: o.pid, chipSet, poolPending };
     },
     async claim(pid, categories, pending) {
       calls.claim.push([pid, categories, pending]);
@@ -38,7 +39,7 @@ function fake({ view = "picks", participantId = "p1" }: Opts = {}) {
     async matchInterests(...a) {
       calls.match.push(a);
       if (o.matchErr) throw o.matchErr;
-      return ["id-bowling"];
+      return o.result;
     },
     async fill(...a) {
       calls.fill.push(a);
@@ -47,6 +48,10 @@ function fake({ view = "picks", participantId = "p1" }: Opts = {}) {
     async ensureDeck(...a) {
       calls.ensureDeck.push(a);
       if (o.deckErr) throw o.deckErr;
+    },
+    schedulePoolBuild(...a) {
+      calls.schedule.push(a);
+      if (o.scheduleErr) throw o.scheduleErr;
     },
     log: (e) => void events.push(e),
   };
@@ -69,8 +74,8 @@ describe("handlePicksSubmission", () => {
     const f = fake();
     expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
     expect(f.calls.claim).toEqual([["p1", raw.categories, true]]);
-    expect(f.calls.match).toEqual([["Bowling!!", "s1"]]);
-    expect(f.calls.fill).toEqual([["p1", ["id-bowling"]]]);
+    expect(f.calls.match).toEqual([["Bowling!!", "s1", false]]);
+    expect(f.calls.fill).toEqual([["p1", { matchedIds: ["id-bowling"], freeText: null, query: null }]]);
     expect(f.calls.ensureDeck).toEqual([["p1"]]);
   });
 
@@ -102,7 +107,7 @@ describe("handlePicksSubmission", () => {
     const f = fake();
     const text = "a".repeat(200);
     expect(await handlePicksSubmission(f.deps, { ...raw, text })).toBe("done");
-    expect(f.calls.match).toEqual([[text, "s1"]]);
+    expect(f.calls.match).toEqual([[text, "s1", false]]);
   });
 
   it.each([
@@ -140,7 +145,7 @@ describe("handlePicksSubmission", () => {
     let n = 0;
     const deps: SubmitPicksDeps = {
       ...a.deps,
-      loadView: async () => ({ view: "picks", sessionId: "s1", participantId: n++ % 2 === 0 ? "p1" : "p2" }),
+      loadView: async () => ({ view: "picks", sessionId: "s1", participantId: n++ % 2 === 0 ? "p1" : "p2", chipSet: "classic", poolPending: false }),
     };
     await Promise.all(Array.from({ length: 10 }, () => handlePicksSubmission(deps, raw)));
     expect(a.calls.match).toHaveLength(2);
@@ -185,7 +190,7 @@ describe("handlePicksSubmission", () => {
     const f = fake();
     f.o.matchErr = new Error("x");
     expect(await handlePicksSubmission(f.deps, raw)).toBe("done");
-    expect(f.calls.fill).toEqual([["p1", []]]);
+    expect(f.calls.fill).toEqual([["p1", { matchedIds: [], freeText: null, query: null }]]);
     expect(f.events).toEqual(["picks_match_failed"]);
   });
 
@@ -222,15 +227,132 @@ describe("handlePicksSubmission", () => {
   it("llm-call-log: matchInterests gets the session id from loadView", async () => {
     const f = fake();
     await handlePicksSubmission(f.deps, raw);
-    expect(f.calls.match[0]).toEqual(["Bowling!!", "s1"]);
+    expect(f.calls.match[0]).toEqual(["Bowling!!", "s1", false]);
     const b = fake();
     let n = 0;
     const deps: SubmitPicksDeps = {
       ...b.deps,
-      loadView: async () => ({ view: "picks", sessionId: "s1", participantId: n++ % 2 === 0 ? "p1" : "p2" }),
+      loadView: async () => ({ view: "picks", sessionId: "s1", participantId: n++ % 2 === 0 ? "p1" : "p2", chipSet: "classic", poolPending: false }),
     };
     await Promise.all(Array.from({ length: 10 }, () => handlePicksSubmission(deps, raw)));
-    expect(b.calls.match).toEqual([["Bowling!!", "s1"], ["Bowling!!", "s1"]]);
+    expect(b.calls.match).toEqual([["Bowling!!", "s1", false], ["Bowling!!", "s1", false]]);
+  });
+});
+
+describe("places sessions", () => {
+  const places = { chipSet: "places", poolPending: true } as const;
+  const pchips = ["eat", "drinks", "coffee"];
+  const praw = { code: "abcdefghij12", categories: pchips, text: "Japanese food, somewhere cosy" };
+
+  it("AT9: wrong chip set rejected", async () => {
+    const a = fake(places);
+    expect(await handlePicksSubmission(a.deps, { ...praw, categories: ["chill", "active", "culture"] })).toBe("invalid");
+    expect(a.calls.claim).toHaveLength(0);
+    const b = fake();
+    expect(await handlePicksSubmission(b.deps, { ...praw, categories: pchips })).toBe("invalid");
+    expect(b.calls.claim).toHaveLength(0);
+    expectNothing(b);
+  });
+
+  it("AT9: 2 chips / duplicate rejected before loadView", async () => {
+    for (const categories of [["eat", "drinks"], ["eat", "eat", "coffee"]]) {
+      const f = fake(places);
+      expect(await handlePicksSubmission(f.deps, { ...praw, categories })).toBe("invalid");
+      expect(f.calls.loadView).toHaveLength(0);
+    }
+  });
+
+  it("AT45: classic session unchanged", async () => {
+    const f = fake();
+    await handlePicksSubmission(f.deps, { ...raw, categories: ["chill", "active", "culture"], text: "pottery" });
+    expect(f.calls.match).toEqual([["pottery", "s1", false]]);
+    expect(f.calls.fill[0][1]).toMatchObject({ freeText: null, query: null });
+    expect(f.calls.schedule).toHaveLength(0);
+  });
+
+  it("AT6: places chips without an area", async () => {
+    const f = fake({ chipSet: "places", poolPending: false });
+    expect(await handlePicksSubmission(f.deps, praw)).toBe("done");
+    expect(f.calls.match).toEqual([[praw.text, "s1", false]]);
+    expect(f.calls.fill[0][1]).toMatchObject({ freeText: null, query: null });
+    expect(f.calls.schedule).toHaveLength(0);
+  });
+
+  it("AT10/AT11: pending uses places variant; text and query stored; schedule after ensureDeck", async () => {
+    const f = fake(places);
+    f.o.result = { ids: ["x"], query: "japanese restaurant" };
+    const order: string[] = [];
+    const ed = f.deps.ensureDeck;
+    f.deps.ensureDeck = async (id) => { order.push("deck"); await ed(id); };
+    const sch = f.deps.schedulePoolBuild;
+    f.deps.schedulePoolBuild = (id) => { order.push("schedule"); sch(id); };
+    expect(await handlePicksSubmission(f.deps, praw)).toBe("done");
+    expect(f.calls.match).toEqual([[praw.text, "s1", true]]);
+    expect(f.calls.fill).toEqual([["p1", { matchedIds: ["x"], freeText: praw.text, query: "japanese restaurant" }]]);
+    expect(f.calls.schedule).toEqual([["s1"]]);
+    expect(order).toEqual(["deck", "schedule"]);
+  });
+
+  it.each(["call me 9876543210", "me@x.com", "see www.x.in"])("AT12: contact-like text %j not kept", async (text) => {
+    const f = fake(places);
+    await handlePicksSubmission(f.deps, { ...praw, text });
+    expect(f.calls.match).toHaveLength(1);
+    expect(f.calls.fill[0][1]).toMatchObject({ freeText: null });
+  });
+
+  it("AT12: contact-like text with a query keeps the query", async () => {
+    const f = fake(places);
+    f.o.result = { ids: [], query: "japanese restaurant" };
+    await handlePicksSubmission(f.deps, { ...praw, text: "call me 9876543210, japanese food" });
+    expect(f.calls.fill[0][1]).toEqual({ matchedIds: [], freeText: null, query: "japanese restaurant" });
+  });
+
+  it("AT12: blank text -> no match, no fill, still schedules", async () => {
+    const f = fake(places);
+    await handlePicksSubmission(f.deps, { ...praw, text: "   " });
+    expect(f.calls.match).toHaveLength(0);
+    expect(f.calls.fill).toHaveLength(0);
+    expect(f.calls.claim[0][2]).toBe(false);
+    expect(f.calls.schedule).toEqual([["s1"]]);
+  });
+
+  it("AT53: no query", async () => {
+    const f = fake(places);
+    f.o.result = { ids: ["x"], query: null };
+    expect(await handlePicksSubmission(f.deps, praw)).toBe("done");
+    expect(f.calls.fill[0][1]).toEqual({ matchedIds: ["x"], freeText: praw.text, query: null });
+    expect(f.events).toEqual([]);
+  });
+
+  it("matchInterests throws -> fill gets keepable text, no ids", async () => {
+    const f = fake(places);
+    f.o.matchErr = new Error("x");
+    await handlePicksSubmission(f.deps, praw);
+    expect(f.events).toEqual(["picks_match_failed"]);
+    expect(f.calls.fill[0][1]).toEqual({ matchedIds: [], freeText: praw.text, query: null });
+  });
+
+  it("schedule throws -> places_build_failed, still done", async () => {
+    const f = fake(places);
+    f.o.scheduleErr = new Error("x");
+    expect(await handlePicksSubmission(f.deps, praw)).toBe("done");
+    expect(f.events).toEqual(["places_build_failed"]);
+  });
+
+  it("AT41: no text in logs", async () => {
+    const f = fake(places);
+    f.o.fillErr = new Error("Japanese near my office");
+    f.o.result = { ids: [], query: "japanese restaurant" };
+    await handlePicksSubmission(f.deps, { ...praw, text: "Japanese near my office" });
+    expect(f.events).toEqual(["picks_fill_failed"]);
+    expect(allLogged()).not.toMatch(/Japanese|japanese|Error/);
+  });
+
+  it("AT48: one free-text call per participant", async () => {
+    const f = fake(places);
+    await handlePicksSubmission(f.deps, praw);
+    await handlePicksSubmission(f.deps, praw);
+    expect(f.calls.match).toHaveLength(1);
   });
 });
 
@@ -262,13 +384,15 @@ function composed(sw: string | undefined, opts: { writeFails?: boolean } = {}) {
   };
   const deps: SubmitPicksDeps = {
     ...f.deps,
-    loadView: async () => ({ view: "picks", sessionId: S1, participantId: P1 }),
-    matchInterests: (text, sid) =>
-      matchInterests(text, CATALOGUE, {
+    loadView: async () => ({ view: "picks", sessionId: S1, participantId: P1, chipSet: "classic", poolPending: false }),
+    matchInterests: async (text, sid) => ({
+      query: null,
+      ids: await matchInterests(text, CATALOGUE, {
         apiKey: "test-key",
         fetch: fetchStub,
         record: llmCallRecorder(sw, sid, logDeps),
       }),
+    }),
   };
   return { f, deps, fetchCalls, tasks, logEvents, write };
 }
@@ -300,7 +424,7 @@ describe("llm-call-log wiring", () => {
     expect((row.request as { messages: { content: string }[] }).messages[1].content).toBe(text);
     const json = JSON.stringify(row);
     for (const secret of [S1, P1, raw.code]) expect(json).not.toContain(secret);
-    expect(JSON.stringify(c.f.calls.fill)).toBe(JSON.stringify([[P1, [byTitle("Bowling").id]]]));
+    expect(JSON.stringify(c.f.calls.fill)).toBe(JSON.stringify([[P1, { matchedIds: [byTitle("Bowling").id], freeText: null, query: null }]]));
     const visible = [JSON.stringify(result), c.f.events.join(" "), c.logEvents.join(" "), allLogged()].join(" ");
     expect(visible).not.toContain(H1);
     expect(visible).not.toContain("07700");

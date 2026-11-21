@@ -254,3 +254,4 @@ Only one remains (questions D1 to D7 are decided above):
 ## History
 - 2026-11-15 draft written (prototype request: knowingly overrides principles 1 and 5 and preferences R8, user accepted)
 - 2026-11-15 revised with the user's answers: D1 opt-in env var, D2 30 days, D3 real attempts only, D4 session-id hash stored (against recommendation), D5 no notice, D6 saved SQL query, D7 amend preferences AT21. Added R16 to R18, AT24 to AT27, residual-risk section, lookup/delete SQL. Removed `no_key` from outcomes. Added A8 (plain SHA-256) as the one remaining question.
+- 2026-11-21 real-places: in places sessions the logged per-person request and response include the query instruction and the model's `query`; R8 (on/off byte-identical) still holds; the ranking call is never logged.

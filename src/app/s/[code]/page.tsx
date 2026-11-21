@@ -1,5 +1,8 @@
 import { Suspense } from "react";
+import { placeCardBase, placeDeckActivity } from "@/lib/core/place-view";
+import { getPoolCards } from "@/lib/db/pool";
 import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
+import { loadPlaceViews } from "@/lib/place-view-loader";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
 import { JoinView } from "./views/join";
@@ -8,6 +11,7 @@ import { PicksView } from "./views/picks";
 import { ShareView } from "./views/share";
 import { SwipeView } from "./views/swipe";
 import { WaitingPicksView } from "./views/waiting-picks";
+import { WaitingPoolView } from "./views/waiting-pool";
 import { WaitingView } from "./views/waiting";
 
 // /s/[code]: every link state renders here. resolveView (via loadSessionView)
@@ -52,14 +56,31 @@ async function SessionScreen({
     case "join":
       return <JoinView code={code} />;
     case "share":
-      return <ShareView code={code} sharedDeck={state.session.deck !== null} />;
+      return <ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} />;
     case "picks":
-      return <PicksView code={code} />;
+      return <PicksView code={code} chipSet={state.chipSet} area={state.area} />;
     case "waiting_picks":
       return <WaitingPicksView />;
+    case "waiting_pool":
+      return <WaitingPoolView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} area={state.area} />;
     case "swipe": {
-      const cards = await getDeckActivities(state.remaining);
       const startIndex = state.cards.length - state.remaining.length;
+      if (state.pool) {
+        const refs = await getPoolCards(state.session.id, state.remaining);
+        // Current and next card get fresh details now; the client fetches the rest as the deck advances.
+        const initial = await loadPlaceViews({ code, sessionId: state.session.id, cards: refs.slice(0, 2), photo: "card" });
+        return (
+          <SwipeView
+            code={code}
+            cards={refs.map(placeDeckActivity)}
+            total={state.cards.length}
+            startIndex={startIndex}
+            round={state.round}
+            places={{ bases: refs.map(placeCardBase), initial }}
+          />
+        );
+      }
+      const cards = await getDeckActivities(state.remaining);
       return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
     }
     case "waiting":
@@ -67,11 +88,38 @@ async function SessionScreen({
     case "results": {
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
+      if (state.pool) {
+        const sid = state.session.id;
+        const [mRefs, nRefs] = await Promise.all([getPoolCards(sid, matches), getPoolCards(sid, nearMisses)]);
+        const [mViews, nViews] = await Promise.all([
+          loadPlaceViews({ code, sessionId: sid, cards: mRefs, photo: "row" }),
+          loadPlaceViews({ code, sessionId: sid, cards: nRefs, photo: "none" }),
+        ]);
+        return (
+          <ResultsView
+            code={code}
+            matches={[]}
+            nearMisses={[]}
+            places={{ matches: mViews, nearMisses: nViews }}
+            nudge={state.finishedLast}
+            area={state.area}
+          />
+        );
+      }
       const [matchCards, nearMissCards] = await Promise.all([
         getActivitiesInCatalogueOrder(matches),
         getActivitiesInCatalogueOrder(nearMisses),
       ]);
-      return <ResultsView code={code} matches={matchCards} nearMisses={nearMissCards} nudge={state.finishedLast} />;
+      return (
+        <ResultsView
+          code={code}
+          matches={matchCards}
+          nearMisses={nearMissCards}
+          places={null}
+          nudge={state.finishedLast}
+          area={state.area}
+        />
+      );
     }
   }
 }

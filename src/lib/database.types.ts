@@ -141,23 +141,29 @@ export type Database = {
           categories: string[];
           created_at: string;
           deck: string[] | null;
+          free_text: string | null;
           matched_ids: string[] | null;
           participant_id: string;
+          place_query: string | null;
         };
         ComputedFields: never;
         Insert: {
           categories: string[];
           created_at?: string;
           deck?: string[] | null;
+          free_text?: string | null;
           matched_ids?: string[] | null;
           participant_id: string;
+          place_query?: string | null;
         };
         Update: {
           categories?: string[];
           created_at?: string;
           deck?: string[] | null;
+          free_text?: string | null;
           matched_ids?: string[] | null;
           participant_id?: string;
+          place_query?: string | null;
         };
         Relationships: [
           {
@@ -169,28 +175,94 @@ export type Database = {
           },
         ];
       };
+      pool_cards: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          place_id: string;
+          position: number;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          place_id: string;
+          position: number;
+          session_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          place_id?: string;
+          position?: number;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pool_cards_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sessions: {
         Row: {
+          area_bounds_at: string | null;
+          area_east: number | null;
+          area_north: number | null;
+          area_place_id: string | null;
+          area_south: number | null;
+          area_text: string | null;
+          area_west: number | null;
+          chip_set: string;
           code: string;
           created_at: string;
           deck: string[] | null;
           expires_at: string;
           id: string;
+          pool_claimed_at: string | null;
+          pool_status: string | null;
         };
         ComputedFields: never;
         Insert: {
+          area_bounds_at?: string | null;
+          area_east?: number | null;
+          area_north?: number | null;
+          area_place_id?: string | null;
+          area_south?: number | null;
+          area_text?: string | null;
+          area_west?: number | null;
+          chip_set?: string;
           code: string;
           created_at?: string;
           deck?: string[] | null;
           expires_at?: string;
           id?: string;
+          pool_claimed_at?: string | null;
+          pool_status?: string | null;
         };
         Update: {
+          area_bounds_at?: string | null;
+          area_east?: number | null;
+          area_north?: number | null;
+          area_place_id?: string | null;
+          area_south?: number | null;
+          area_text?: string | null;
+          area_west?: number | null;
+          chip_set?: string;
           code?: string;
           created_at?: string;
           deck?: string[] | null;
           expires_at?: string;
           id?: string;
+          pool_claimed_at?: string | null;
+          pool_status?: string | null;
         };
         Relationships: [];
       };
@@ -216,13 +288,6 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "swipes_activity_id_fkey";
-            columns: ["activity_id"];
-            isOneToOne: false;
-            referencedRelation: "activities";
-            referencedColumns: ["id"];
-          },
-          {
             foreignKeyName: "swipes_participant_id_fkey";
             columns: ["participant_id"];
             isOneToOne: false;
@@ -236,6 +301,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      decide_pool_built: { Args: { p_cards: Json; p_session_id: string }; Returns: boolean };
+      decide_pool_fallback: { Args: { p_session_id: string }; Returns: boolean };
+      erase_expired_pick_texts: { Args: Record<PropertyKey, never>; Returns: number };
+      erase_old_area_bounds: { Args: Record<PropertyKey, never>; Returns: number };
+      fill_pick: {
+        Args: {
+          p_free_text: string;
+          p_matched_ids: string[];
+          p_participant_id: string;
+          p_place_query: string;
+        };
+        Returns: boolean;
+      };
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
     };

@@ -16,6 +16,7 @@ describe("nudge", () => {
     expect(nudgeText.length).toBe(2);
     expect(Object.keys(await import("./nudge")).sort()).toEqual([
       "NUDGE_DONE_MESSAGE",
+      "NUDGE_PICKED_MESSAGE",
       "NUDGE_RESULTS_MESSAGE",
       "nudgeText",
     ]);

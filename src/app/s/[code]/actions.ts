@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { isValidCode } from "@/lib/core/code";
 import { logEvent } from "@/lib/core/log-event";
@@ -8,13 +9,14 @@ import type { PicksState } from "@/lib/core/picks-input";
 import { isComplete } from "@/lib/core/swipe";
 import type { SwipeResult } from "@/lib/core/swipe-input";
 import { listActiveCatalogue } from "@/lib/db/catalogue";
-import { claimPicks, fillMatchedIds } from "@/lib/db/picks";
+import { claimPicks, fillPick } from "@/lib/db/picks";
 import { insertGuest } from "@/lib/db/sessions";
 import { getSavedAnswers, insertSwipe, markFinished } from "@/lib/db/swipes";
 import { ensureParticipantDeck } from "@/lib/ensure-participant-deck";
 import { handleSwipe, type RecordSwipeDeps } from "@/lib/flows/record-swipe";
 import { handlePicksSubmission, type SubmitPicksDeps } from "@/lib/flows/submit-picks";
-import { matchInterestsWithEnv } from "@/lib/llm/server";
+import { ensurePool } from "@/lib/ensure-pool";
+import { matchInterestsWithEnv, matchPlacesInterestsWithEnv } from "@/lib/llm/server";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
 import { loadSessionView } from "@/lib/session-view";
 
@@ -96,12 +98,24 @@ const picksDeps: SubmitPicksDeps = {
   // skipShare: a creator with no guest is in 'picks', not 'share'.
   loadView: async (c) => {
     const s = await loadSessionView(c, { skipShare: true });
-    return { view: s.view, sessionId: s.session?.id ?? null, participantId: s.caller?.id ?? null };
+    return {
+      view: s.view,
+      sessionId: s.session?.id ?? null,
+      participantId: s.caller?.id ?? null,
+      chipSet: s.view === "not_found" ? "classic" : s.chipSet,
+      poolPending: s.view !== "not_found" && s.session.poolStatus === "pending",
+    };
   },
   claim: claimPicks,
-  matchInterests: async (text, sessionId) => matchInterestsWithEnv(text, await listActiveCatalogue(), sessionId),
-  fill: fillMatchedIds,
+  matchInterests: async (text, sessionId, places) => {
+    const catalogue = await listActiveCatalogue();
+    return places
+      ? matchPlacesInterestsWithEnv(text, catalogue, sessionId)
+      : { ids: await matchInterestsWithEnv(text, catalogue, sessionId), query: null };
+  },
+  fill: fillPick,
   ensureDeck: ensureParticipantDeck,
+  schedulePoolBuild: (id) => after(() => ensurePool(id)),
   log: logEvent,
 };
 

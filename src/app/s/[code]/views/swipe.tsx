@@ -1,6 +1,7 @@
 import type { DeckActivity } from "@/lib/db/swipes";
 import { FinishSwiping } from "./finish-swiping";
 import { SwipeDeck } from "./swipe-deck";
+import type { PlaceDeck } from "./use-place-views";
 
 // `cards` are the caller's remaining deck cards, in order. Nothing here
 // concerns the other person.
@@ -10,12 +11,14 @@ export function SwipeView({
   total,
   startIndex,
   round,
+  places,
 }: {
   code: string;
   cards: DeckActivity[];
   total: number;
   startIndex: number;
   round: 1 | 2;
+  places?: PlaceDeck;
 }) {
   const note =
     round === 2 ? <p className="text-body text-ink-muted">No match yet. Here are a few more ideas.</p> : null;
@@ -37,6 +40,7 @@ export function SwipeView({
         cards={cards}
         total={total}
         startIndex={startIndex}
+        places={places}
       />
     </>
   );

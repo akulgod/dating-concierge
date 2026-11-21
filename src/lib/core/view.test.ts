@@ -476,3 +476,53 @@ describe("resolveView: rounds (async-swipe)", () => {
     }
   });
 });
+
+describe("resolveView: pending pool (real-places)", () => {
+  const pending = { sharedDeck: false, poolPending: true } as const;
+  const both = [creator(), guest()];
+
+  it("AT17: creator submitted, no guest → waiting_pool", () => {
+    expect(view({ ...pending, participants: [creator()], caller: creator(), callerSubmittedPicks: true, callerDeckBuilt: true })).toBe("waiting_pool");
+  });
+
+  it("AT17: guest joined, creator submitted → waiting_pool; the guest → picks", () => {
+    expect(view({ ...pending, participants: both, caller: both[0], callerSubmittedPicks: true, callerDeckBuilt: true })).toBe("waiting_pool");
+    expect(view({ ...pending, participants: both, caller: both[1], callerSubmittedPicks: false, callerDeckBuilt: false })).toBe("picks");
+  });
+
+  it("pending, creator not submitted, no guest → share; skipShare → picks", () => {
+    const c = creator();
+    expect(view({ ...pending, participants: [c], caller: c, callerDeckBuilt: false })).toBe("share");
+    expect(view({ ...pending, participants: [c], caller: c, callerDeckBuilt: false, skipShare: true })).toBe("picks");
+  });
+
+  it("AT19: never swipe while pending", () => {
+    for (const callerDeckBuilt of [true, false])
+      for (const callerSubmittedPicks of [true, false])
+        for (const finishedAt of [null, done])
+          for (const withGuest of [true, false]) {
+            const c = creator(finishedAt);
+            const v = view({
+              ...pending,
+              participants: withGuest ? [c, guest(finishedAt)] : [c],
+              caller: c,
+              callerDeckBuilt,
+              callerSubmittedPicks,
+              round1Match: true,
+            });
+            expect(["swipe", "waiting", "results"]).not.toContain(v);
+          }
+  });
+
+  it("AT8/AT44: expired, full and join win over pending", () => {
+    const c = creator();
+    expect(view({ ...pending, participants: [c], caller: c, callerSubmittedPicks: true, now: new Date(session.expiresAt.getTime()) })).toBe("expired");
+    expect(view({ ...pending, participants: both, caller: null })).toBe("full");
+    expect(view({ ...pending, participants: [c], caller: null })).toBe("join");
+  });
+
+  it("poolPending: false behaves like today", () => {
+    const c = creator();
+    expect(view({ poolPending: false, sharedDeck: false, participants: [c], caller: c, callerDeckBuilt: true })).toBe("swipe");
+  });
+});

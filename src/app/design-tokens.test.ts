@@ -143,7 +143,7 @@ const fixtureTokens = {
 describe("design tokens", () => {
   it("AT1: every colour and shadow token matches tokens.json in light and dark", () => {
     expect(checkTokenParity(realTokens, realCss)).toEqual([]);
-    expect(realTokens.color.tokens.length + realTokens.shadow.tokens.length).toBe(28);
+    expect(realTokens.color.tokens.length + realTokens.shadow.tokens.length).toBe(29);
   });
 
   it("AT1: a token missing from the CSS fails", () => {

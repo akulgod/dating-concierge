@@ -1,7 +1,8 @@
+import type { ChipSet } from "@/lib/core/places";
 import { ScreenHeader } from "./ui";
 import { PicksForm } from "./picks-form";
 
-export function PicksView({ code }: { code: string }) {
+export function PicksView({ code, chipSet, area }: { code: string; chipSet: ChipSet; area: string | null }) {
   return (
     <div className="flex w-full flex-col items-center gap-6" data-view="picks">
       <ScreenHeader
@@ -9,7 +10,8 @@ export function PicksView({ code }: { code: string }) {
         title="What are you up for?"
         subtitle="Pick at least 3. You'll only swipe on a handful of ideas."
       />
-      <PicksForm code={code} />
+      {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
+      <PicksForm code={code} chipSet={chipSet} />
     </div>
   );
 }

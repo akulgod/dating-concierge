@@ -15,17 +15,23 @@ export async function claimPicks(
       { onConflict: "participant_id", ignoreDuplicates: true },
     )
     .select("participant_id");
-  if (error) throw error;
+  if (error) throw new Error("claimPicks failed");
   return data.length === 1 ? "claimed" : "exists";
 }
 
-export async function fillMatchedIds(participantId: string, matchedIds: string[]): Promise<void> {
-  const { error } = await db()
-    .from("picks")
-    .update({ matched_ids: matchedIds })
-    .eq("participant_id", participantId)
-    .is("matched_ids", null);
-  if (error) throw error;
+/** Finish the free-text step. The call carries free text, so a failure throws a fixed error, never the PostgrestError. */
+export async function fillPick(
+  participantId: string,
+  f: { matchedIds: string[]; freeText: string | null; query: string | null },
+): Promise<void> {
+  const { error } = await db().rpc("fill_pick", {
+    p_participant_id: participantId,
+    p_matched_ids: f.matchedIds,
+    // The generated types mark nullable text args as string; the function accepts null.
+    p_free_text: f.freeText as string,
+    p_place_query: f.query as string,
+  });
+  if (error) throw new Error("fillPick failed");
 }
 
 export async function resolveStalePick(participantId: string): Promise<void> {
@@ -43,6 +49,14 @@ export async function getPickDecks(participantIds: string[]): Promise<Map<string
   const { data, error } = await db().from("picks").select("participant_id, deck").in("participant_id", participantIds);
   if (error) throw error;
   return new Map(data.map((row) => [row.participant_id, row.deck]));
+}
+
+/** When each of these participants submitted picks (R24 stuck check); no other pick data. */
+export async function getPickSubmittedAt(participantIds: string[]): Promise<Date[]> {
+  if (participantIds.length === 0) return [];
+  const { data, error } = await db().from("picks").select("created_at").in("participant_id", participantIds);
+  if (error) throw error;
+  return data.map((row) => new Date(row.created_at));
 }
 
 /** Only buildParticipantDeck may call this; its output must never reach a component. */

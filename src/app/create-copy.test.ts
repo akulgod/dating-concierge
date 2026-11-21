@@ -1,0 +1,37 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+const form = read("./create-form.tsx");
+
+describe("landing area field", () => {
+  it("AT1: label, placeholder, helper", () => {
+    expect(form).toContain('label="Where?"');
+    expect(form).toContain('placeholder="e.g. Koregaon Park, Pune"');
+    expect(form).toContain('help="A city or neighbourhood, not your address."');
+  });
+
+  it("AT2: maxLength 60", () => {
+    expect(form).toContain("maxLength={60}");
+  });
+
+  it("AT1: no required attribute", () => {
+    expect(form).not.toMatch(/\brequired\b/);
+  });
+
+  it("R7: no location API", () => {
+    expect(form).not.toContain("geolocation");
+  });
+
+  it("page uses the form", () => {
+    const page = read("./page.tsx");
+    expect(page).toContain("<CreateForm />");
+    expect(page).not.toContain("<StartButton");
+  });
+
+  it("fromCode is a hidden input", () => {
+    const btn = read("./start-button.tsx");
+    expect(btn).toContain('name="fromCode"');
+    expect(btn).toContain('type="hidden"');
+  });
+});

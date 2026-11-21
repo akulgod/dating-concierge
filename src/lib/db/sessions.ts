@@ -1,11 +1,21 @@
 import "server-only";
+import { CHIP_SETS, type ChipSet } from "@/lib/core/places";
+import type { PoolStatus } from "@/lib/core/pool-state";
 import type { Role } from "@/lib/core/view";
 import { db } from "./client";
 
 // Query functions for /s/[code]. They return narrow rows: token hashes never
 // leave this module, and nothing here reads another participant's swipes.
 
-export type SessionRow = { id: string; code: string; deck: string[] | null; expiresAt: Date };
+export type SessionRow = {
+  id: string;
+  code: string;
+  deck: string[] | null;
+  expiresAt: Date;
+  chipSet: ChipSet;
+  areaText: string | null;
+  poolStatus: PoolStatus | null;
+};
 export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
 
 const toDate = (s: string | null) => (s === null ? null : new Date(s));
@@ -28,12 +38,26 @@ function toParticipant(row: {
 export async function getSessionByCode(code: string): Promise<SessionRow | null> {
   const { data, error } = await db()
     .from("sessions")
-    .select("id, code, deck, expires_at")
+    .select("id, code, deck, expires_at, chip_set, area_text, pool_status")
     .eq("code", code)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  return { id: data.id, code: data.code, deck: data.deck, expiresAt: new Date(data.expires_at) };
+  const chipSet = CHIP_SETS.find((c) => c === data.chip_set);
+  if (!chipSet) throw new Error("unknown chip_set");
+  const poolStatus = data.pool_status;
+  if (poolStatus !== null && poolStatus !== "pending" && poolStatus !== "built" && poolStatus !== "fallback") {
+    throw new Error("unknown pool_status");
+  }
+  return {
+    id: data.id,
+    code: data.code,
+    deck: data.deck,
+    expiresAt: new Date(data.expires_at),
+    chipSet,
+    areaText: data.area_text,
+    poolStatus,
+  };
 }
 
 /**

@@ -19,7 +19,7 @@ Swipe it out helps two people decide what to do together. Each of them swipes th
 ## Colour
 
 - Use `surface` for the page, `surface-raised` for cards and `surface-sunken` for wells (rows, the link box, chips). Never stack the same surface on itself.
-- Set text in `ink`, with `ink-muted` for secondary copy. These are the only two text colours on surfaces. Don't fade `ink` with opacity.
+- Set text in `ink`, with `ink-muted` for secondary copy. These are the only two text colours on surfaces, except Google's "Google Maps" credit in `attribution` (see *Google attribution and place cards*). Don't fade `ink` with opacity.
 - **The brand gradient** runs from `brand` to `brand-end`, left to right (`to right`) on buttons. Put text on it only in `on-brand`. Use it for: the primary button, the match reveal and the logo moment. It is never a background for paragraphs.
 - Draw the Like button and the YES stamp in `like`, and the Pass button and the NOPE stamp in `pass`. Use them nowhere else, so they always mean "yes" and "no".
 - Use `danger` only for error text, and always with words that say what went wrong and what to do.
@@ -63,9 +63,23 @@ These are the real values from the swipe deck. Keep them in sync.
 
 ## Iconography and imagery
 
-- Card art is a single large emoji (about 96px) centred on the category gradient. It's the only illustration style. Don't mix in photos or clip art.
+- Card art is a single large emoji (about 96px) centred on the category gradient. It's the only illustration style. Don't mix in clip art. The one kind of photo is a real place's own photo from Google, on place cards and match rows; when there's none, the kind's emoji on its gradient takes its place.
 - The action glyphs are text characters, not an icon font: ✕ for Pass and ♥ for Like, at 30px. Every glyph-only button has an `aria-label` ("Pass", "Like").
 - There's no logo yet. Set the name "Swipe it out" in `display` type.
+
+## Google attribution and place cards
+
+Place cards and rows show Google's content (photo, name, area, rating, price), so they carry Google's credit. It's a rule, not a style: keep it exactly as below.
+
+- **The whole card or row is Google's container.** On an ok place card or row, everything inside comes from Google Maps. Our own bits (the counter, the Pass and Like buttons, headings, near-miss copy) stay outside it.
+- **Cards show the logo.** Use Google's official logo files from `assets/google-maps/`, unmodified, 18px tall (16–19px allowed), with at least 10px clear left, right and top and 5px below, labelled "Google Maps". Use the plain logo at the bottom of the card body, under the text, on every ok card. One logo per card.
+- **Rows show the words.** "Google Maps" in `body-sm`, weight 400, in the `attribution` colour, never translated, wrapped or re-capitalised.
+- **Every photo is credited.** "Photo: <author>" linked to their profile, then "View photo" linked to the photo on Google Maps. Cards add the author's avatar before it; rows leave it out.
+- **No Google content, no credit.** Loading and couldn't-load cards and rows show the kind's emoji, its label ("Restaurant"), a status line and "Open in Google Maps", and nothing of Google's: no logo, no "Google Maps", no credit.
+- **Nothing loads from Google.** Photos, avatars and the logo come from our own server. Google URLs appear only as links people tap, which open in a new tab with no referrer.
+- **Links are underlined** and take the colour of the text around them. They're the only underlined text.
+- **Fixed copy:** "Open in Google Maps" · "4.5 ★ (1,203)" · "₹₹" (the place's own currency symbol, "$" with none; read out as "Price level 2 of 4") · "Photo: <author>" · "View photo" · "Loading…" · "Couldn't load this place right now." · **Try again** · "Couldn't load details.".
+- `attribution` is for Google's credit only. Never use it, or the logo, anywhere else.
 
 ## Components
 
@@ -77,6 +91,7 @@ In the product itself, these files are a reference, not a dependency. Port the c
 - `ActivityCard`, `Chip` and `ActionButton` are the deck's parts. Use them directly only for a custom deck.
 - The picks screen is a grid of `PickTile`s, a `TextField` and a primary `Button`. Selection never uses the brand gradient: one gradient per screen, on its primary button.
 - States without a component of their own (Loading…, Saving…, retry prompts, inline errors) use what's here: `body-sm` in `ink-muted` for status, `danger` for errors, and a secondary `Button` for Retry.
+- Real places: the deck shows `PlaceCard`s, and the results show `PlaceResultRow`s. Both are built from `PlacePhoto`, `GoogleMapsLogo` (cards), `GoogleMapsText` (rows), `PhotoCredit` and `GoogleLink`.
 - The components take no `className`. Their look comes only from tokens, so change a token rather than overriding a component.
 
 ## Accessibility

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PicksInputSchema } from "./picks-input";
+import { PicksInputSchema, chipsMatchSet } from "./picks-input";
 import { CATEGORY_IDS } from "./categories";
 import { logEvent } from "./log-event";
 import { CATALOGUE } from "./catalogue.fixture";
@@ -63,6 +63,33 @@ describe("PicksInputSchema", () => {
   });
   it("rejects a bad code", () => {
     expect(parse({ code: "x!" }).success).toBe(false);
+  });
+});
+
+describe("places chips", () => {
+  it("AT9: places ids pass the shape check", () => {
+    expect(parse({ categories: ["eat", "parks", "museums"] }).success).toBe(true);
+  });
+  it("mixed sets pass the shape check but not chipsMatchSet", () => {
+    const c = ["eat", "chill", "parks"];
+    expect(parse({ categories: c }).success).toBe(true);
+    expect(chipsMatchSet(c, "places")).toBe(false);
+    expect(chipsMatchSet(c, "classic")).toBe(false);
+  });
+  it("AT9/AT45: chipsMatchSet", () => {
+    expect(chipsMatchSet(["eat", "drinks", "coffee"], "places")).toBe(true);
+    expect(chipsMatchSet(["eat", "drinks", "coffee"], "classic")).toBe(false);
+    expect(chipsMatchSet(["chill", "active", "culture"], "classic")).toBe(true);
+    expect(chipsMatchSet(["chill", "active", "culture"], "places")).toBe(false);
+  });
+  it("AT9: 2 places chips rejected", () => {
+    expect(parse({ categories: ["eat", "drinks"] }).success).toBe(false);
+  });
+  it("duplicate places chip rejected", () => {
+    expect(parse({ categories: ["eat", "eat", "drinks"] }).success).toBe(false);
+  });
+  it("unknown id rejected", () => {
+    expect(parse({ categories: ["eat", "drinks", "cinema"] }).success).toBe(false);
   });
 });
 

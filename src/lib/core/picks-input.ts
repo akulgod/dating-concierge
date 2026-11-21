@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isValidCode } from "./code";
 import { CATEGORY_IDS } from "./categories";
+import { chipIdsFor, PLACES_CHIP_IDS, type ChipSet } from "./places";
 
 // Separate from actions because a "use server" file may only export async functions.
 export const MIN_CHIPS = 3;
@@ -20,12 +21,18 @@ const TextSchema = z
 export const PicksInputSchema = z.object({
   code: z.string().refine(isValidCode),
   categories: z
-    .array(z.enum(CATEGORY_IDS))
+    .array(z.enum([...CATEGORY_IDS, ...PLACES_CHIP_IDS]))
     .min(MIN_CHIPS)
     .max(MAX_CHIPS)
     .refine((c) => new Set(c).size === c.length, "no duplicates"),
   text: TextSchema,
 });
+
+// The schema checks shape only; this checks the ids belong to the session's chip set.
+export function chipsMatchSet(categories: readonly string[], chipSet: ChipSet): boolean {
+  const allowed = chipIdsFor(chipSet);
+  return categories.every((c) => allowed.includes(c));
+}
 
 export type PicksInput = z.output<typeof PicksInputSchema>;
 

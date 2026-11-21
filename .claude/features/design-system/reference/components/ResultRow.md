@@ -8,3 +8,4 @@ One activity in a list: the matches after "You both said yes to:", or the near m
 - The art tile is 56px with `radius-tile` and the category gradient.
 - The title is `row-title` and the blurb is `body-sm` in `ink-muted`.
 - Rows are never tappable and never show who liked what. Near misses are unattributed: "One of you liked each of these."
+- Real places use `PlaceResultRow`, which keeps this frame.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addMatch,
   currentMatch,
@@ -17,7 +17,9 @@ import { recordSwipe } from "../actions";
 import { ActionButton } from "./action-button";
 import { ActivityCard } from "./activity-card";
 import { MatchPopup } from "./match-popup";
+import { PlaceCard } from "./place-card";
 import { SecondaryButton } from "./ui";
+import { usePlaceViews, type PlaceDeck } from "./use-place-views";
 
 const THRESHOLD_PX = 100;
 const FLICK_PX_PER_MS = 0.5;
@@ -27,19 +29,48 @@ const BACKOFF_MS = [500, 1000, 2000];
 type Pending = { activityId: string; liked: boolean };
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+// Module-level so its identity is stable across renders (a photo must not reload on every drag move).
+function CardFace({
+  card,
+  places,
+  pv,
+  interactive,
+}: {
+  card: DeckActivity;
+  places?: PlaceDeck;
+  pv: ReturnType<typeof usePlaceViews>;
+  interactive: boolean;
+}) {
+  const base = places?.bases.find((b) => b.id === card.id);
+  return base ? (
+    <PlaceCard
+      base={base}
+      view={pv.viewOf(card.id)}
+      onRetry={interactive ? () => pv.retry(card.id) : undefined}
+      retrying={pv.isLoading(card.id)}
+    />
+  ) : (
+    <ActivityCard activity={card} />
+  );
+}
+
 export function SwipeDeck({
   code,
   cards,
   total,
   startIndex,
+  places,
 }: {
   code: string;
   cards: DeckActivity[];
   total: number;
   startIndex: number;
+  places?: PlaceDeck;
 }) {
   const router = useRouter();
   const [index, setIndex] = useState(0); // into `cards`
+  const cardIds = useMemo(() => cards.map((c) => c.id), [cards]);
+  const pv = usePlaceViews(code, places, cardIds, index);
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [flying, setFlying] = useState<"left" | "right" | null>(null);
@@ -224,7 +255,10 @@ export function SwipeDeck({
   const next = cards[index + 1];
   const offset = flying === "right" ? 600 : flying === "left" ? -600 : dx;
   const overlay = Math.min(Math.abs(dx) / THRESHOLD_PX, 1);
-  const popupCard = popupId ? (cards.find((c) => c.id === popupId) ?? null) : null;
+  const found = popupId ? (cards.find((c) => c.id === popupId) ?? null) : null;
+  const popupView = found && places ? pv.viewOf(found.id) : null;
+  // A loaded place shows its name; otherwise the kind's label (R31).
+  const popupCard = found && popupView?.status === "ok" ? { ...found, title: popupView.name } : found;
 
   return (
     <div className="flex w-full flex-col items-center gap-5">
@@ -244,8 +278,8 @@ export function SwipeDeck({
         {card ? (
           <>
             {next && (
-              <div aria-hidden className="pointer-events-none absolute inset-0 scale-95 opacity-80">
-                <ActivityCard activity={next} />
+              <div key={next.id} aria-hidden className="pointer-events-none absolute inset-0 scale-95 opacity-80">
+                <CardFace card={next} places={places} pv={pv} interactive={false} />
               </div>
             )}
             <div
@@ -262,7 +296,7 @@ export function SwipeDeck({
               }}
               className="absolute inset-0 cursor-grab select-none"
             >
-              <ActivityCard activity={card} />
+              <CardFace card={card} places={places} pv={pv} interactive />
               <span
                 aria-hidden
                 style={{ opacity: dx > 0 ? overlay : 0 }}

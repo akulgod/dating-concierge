@@ -1,10 +1,17 @@
+import { readFileSync } from "node:fs";
+import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { matchFreeText } from "@/lib/core/free-text";
 import { CATALOGUE, byTitle } from "@/lib/core/catalogue.fixture";
 import type { LlmCallRecord } from "@/lib/core/llm-call-log";
 import {
   LLM_MODEL,
   OPENAI_CHAT_COMPLETIONS_URL,
+  QUERY_INSTRUCTION,
+  buildInterpretRequest,
+  chatAttempt,
   matchInterests,
+  matchPlacesInterests,
 } from "./interpret";
 
 const catalogue = CATALOGUE;
@@ -508,5 +515,143 @@ describe("llm-call-log record", () => {
       record: vi.fn(),
     });
     expect(allLogged()).not.toContain("07700");
+  });
+});
+
+describe("real-places: places variant", () => {
+  const classicFixture = readFileSync(new URL("./fixtures/interpret-request.classic.json", import.meta.url), "utf8");
+  type Req = {
+    messages: { role: string; content: string }[];
+    response_format: { json_schema: { schema: { properties: Record<string, unknown>; required: string[] } } };
+  } & Record<string, unknown>;
+  const workshop = [byTitle("Try a class").id];
+  const placesOpts = (f: typeof fetch) => ({ apiKey: KEY, fetch: f });
+  const placesResp = (query: string) => ok(JSON.stringify({ ids: ["workshop"], query }));
+
+  it("AT10 classic fixture", async () => {
+    expect(JSON.stringify(buildInterpretRequest("pottery", CATALOGUE))).toBe(classicFixture);
+    const { fetch, calls } = stub(() => ok('{"ids":["workshop"]}'));
+    await matchInterests("pottery", CATALOGUE, { apiKey: KEY, fetch });
+    expect(String(calls[0].init.body)).toBe(classicFixture);
+  });
+
+  it("AT10 places variant", () => {
+    const classic = buildInterpretRequest("pottery", CATALOGUE) as Req;
+    const places = buildInterpretRequest("pottery", CATALOGUE, { places: true }) as Req;
+    const lines = classic.messages[0].content.split("\n");
+    lines.splice(3, 0, QUERY_INSTRUCTION);
+    expect(places.messages[0].content).toBe(lines.join("\n"));
+    const schema = places.response_format.json_schema.schema;
+    expect(schema.properties.query).toEqual({ type: "string" });
+    expect(schema.required).toEqual(["ids", "query"]);
+    const strip = (r: Req) => {
+      const c = structuredClone(r);
+      c.messages[0].content = "";
+      delete c.response_format.json_schema.schema.properties.query;
+      c.response_format.json_schema.schema.required = [];
+      return c;
+    };
+    expect(strip(places)).toEqual(strip(classic));
+    expect(places.store).toBe(false);
+    expect(places.model).toBe(LLM_MODEL.id);
+    const raw = JSON.stringify(places);
+    expect(raw).not.toMatch(/"area"|"chips"|"session"/);
+  });
+
+  it("AT10: on/off byte-identical (places)", async () => {
+    const a = stub(() => placesResp("ramen"));
+    const b = stub(() => placesResp("ramen"));
+    await matchPlacesInterests("ramen", CATALOGUE, placesOpts(a.fetch));
+    await matchPlacesInterests("ramen", CATALOGUE, { ...placesOpts(b.fetch), record: vi.fn() });
+    expect(String(a.calls[0].init.body)).toBe(String(b.calls[0].init.body));
+  });
+
+  it("AT10: timeout still falls back (places)", async () => {
+    vi.useFakeTimers();
+    const { fetch } = hangingStub();
+    const p = matchPlacesInterests("bowling", CATALOGUE, placesOpts(fetch));
+    await vi.advanceTimersByTimeAsync(3100);
+    expect(await p).toEqual({ ids: bowling, query: null });
+    expectFallback("timeout");
+  });
+
+  it("AT52 through the client", async () => {
+    const good = stub(() => placesResp("japanese restaurant"));
+    expect(await matchPlacesInterests("pottery", CATALOGUE, placesOpts(good.fetch))).toEqual({
+      ids: workshop,
+      query: "japanese restaurant",
+    });
+    for (const bad of [
+      "",
+      "ab",
+      "a".repeat(41),
+      "one two three four five six seven",
+      "call 9876543210",
+      "me@x.com",
+      "www.x.in",
+      "http x",
+      "ramen\nbar",
+      "ramen <b>",
+    ]) {
+      const { fetch } = stub(() => placesResp(bad));
+      expect(await matchPlacesInterests("pottery", CATALOGUE, placesOpts(fetch))).toEqual({
+        ids: workshop,
+        query: null,
+      });
+    }
+  });
+
+  it("AT53", async () => {
+    const cases: [string, () => Response][] = [
+      ["invalid_response", () => ok('{"ids":["workshop"]}')],
+      ["server_error", () => status(500)],
+      ["refusal", () => choice("stop", null, "no")],
+      ["invalid_response", () => ok("not json")],
+    ];
+    for (const [reason, make] of cases) {
+      warnSpy.mockClear();
+      const { fetch } = stub(make);
+      const r = await matchPlacesInterests("pottery", CATALOGUE, placesOpts(fetch));
+      expect(r).toEqual({ ids: matchFreeText("pottery", CATALOGUE), query: null });
+      expect(warnSpy).toHaveBeenCalledWith(`[preferences] llm_fallback:${reason}`);
+    }
+    warnSpy.mockClear();
+    const { fetch, calls } = stub(() => ok("{}"));
+    const r = await matchPlacesInterests("bowling", CATALOGUE, { apiKey: undefined, fetch });
+    expect(calls).toHaveLength(0);
+    expect(r).toEqual({ ids: bowling, query: null });
+    expectFallback("no_key");
+  });
+
+  it("classic stays strict", async () => {
+    const { fetch } = stub(() => ok('{"ids":["workshop"],"query":"x"}'));
+    const ids = await matchInterests("bowling", CATALOGUE, { apiKey: KEY, fetch });
+    expect(ids).toEqual(bowling);
+    expectFallback("invalid_response");
+  });
+
+  it("AT42: the logged places row", async () => {
+    const record = vi.fn<(c: LlmCallRecord) => void>();
+    const { fetch } = stub(() => placesResp("ramen <b>"));
+    const r = await matchPlacesInterests("pottery", CATALOGUE, { apiKey: KEY, fetch, record });
+    expect(r.query).toBeNull();
+    const row = record.mock.calls[0][0];
+    expect(row.request).toEqual(buildInterpretRequest("pottery", CATALOGUE, { places: true }));
+    expect(row.response).toContain('\\"query\\":\\"ramen <b>');
+    expect(row.chosenSlugs).toEqual(["workshop"]);
+  });
+
+  it("AT42: classic logged row has no query field", async () => {
+    const record = vi.fn<(c: LlmCallRecord) => void>();
+    const { fetch } = stub(() => ok('{"ids":["workshop"]}'));
+    await matchInterests("pottery", CATALOGUE, { apiKey: KEY, fetch, record });
+    const req = record.mock.calls[0][0].request as Req;
+    expect(Object.keys(req.response_format.json_schema.schema.properties)).toEqual(["ids"]);
+  });
+
+  it("chatAttempt is exported and validates with the given schema", async () => {
+    const { fetch } = stub(() => ok('{"refs":[1,2]}'));
+    const r = await chatAttempt("{}", { apiKey: KEY, fetch }, z.strictObject({ refs: z.array(z.number()) }));
+    expect(r.result).toEqual({ ok: true, output: { refs: [1, 2] } });
   });
 });
