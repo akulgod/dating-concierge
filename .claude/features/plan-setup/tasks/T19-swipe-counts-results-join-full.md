@@ -3,8 +3,8 @@
 Feature: plan-setup (PR 2)
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T14, T18. **Blocked until the product-manager's amended spec.md has the final group/solo copy** (sent 2026-11-21). Before starting, replace every PROPOSED string below with the spec's wording, and update the matching test strings.
-Covers: AT17 (UI), AT18 (UI), AT23 (UI), AT23a, AT26 (UI), AT33–AT36 (UI)
+Depends on: T14, T18. The copy below is the spec's (*Proposed copy*, D28).
+Covers: AT68 (near-miss footnote, full screen), AT17 (UI), AT18 (UI), AT23 (UI), AT23a, AT26 (UI), AT33–AT36 (UI)
 
 ## Goal
 - The group swipe screen shows "x of N here" / "y of N finished", refreshed on load and from each swipe reply, with no polling.
@@ -30,7 +30,7 @@ Covers: AT17 (UI), AT18 (UI), AT23 (UI), AT23a, AT26 (UI), AT33–AT36 (UI)
 - **Results:** `ResultsView` gains `kind: GroupKind` (`page.tsx` passes `groupKind(state.session.groupSize)`).
   - Matches heading: pair "You both said yes to:" (unchanged); group "Your group said yes to:" (spec); solo "Your picks" (spec).
   - No matches and no near-misses: pair and group keep today's header and subtitle ("No perfect match this time." / "You didn't overlap on anything this time. Fresh deck?"). Solo shows the title "Nothing grabbed you this time." with no subtitle (spec).
-  - Near-miss footnote: pair "One of you liked each of these." (unchanged); group **PROPOSED** "Some of you liked each of these.". Solo never has near-misses.
+  - Near-miss footnote: pair "One of you liked each of these." (unchanged); group "Some of you liked each of these." (D28). Solo never has near-misses.
   - Nudge label: pair "Tell them the results are in" (unchanged); group "Tell everyone the results are in" (spec). Solo never has a nudge (`finishedLast` is false, T12). The message stays `NUDGE_RESULTS_MESSAGE`.
   - The Swipe again / Start a new one launchers (T06) are unchanged.
 - **Join:**
@@ -63,7 +63,8 @@ Covers: AT17 (UI), AT18 (UI), AT23 (UI), AT23a, AT26 (UI), AT33–AT36 (UI)
 - "R20: no counts on results": `results.tsx` doesn't match `/\d+ of \d+|liked by|count/i`.
 - "AT18: group join line": `join.tsx` contains `you&apos;ll only see what most of you like.` and still `what you <em>both</em> like.`.
 - "R12: join and full receive no session data": the page's `case "join"` block passes only `code`, `occasion` and `group`. The `case "full"` block is exactly `<FullView pair={state.session.groupSize === 2} />`.
-- "AT17: full screen copy": `dead-end.tsx` contains `This session is full.` and still `This session already has two people.`. `FullView` takes only `pair`.
+- "AT68: near-miss footnote": `results.tsx` contains `Some of you liked each of these.` and still `One of you liked each of these.`.
+- "AT17/AT68: full screen copy": `dead-end.tsx` contains `This session is full.` and still `This session already has two people.`. `FullView` takes only `pair`.
 
 Manual (for the PR):
 - **M16 (AT23, AT23a):**

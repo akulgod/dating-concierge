@@ -316,9 +316,9 @@ All new components use design tokens only, and are "use client" when they set `o
   - group and solo copy on share, waiting, waiting_pool, join, full and results;
   - the counts on the swipe screen, updated from the swipe reply, with no poller (D24).
 
-**Copy.** PR 1 copy is all in the spec. PR 2 needs strings the spec doesn't give. The proposals below are with the product-manager (2026-11-21), and **the amended spec's wording replaces them before T18/T19 start**:
+**Copy.** All copy is in the spec's *Proposed copy*. The PR 2 group strings below were adopted as written in D28 (spec amendment of 2026-11-21) and are tested by AT68:
 
-| Screen (group N ≥ 3 unless noted) | Proposed |
+| Screen (group N ≥ 3 unless noted) | Spec copy (D28) |
 |---|---|
 | Start (share) title | "Send this to the people you're deciding with." (subtitle unchanged) |
 | Done, not full, title | "You're done. Now send this to the people you're deciding with." |
@@ -380,17 +380,17 @@ Spec-given PR 2 copy:
   - fairness is generalised in place, which is proven identical for pairs.
 - **P11** The finished count and the round come from markers only. An empty round 2 counts as finished (async-swipe R10).
 - **P12** Risk: `resolveView` / `deriveSessionState` reshaping is the security boundary, so T12 is `opus`. The existing view and session-state tests are reshaped mechanically (input shape only). No case or expected view may change.
-- **P13** PR 2 needs copy the spec lacks. The proposed strings and the 6 spec problems went to the product-manager (2026-11-21), who is amending spec.md. **T18/T19 stay blocked until the amended spec has the final copy.** Then the PROPOSED strings in those tasks are replaced with the spec's, and P15–P16 and the R29 reading are checked against the amendment.
+- **P13** The PR 2 group copy is now the spec's (D28), and T18/T19 are unblocked. The spec amendment also adopted P7 (create error), P15 (AT58 reworded), P16 (R8/R16 name `waiting_picks` vs `waiting_pool`), the R29 min(2, N) reading (with new AT69), and the PR 1/PR 2 split of AT1.
 - **P18** **User decision 2026-11-21:** the time-block tiles use one label each ("Brunch o'clock · 11 AM – 2 PM") in today's `PickTile`, with no design-system change.
 - **P14** In PR 2, T16 temporarily treats an absent `groupSize` as 2, so the landing page keeps working until T17 adds the Who step and makes it required.
-- **P15** AT58 as built: reloading the pre-filled setup returns to the results screen, and tapping Swipe again pre-fills again. The pre-fill is re-read from the server for that participant, and nothing is kept in the browser or the URL. Literally "starting empty at Occasion" after a reload would need the open setup encoded in the URL, which R7 forbids (spec problem 3).
-- **P16** R16's "waiting-for-picks screen shows the share link" is read as the places waiting screen (`waiting_pool`). Today's "Getting your cards ready…" (`waiting_picks`) has no share link, and R16 says pairs are unchanged (spec problem 2).
+- **P15** AT58 as built: reloading the pre-filled setup returns to the results screen, and tapping Swipe again pre-fills again. The pre-fill is re-read from the server for that participant, and nothing is kept in the browser or the URL. Literally "starting empty at Occasion" after a reload would need the open setup encoded in the URL, which R7 forbids. The amended AT58 says exactly this.
+- **P16** R16's "waiting-for-picks screen shows the share link" is read as the places waiting screen (`waiting_pool`). Today's "Getting your cards ready…" (`waiting_picks`) has no share link, and R16 says pairs are unchanged. The amended R8/R16 now say so explicitly.
 - **P17** Join order is creator first, then `created_at`. Round-2 card order, the union order and the fairness processing order follow it. The ranking labels and the search person order are random per session (R29, R30).
 
 ## Acceptance test mapping
 | AT | Task | Test type | Test location / manual steps |
 |----|------|-----------|------------------------------|
-| AT1 | T07, T04 (PR 1 variant); T17 (full) | unit + manual | `create-session.test.ts` "AT1: stores occasion and time"; manual M1 (T04), M10 (T17) |
+| AT1 | T07, T04 (PR 1 variant, without the Double date tap); T17 (full, PR 2) | unit + manual | `create-session.test.ts` "AT1: stores occasion and time"; manual M1 (T04), M10 (T17) |
 | AT2 | T03 | unit + manual | `setup-flow.test.ts` "AT2: back keeps answers"; manual M2 |
 | AT3 | T03 | source + manual | `setup-copy.test.ts` "AT3: tiles are buttons, heading focus"; manual M3 (keyboard, VoiceOver) |
 | AT4 | T17 | unit + manual | `setup-flow.test.ts` "AT4: group stepper bounds"; manual M11 |
@@ -449,7 +449,8 @@ Spec-given PR 2 copy:
 | AT55 | T08, T20 | manual | M21 (new pair end to end) |
 | AT56 | T07, T06, T17 | unit + manual | `create-session.test.ts` "AT56"; manual M9 (PR 1), M10 (PR 2) |
 | AT57 | T07, T16 | unit + manual | `create-session.test.ts` "AT57"; manual M10 |
-| AT58 | T04, T06 | source + manual | `setup-copy.test.ts`; manual M6 |
+| AT58 | T04, T06 | source + manual | `setup-copy.test.ts`; manual M9 step 4 (T06), M6 |
+| AT58a | T06, T01 | unit + manual | `setup.test.ts` "AT59" (`prefillFrom` uses `areaText` whatever the pool status) + `setup-copy.test.ts` "AT58a: the raw stored area, not the visible one"; manual M9 steps 5–6 (T06) |
 | AT59 | T01, T06 | unit + manual | `setup.test.ts` "AT59"; manual M9 |
 | AT60 | T04 | source + manual | `setup-copy.test.ts` "AT60"; manual M6 |
 | AT61 | T08, T20 | review | PR checklist: `git diff main --stat -- package.json .env.example` empty; no new `logEvent` names |
@@ -458,6 +459,8 @@ Spec-given PR 2 copy:
 | AT64 | T14 | unit + existing | `record-swipe.test.ts` "AT64"; existing `photo-access.test.ts`, `places-photo-privacy.test.ts` |
 | AT65 | T02 | DB | `plan_setup.test.sql` "AT65" |
 | AT66 | T08, T20 | review | CLAUDE.md and spec history diff |
+| AT68 | T18, T19 | source + manual | `group-copy.test.ts` "AT68: …" cases (T18: start, done, places waiting, solo pool wait; T19: near-miss, full); manual M15, M19, M14 |
+| AT69 | T11 | unit | `place-search.test.ts` "AT69: no shared kind" and "AT69: solo" |
 | AT67 | T07, T03 | unit + source | `create-session.test.ts` "AT67"; `setup-flow.test.ts` "AT67: 3 steps" |
 
 Manual checks M1–M22 are written out in the task that owns them. They all go in the PR description.
@@ -487,8 +490,8 @@ Manual checks M1–M22 are written out in the task that owns them. They all go i
 | T15 | Pool build for N: inputs, labels, ranking prompt | sonnet | T09, T11 | H | todo |
 | T16 | Create accepts a group size (server) | sonnet | T09 | H | todo |
 | T17 | Who's coming step; group size required | sonnet | T16 | I | todo |
-| T18 | Group and solo start, done and places-waiting screens | sonnet | T13, T16 (+ final copy in amended spec) | J | todo |
-| T19 | Swipe-screen counts; group and solo results, join and full | sonnet | T14, T18 (+ final copy in amended spec) | K | todo |
+| T18 | Group and solo start, done and places-waiting screens | sonnet | T13, T16 | J | todo |
+| T19 | Swipe-screen counts; group and solo results, join and full | sonnet | T14, T18 | K | todo |
 | T20 | PR 2 docs: principles 2–4, Roles, architecture, history | sonnet | T09–T19 | L | todo |
 
 Tasks in the same parallel group touch disjoint files and may run concurrently, but only in separate worktrees or cloud sessions. Otherwise, run in ID order.
@@ -496,8 +499,8 @@ Tasks in the same parallel group touch disjoint files and may run concurrently, 
 ## Questions for the user
 Answered by the user on 2026-11-21:
 1. PR #12 merges first. `feat/plan-setup` is rebased on `main` before T04 and T07 (P2).
-2. The PR 2 copy gaps and spec problems are with the product-manager, who is amending spec.md. T18/T19 are blocked on the final copy (P13).
+2. The PR 2 copy gaps and spec problems went to the product-manager, and the spec was amended on 2026-11-21 (D25–D28, AT58a, AT68, AT69). T18/T19 are unblocked (P13).
 3. Time blocks get one label per tile in today's `PickTile` (P18).
 4. Swipe again after a pool fallback pre-fills the stored area text (P8).
 
-Still open: none for the user. Waiting on the product-manager's spec amendment, which gates T18 and T19 and may touch P15, P16 and the R29 step-1 reading in T11.
+Still open: none.

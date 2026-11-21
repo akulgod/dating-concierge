@@ -3,8 +3,8 @@
 Feature: plan-setup (PR 2)
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T13, T16. **Blocked until the product-manager's amended spec.md has the final group/solo copy** (sent 2026-11-21). Before starting, replace every PROPOSED string below with the spec's wording, and update the matching test strings.
-Covers: AT21, AT22, AT25 (UI), AT27, AT41, AT45 (UI), AT52, AT23b (pairs unchanged on these screens)
+Depends on: T13, T16. The copy below is the spec's (*Proposed copy*, PR 2 group copy, D28).
+Covers: AT68 (start, done, places waiting, solo pool wait), AT21, AT22, AT25 (UI), AT27, AT41, AT45 (UI), AT52, AT23b (pairs unchanged on these screens)
 
 ## Goal
 Groups see the joined and finished (or picked) counts and group copy on the start, done and places-waiting screens. Solo goes from picks straight to "Getting your cards ready…". Pairs keep every string and prop exactly as today.
@@ -28,33 +28,33 @@ Groups see the joined and finished (or picked) counts and group copy on the star
   - **waiting**: `<WaitingView code={code} full={full} group={kind === "group"} progress={state.progress} />`.
   - **waiting_pool**: solo (`kind === "solo"`) → `<WaitingPicksView />`; otherwise `<WaitingPoolView code={code} full={full} group={kind === "group"} progress={state.progress} area={state.area} />`.
   - The summary line wrapping (T05) is unchanged.
-- `ShareView` gains `group: boolean`. When it's true, the title is the **PROPOSED** "Send this to the people you're deciding with.". The subtitle and everything else are unchanged. Pairs are unchanged.
+- `ShareView` gains `group: boolean`. When it's true, the title is "Send this to the people you're deciding with.". The subtitle and everything else are unchanged. Pairs are unchanged.
 - `WaitingView({ code, full, group, progress })`: `full: boolean` replaces `guestJoined` (for pairs, full ⇔ guest joined); `progress: Progress | null`.
   - Pair (`!group`): today's two branches, byte-identical, switched on `full`.
   - Group not full:
-    - title (PROPOSED) "You're done. Now send this to the people you're deciding with.";
-    - subtitle (PROPOSED) "Come back to this link on this browser to see the results.";
+    - title "You're done. Now send this to the people you're deciding with.";
+    - subtitle "Come back to this link on this browser to see the results.";
     - `{progress && <GroupProgress progress={progress} />}`;
     - `<ShareControls code={code} showStart={false} />`;
     - `<RefreshPoller />`.
   - Group full:
     - `ScreenHeader` `emoji="✅" title="You're done." subtitle="Not everyone has finished yet."` (spec);
     - `{progress && <GroupProgress …/>}`;
-    - body (PROPOSED) "Come back to this link on this browser to see the results.";
+    - body "Come back to this link on this browser to see the results.";
     - `<NudgeButton code={code} label="Nudge them" message={NUDGE_DONE_MESSAGE} variant="primary" />`;
     - `<RefreshPoller />`.
 - `WaitingPoolView({ code, full, group, progress, area })`: `full` replaces `guestJoined`.
   - Pair: today's branches, byte-identical.
   - Group not full:
-    - title (PROPOSED) "Nice, you've picked. Now send this to the people you're deciding with.";
-    - subtitle (PROPOSED) "Your cards appear once everyone has picked. Come back to this link on this browser.";
+    - title "Nice, you've picked. Now send this to the people you're deciding with.";
+    - subtitle "Your cards appear once everyone has picked. Come back to this link on this browser.";
     - the area line;
     - `GroupProgress`;
     - `ShareControls showStart={false}`;
     - the poller.
   - Group full:
     - title "Nice, you've picked." with subtitle "Not everyone has picked yet." (spec);
-    - body (PROPOSED) "Your cards appear once everyone has picked. Come back to this link on this browser.";
+    - body "Your cards appear once everyone has picked. Come back to this link on this browser.";
     - the area line;
     - `GroupProgress`;
     - `NudgeButton` "Nudge them" / `NUDGE_PICKED_MESSAGE`;
@@ -81,7 +81,8 @@ Groups see the joined and finished (or picked) counts and group copy on the star
 - "AT27/AT41: group done copy": `waiting.tsx` contains `Not everyone has finished yet.` and `<GroupProgress`, and still contains `They haven't finished yet.` exactly once (pairs).
 - "AT52: group places-waiting copy": `waiting-pool.tsx` contains `Not everyone has picked yet.` and `<GroupProgress`. The pair strings from `places-copy.test.ts` are still present.
 - "pairs unchanged": `share.tsx` still contains `Send this to the person you're deciding with.`.
-- "solo waits on the getting-ready screen": the page's `case "waiting_pool"` block contains `<WaitingPicksView />` under a `kind === "solo"` condition.
+- "AT68: group copy, exact strings": `share.tsx` contains `Send this to the people you're deciding with.`. `waiting.tsx` contains `You're done. Now send this to the people you're deciding with.` and `Come back to this link on this browser to see the results.`. `waiting-pool.tsx` contains `Nice, you've picked. Now send this to the people you're deciding with.` and `Your cards appear once everyone has picked. Come back to this link on this browser.`. Each file still contains its pair strings (`…the person you're deciding with.`, `…to see what you both liked.`, `…once they've picked too. …`).
+- "AT68 (solo) / solo waits on the getting-ready screen": the page's `case "waiting_pool"` block contains `<WaitingPicksView />` under a `kind === "solo"` condition.
 - "R13: counts only from the core": `page.tsx` passes `progress={state.progress}` and builds no count itself (no `.length` inside the waiting and waiting_pool cases except the `full` constant).
 
 Manual (for the PR; three browsers plus one private window):

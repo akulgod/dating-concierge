@@ -4,19 +4,17 @@ Feature: plan-setup (PR 2)
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T08 (PR 1 merged)
-Covers: AT48 (plan part), AT50, and AT32/R36 for the pool (pair outputs unchanged)
+Covers: AT48 (plan part), AT50, AT69, and AT32/R36 for the pool (pair outputs unchanged)
 
 ## Goal
 The places search plan, candidate collection, fairness and person labels work for 1 to 6 people, identified by string keys. For two people the outputs are exactly today's.
 
 ## Context to read first
 - `CLAUDE.md` (real-places notes; *Places sessions*)
-- `.claude/features/plan-setup/spec.md`: R29–R32, D8
+- `.claude/features/plan-setup/spec.md`: R29–R32 (R29 defines "shared" as chosen by at least min(2, N) people), D8, AT69
 - `.claude/features/real-places/spec.md`: R17, R19, R21 (today's pair rules)
 - `src/lib/core/place-search.ts` (`planSearches`, `collectCandidates`, `SearchPerson`, `PlannedSearch`, `ROLE_ORDER`), `src/lib/core/pool.ts` (`enforceFairness`, `labelPeople`, `selectPool`, `FAIR_MIN`, `POOL_SIZE`), `src/lib/core/random.ts`
 - `src/lib/core/place-search.test.ts`, `src/lib/core/pool.test.ts`
-
-**Before starting:** check the product-manager's amended spec R29. The step-1 reading below ("shared" = chosen by at least min(2, N) people) went to them as spec problem 6 on 2026-11-21. If the amendment says otherwise, follow it and tell the senior-developer.
 
 ## Design (copied from plan.md)
 - `export type PersonKey = string`. `SearchPerson = { key: PersonKey; kinds: readonly PlaceKind[]; query: string | null }`, renamed from `role: Role`. `PlannedSearch.servedBy: PersonKey[]`. `Candidate.servedBy: PersonKey[]`.
@@ -66,7 +64,8 @@ The places search plan, candidate collection, fairness and person labels work fo
   - each query search is a single person's query text exactly, and `servedBy` has exactly that person.
 - "identical queries are searched once": three people, two with "Rooftop bar" and "rooftop  bar" → one query search, `servedBy` both (join order).
 - "most-shared kind first, ties fixed per session": three people where `bar` and `cafe` are each chosen by 3. The first search is the same kind on every call with the same session id, and a different session id can pick the other (find such an id in the test).
-- "solo": one person with kinds `[cafe, park]` and a query → `[cafe or park (step 1), query, the other kind]`. No `servedBy` other than that person.
+- "AT69: no shared kind": three people with disjoint kinds (`[bar]`, `[cafe]`, `[park]`), and the second with a query → the first search is that query (`type "query"`), not a kind.
+- "AT69: solo" / "solo": one person with kinds `[cafe, park]` and a query → `[cafe or park (step 1), query, the other kind]`. No `servedBy` other than that person.
 - "deterministic": the same inputs and session id give the same plan; reordering nothing changes nothing.
 
 `pool.test.ts` (add):
