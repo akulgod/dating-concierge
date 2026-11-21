@@ -1,7 +1,7 @@
 # T13: loadSessionView for N: likes, progress, stuck rule
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T09, T12
 Covers: AT47 (stuck rule), plus AT21/AT45/AT52 wiring (progress reaches the page)
@@ -53,3 +53,4 @@ Source check (add to `src/lib/core/pool-state.test.ts` or a new `src/lib/session
 - The swipe reply (T14), UI (T18, T19).
 
 ## Notes / blocked reason
+Done. Source checks live in `pool-state.test.ts`. Only `session-view.ts` calls `isPoolStuck`, so no other callers changed. `progress` is now on SessionView for T18/T19.

@@ -3,9 +3,9 @@
 export const POOL_STUCK_MS = 20_000;
 export type PoolStatus = "pending" | "built" | "fallback";
 
-/** R24: both picks are in and the later one is at least 20 s old. */
-export function isPoolStuck(submittedAt: readonly Date[], now: Date): boolean {
-  if (submittedAt.length < 2) return false;
+/** R24, R28: all N picks are in and the latest one is at least 20 s old. */
+export function isPoolStuck(submittedAt: readonly Date[], groupSize: number, now: Date): boolean {
+  if (submittedAt.length < 1 || submittedAt.length !== groupSize) return false;
   const latest = Math.max(...submittedAt.map((d) => d.getTime()));
   return now.getTime() - latest >= POOL_STUCK_MS;
 }
