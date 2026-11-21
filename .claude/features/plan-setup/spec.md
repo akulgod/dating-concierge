@@ -1,4 +1,4 @@
-# Plan setup: occasion, group size, time window (and sessions for 1 to N people)
+# Plan setup: occasion, group size, time window (and sessions for 1 to 6 people)
 
 Status: draft <!-- draft → approved (user only) → building → shipped -->
 Slug: plan-setup
@@ -6,43 +6,44 @@ Build order: 1 of 10 (GitHub issue #13; feeds #3 planner and #8 group step)
 Depends on: core-loop, preferences, live-match, async-swipe, design-system (shipped); real-places and llm-call-log (built). Touches the same landing screen as area-autocomplete (open PR #12, branch `claude/serene-brahmagupta-s4w231`), so one of the two must be rebased on the other.
 
 ## Summary
-Before a session exists, the creator taps through three playful question screens, one tap each: **What's the occasion?**, **Who's coming?** and **When?** (a predefined block such as "Night out, 7 PM to 1 AM", their own start and end, or "Not sure yet"), then the existing **Where?** screen. The answers are stored with the session and shown to its participants as one summary line; in this slice they don't change the cards. The group-size answer is real (user decision D1): a session holds exactly the chosen number of people, **1 to 6** (Assumption A2), instead of always 2.
+Before a session exists, the creator taps through three playful question screens, one tap each: **What's the occasion?**, **Who's coming?** and **When?** (a predefined block such as "What's a curfew?, 9 PM to 3 AM", their own start and end, or "Not sure yet"), then the existing **Where?** screen. The answers are stored with the session and shown to its participants as one summary line. Visitors see the occasion on the join screen. In this slice the answers don't change the cards. The group-size answer is real (D1, D2): a session holds exactly the chosen number of people, **1 to 6**.
 
-**This is two features in one spec.** (a) The setup questions are small and low-risk. (b) Lifting the 2-person limit changes the security boundary (`resolveView`), matching, live match, the swap round, the places pool and three privacy principles. This spec covers both because the user asked for the limit to go now. It recommends building them as two slices, setup questions first (Q15).
+In a group, a card is a **match when at least 70% of the group liked it**, rounded up: 2 of 2, 3 of 3, 3 of 4, 4 of 5, 5 of 6 (D3). Groups of 3 or more have no live match (D6). On their done screen they see how many people have joined and finished (D7). This is built as **two PRs from this one spec** (D16). PR 1 ships the setup questions, with every session still a pair. PR 2 ships sessions of 1 to 6.
 
-**This changes CLAUDE.md principles 2, 3 and 4** and the *Roles* section (wording in *Proposed copy*), and supersedes parts of core-loop, async-swipe, live-match and real-places for sessions with 1 or 3+ people (*Changes to earlier specs*). Sessions of exactly 2 people, old and new, behave exactly as today.
+**This changes CLAUDE.md principles 2, 3 and 4** and the *Roles* section (wording in *Proposed copy*). It also supersedes parts of core-loop, async-swipe, live-match and real-places for sessions with 1 or 3+ people (*Changes to earlier specs*). Pairs, old and new, behave as today, except for the summary line, the occasion on the join screen and the pre-filled Swipe again flow (R35 to R37).
 
 ## Problem & users
-- **Creator:** wants to plan something specific, such as a birthday night out with 4 friends, a date or a solo afternoon. Today every session is "two people, any time", so a group of 4 can't use it at all, and someone alone has to fake a second person.
-- **Guest:** one of up to 5 people (Assumption A2) who join through the link, with no account. Each wants the same as today: say no without pressure, and see only what the group agrees on.
-- **Visitor:** anyone else with the link. They still see only join, full, expired or not-found, and learn nothing about the occasion, time, area or group.
+- **Creator:** wants to plan something specific, such as a birthday night out with 4 friends, a date or a solo afternoon. Today every session is "two people, any time". A group of 4 can't use the app at all, and someone alone has to fake a second person.
+- **Guest:** one of up to 5 people who join through the link, with no account. Each wants the same as today: to say no without being singled out, and to see only what the group agrees on.
+- **Visitor:** anyone else with the link. Before joining, they see the join screen with the occasion (D12). Otherwise they see only full, expired or not-found, and learn nothing about the time, area or group.
 
 What goes wrong today: a plan starts with a single "Where?" field and a fixed pair. The app doesn't know what the plan is for or when it happens, which the planner (#3) and group step (#8) need, and groups other than pairs are impossible.
 
 ## Scope
 **In scope**
-- Three question screens before the existing Where? screen, with fixed v1 lists (*Fixed lists*).
-- Storing occasion, group size and time window with the session, and showing a one-line summary to participants.
-- Sessions of 1 to 6 people: joining, full, waiting, nudges, matching, near-misses, live match, the curated swap round and the places pool generalised to N people.
-- Solo sessions (N = 1): no link sharing, results are the person's own likes.
-- Keeping every 2-person session (pre-deploy and new) behaving and reading exactly as today.
+- Three question screens before the existing Where screen, with the v1 lists in *Fixed lists* (D15).
+- Storing occasion, group size and time window with the session. Showing a summary line to participants, and the occasion on the join screen.
+- Sessions of 1 to 6 people. This covers joining, full, waiting, joined and finished counts, the 70% match rule, near-misses, the curated swap round and the places pool, all generalised to N people. There is no live match in groups.
+- Solo sessions (N = 1): no link sharing; results are the person's own likes.
+- "Swipe again" opening the setup pre-filled with the previous answers.
 - CLAUDE.md principle, role and architecture updates, and history lines in earlier specs.
+- Two build slices (D16, R44).
 
 **Out of scope** (this feature)
 - Using occasion or time to choose, filter or rank cards (the planner, #3), opening hours, splitting the time into blocks.
 - A calendar date or day of the week; time zones.
 - Inviting by anything other than the link; saved friend or group profiles (#8); accounts (#7).
 - Changing the group size, leaving, or removing someone after create.
-- Showing results before everyone has finished, or "go with who's here" (Q3 option b, *Later*).
-- Showing like counts, vote tallies or rankings by number of likes.
-- Groups above the upper bound (Q1).
+- Showing results before everyone has finished, or closing the group early (D4).
+- Showing like counts, vote tallies, or which matches were unanimous.
+- Groups above 6 (D2).
 - Sending occasion, group size or time window to OpenAI, Google or analytics.
+- Live match in groups of 3 or more (D6).
 
 **Later**
 - Planner (#3) reads occasion and time window.
-- "Go with who's here": the creator closes the group early (Q3).
+- "Go with who's here": the creator closes the group early.
 - Pre-selecting the group size from the occasion (e.g. Date → 2).
-- Larger "party" groups, if the upper bound proves too low.
 - Creator can remove a person or reset a spot (needs some identity, #7).
 - Retiring 2-person-only code paths once no pre-deploy session is alive (7 days after deploy).
 
@@ -51,100 +52,149 @@ What goes wrong today: a plan starts with a single "Where?" field and a fixed pa
 - As a creator planning alone, I want to swipe on my own without sharing a link, and see what I liked.
 - As a creator of a double date, I want exactly 4 people to be able to join, and nobody else.
 - As a guest in a group, I want to say no to an idea without anyone learning it was me.
-- As anyone in a group, I want to see only the ideas everybody liked.
+- As anyone in a group, I want to see the ideas most of us liked, without one "no" blocking everything.
+- As someone who got the link, I want to see what the occasion is before I join.
 
 ## Decisions
 - **D1 (user, 2026-11-21):** the group-size answer is real. Lift the 2-person limit now: a session allows the chosen number of people, including solo = 1. Legacy 2-person sessions must keep working. Principles 2 to 4 must be amended explicitly.
 
+Answers to the first draft's open questions (user, 2026-11-21):
+- **D2 (Q1) Upper bound:** 6 people.
+- **D3 (Q2) Match rule:** not unanimous. A card is a match when at least 70% of the group liked it. The share is one configurable constant in `src/lib/core` (no env var). Rounded up, this gives: pair 2 of 2, 3 people 3 of 3, 4 people 3 of 4, 5 people 4 of 5, 6 people 5 of 6. Privacy impact: in groups of 4 to 6, a match can include a pass, so a match no longer means everyone said yes; nobody learns who passed (*Privacy & safety review*, principle 2).
+- **D4 (Q3) No-shows:** results wait for all N to join and finish.
+- **D5 (Q4) Near-misses:** the top-liked cards below the match threshold, with no counts.
+- **D6 (Q5) Live match:** none in groups of 3 or more. Pairs keep today's live match unchanged.
+- **D7 (Q6) Join status:** participants see the joined count and "x of N finished". This has a privacy and pressure impact (principle 3).
+- **D8 (Q7) Places search:** at most 3 searches; each person is served by at least min(3, ⌊8 / N⌋) cards.
+- **D9 (Q8) Curated fallback:** a swap round of the unseen cards from everyone else's decks.
+- **D10 (Q9) Solo results:** the cards you liked, in deck order.
+- **D11 (Q10) Occasion and time:** stored, and shown in the summary line.
+- **D12 (Q11) Join screen:** shows the occasion only, to visitors before joining. Anyone the link is forwarded to sees it.
+- **D13 (Q12) Swipe again:** the full setup again, pre-filled with the previous answers.
+- **D14 (Q13) Time rules:** 30-minute steps, 1 to 12 hours, crossing midnight allowed, no date; setup answers are lost on reload.
+- **D15 (Q14) v1 lists:** as proposed in *Fixed lists*.
+- **D16 (Q15) Shipping:** one spec, two PRs. PR 1 = setup questions, sessions stay pairs. PR 2 = groups of 1 to 6.
+
 ## Terms
-- **N:** the session's group size, fixed at create. Pre-deploy sessions have N = 2.
+- **N:** the session's group size, fixed at create. Pre-deploy sessions, and every session created by PR 1, have N = 2.
 - **Solo** = N 1; **pair** = N 2; **group** = N 3 to 6.
 - **Participant:** the creator or a guest of the session. **Everyone** = all N participants.
 - **Group full:** N participants have joined.
+- **T(N), the match threshold:** the smallest number of likes that is at least the match share × N, that is, ⌈share × N⌉, with share = 0.7 (D3). T(1) = 1, T(2) = 2, T(3) = 3, T(4) = 3, T(5) = 4, T(6) = 5.
+- **Like count of a card:** how many participants liked it.
 
 ## Requirements
 
 ### A. Setup questions
-- **R1** Tapping Start on the landing page opens the setup: four screens in this fixed order: Occasion, Who's coming, When, Where (**Assumption A1**). Where is today's area screen with today's rules (real-places R1 to R4). The session is created only when Where is confirmed; nothing is sent to the server before then.
-- **R2** Each question screen shows one question, a step indicator ("1 of 4" to "4 of 4"), and large tappable tiles with an emoji and a short label (*Fixed lists*, *Proposed copy*). Tapping a tile moves to the next screen at once, with no Next button, except where R4 and R5 need a confirm. A Back control on screens 2 to 4 returns to the previous screen with the earlier answer shown as selected. Tiles work by touch, mouse and keyboard, and screen readers announce the question and each tile's label.
+- **R1** Tapping Start on the landing page opens the setup: Occasion, Who's coming, When, then Where, in that fixed order (**Assumption A1**). Where is today's area screen with today's rules (real-places R1 to R4). The session is created only when Where is confirmed; nothing is sent to the server before then.
+- **R2** Each question screen shows one question, a step indicator ("1 of 4" to "4 of 4"; "1 of 3" to "3 of 3" in PR 1, R44), and large tappable tiles with an emoji and a short label (*Fixed lists*, *Proposed copy*). Tapping a tile moves to the next screen at once, with no Next button, except where R4 and R5 need a confirm. A Back control on every screen after the first returns to the previous screen, with the earlier answer shown as selected. Tiles work by touch, mouse and keyboard, and screen readers announce the question and each tile's label.
 - **R3** **Occasion:** exactly one of the v1 occasions (*Fixed lists*). No free text.
-- **R4** **Who's coming:** exactly one of: Just me (1), The two of us (2), Double date (4), or A group, which shows a − / + control from 3 to 6 (starting at 3) and a confirm button. The group size is a whole number from 1 to 6. Any combination of occasion and group size is allowed (**Assumption A3**).
-- **R5** **When:** exactly one of the predefined blocks (*Fixed lists*), **Not sure yet** (no time window), or **Pick my own**, which shows a start and an end time in 30-minute steps and a confirm button. For Pick my own:
+- **R4** **Who's coming:** exactly one of these tiles: Just me (1), The two of us (2), Double date (4), or A group. A group shows a − / + control from 3 to 6 (starting at 3) and a confirm button. The group size is a whole number from 1 to 6 (D2). Any combination of occasion and group size is allowed (**Assumption A3**).
+- **R5** **When** (D14): exactly one of the predefined blocks (*Fixed lists*), **Not sure yet** (no time window), or **Pick my own**. Pick my own shows a start and an end time in 30-minute steps and a confirm button:
   - an end earlier than the start means the next day ("9 PM to 2 AM" is 5 hours);
-  - the window must be at least 1 hour and at most 12 hours; equal start and end, or anything outside 1 to 12 hours, shows the inline error in *Proposed copy* and doesn't move on;
-  - times are local wall-clock times with no date and no time zone, shown exactly as chosen (**Assumption A4**).
-- **R6** The server validates all three answers when it creates the session, against the same fixed lists and rules. If any is missing or invalid, no session is created, no Google or OpenAI call is made, and the creator sees the generic create error (*Proposed copy*) on the Where screen with their answers kept. Answers are kept while moving Back and forward within the setup, and are lost on a page reload (**Assumption A5**).
-- **R7** The answers must never appear in any URL (path, query or fragment), page title, metadata, share or nudge message, server log or analytics event. Moving between setup screens must not create separate analytics page views that reveal an answer.
-- **R8** Occasion, group size and time window are stored with the session and can't be changed after create. They're shown only to the session's participants, as one summary line on the start, picks, waiting-for-picks, waiting-for-pool, done and results screens (*Proposed copy*, **Assumption A6**). They never appear on the join, full, expired or not-found screens.
-- **R9** In this slice, occasion and time window don't change which cards anyone gets, the deck size, the pool, the searches or the ranking, and aren't sent to OpenAI, Google or any other third party. Group size changes only who can join and how waiting, matching and results work (sections B to F).
+  - the window must be at least 1 hour and at most 12 hours. Equal start and end, or anything outside 1 to 12 hours, shows the inline error in *Proposed copy* and doesn't move on;
+  - times are local wall-clock times with no date and no time zone, shown exactly as chosen.
+- **R6** The server validates all answers when it creates the session, against the same fixed lists and rules. If any answer is missing or invalid, no session is created and no Google or OpenAI call is made. The creator sees the generic create error (*Proposed copy*) on the Where screen, with their answers kept. Answers are kept while moving Back and forward within the setup, and are lost on a page reload (D14).
+- **R7** The answers must never appear in any URL (path, query or fragment), page title, metadata (including link-preview tags), share or nudge message, server log or analytics event. Moving between setup screens must not create separate analytics page views that reveal an answer.
+- **R8** Occasion, group size and time window are stored with the session and can't be changed after create (D11). They're shown only to the session's participants, as one summary line on the start, picks, waiting-for-picks, waiting-for-pool, done and results screens (*Proposed copy*). The only exception is the occasion on the join screen (R12). None of them appears on the full, expired or not-found screens.
+- **R9** In this slice, occasion and time window don't change which cards anyone gets, the deck size, the pool, the searches or the ranking. They aren't sent to OpenAI, Google or any other third party. Group size changes only who can join and how waiting, matching and results work (sections B to F).
 
-### B. Group size and joining
-- **R10** A session holds at most N participants: the creator plus up to N − 1 guests. While fewer than N have joined, a visitor opening the link sees the join screen; once the group is full, a visitor sees "This session is full". A solo session is full from the moment it's created.
-- **R11** Joining is first come, first served: the first N − 1 different browsers to tap Join become guests. Concurrent joins must never produce more than N participants; a browser that loses the race sees the full screen. A browser that is already a participant and taps Join again (for example from an old tab) keeps its one spot and is taken to its current screen.
-- **R12** The join screen is the same for every session as today: it shows nothing about the occasion, time window, area, group size, how many have joined, or anything about anyone (**Assumption A7**).
-- **R13** While the group isn't full, participants (never visitors) see how many have joined out of N on the start and done screens and the waiting-for-picks screen (*Proposed copy*, **Assumption A8**). No screen shows how many people have picked, swiped or finished, or which ones.
-- **R14** Nobody can leave a session or be removed from it, and N can't change. A group that never fills, or where someone never finishes, gets no results; it expires after 7 days like any session (**Assumption A9**, Q3).
-- **R15** **Solo:** the creator goes from Where straight to the picks screen. A solo session shows no start screen, share link, nudge or join screen to its creator, has no round 2 and no live match, and its results show as soon as the creator finishes swiping (R21).
-- **R16** **Start and done screens for N ≥ 2:** the start screen (async-swipe R1) shows on reopen before picking while the group isn't full. The done screen and the waiting-for-picks screen show the share link (Copy link, Share) while the group isn't full, and the status line and nudge once it is (*Proposed copy*). For N = 2 this is exactly today's behaviour.
+### B. Group size, joining and progress
+- **R10** A session holds at most N participants: the creator plus up to N − 1 guests. While fewer than N have joined, a visitor opening the link sees the join screen. Once the group is full, a visitor sees "This session is full". A solo session is full from the moment it's created.
+- **R11** Joining is first come, first served: the first N − 1 different browsers to tap Join become guests. Concurrent joins must never produce more than N participants, and a browser that loses the race sees the full screen. A browser that is already a participant and taps Join again (for example from an old tab) keeps its one spot and is taken to its current screen.
+- **R12** **Join screen (D12):** for a session with an occasion, the join screen shows that occasion's emoji and label (*Proposed copy*) together with today's join content. Groups get the group wording of the join line (*Proposed copy*). It shows nothing about the time window, area, group size, how many have joined, or anyone in the session. Anyone who opens the link while the group isn't full sees the occasion, including people the link was forwarded to. The occasion never appears in the page title, metadata or link-preview tags. Sessions with no occasion (pre-deploy sessions, R35) show today's join screen unchanged.
+- **R13** **Progress counts in groups (D7):** in a group session, a participant's done screen shows:
+  - "x of N here" while the group isn't full;
+  - "y of N finished", where y is how many participants have finished the current round (**Assumption A17**).
+
+  The counts update within 5 seconds, as the done screen does today. No screen shows which participants have joined or finished. No screen shows how many have picked, except as R33 says. The swipe screen shows no count (**Assumption A18**). Pairs keep today's done screen (**Assumption A18**). Solo shows no counts.
+- **R14** Nobody can leave a session or be removed from it, and N can't change. A group that never fills, or where someone never finishes, gets no results; it expires after 7 days like any session (D4).
+- **R15** **Solo:** the creator goes from Where straight to the picks screen. A solo session never shows its creator a start screen, share link, nudge, join screen or counts. It has no round 2 and no live match, and its results show as soon as the creator finishes swiping (R21).
+- **R16** **Start and done screens for N ≥ 2:** the start screen (async-swipe R1) shows on reopen before picking while the group isn't full. While the group isn't full, the done screen and the waiting-for-picks screen show the share link (Copy link, Share). Once it's full, they show the status line and the nudge instead (*Proposed copy*). In groups, the R13 counts show alongside. For pairs this is exactly today's behaviour.
 
 ### C. Matching and results
-- **R17** A **match** is a card that every participant liked (**Assumption A10**, Q2). For N = 2 this is today's rule.
-- **R18** Results unlock only when the group is full and every participant has finished (round 1 with a match, or round 2, or the shared deck or pool). Until then nothing anyone sees depends on anyone else's swipes, except the live match in R26.
-- **R19** **Near-misses (N ≥ 2):** when there are no matches, near-misses are the cards liked by the largest number of participants, among cards liked by at least one (**Assumption A11**, Q4). They're shown with no counts and no names, with "Swipe again". For N = 2 this is exactly today's "exactly one liked". If nobody liked anything, results say so and show only "Swipe again".
-- **R20** Results never show how many people liked a card, who liked it, who passed, or which deck or round it came from. Everyone sees the same lists in the same order (deck or pool order, then as async-swipe A1).
-- **R21** **Solo results** list the cards the creator liked, in deck or pool order, under a solo heading (*Proposed copy*, **Assumption A12**, Q9). With no likes they say so and offer "Swipe again". No near-misses.
-- **R22** The results nudge (async-swipe R17) shows only to the participant who finished last among everyone, judged by finish times only, with the group button label for N ≥ 3 and today's message (*Proposed copy*). Solo has no nudge.
+- **R17** **Match rule (D3):** a card is a match when its like count is at least T(N) (*Terms*). The share (0.7) is one constant in the pure core rules; changing it changes this spec and principle 2, so it needs the user's OK. The constant must be greater than 0.5 and at most 1, and an automated test checks this (**Assumption A19**). Any value in that range keeps pairs at 2 of 2 and makes every match a majority.
+- **R18** Results unlock only when the group is full and every participant has finished (D4). "Finished" means: round 1 if it had a match, round 2 otherwise, or the shared deck or pool. Until then, nothing anyone sees depends on anyone else's swipes, except the pair live match (R27) and the counts (R13).
+- **R19** **Near-misses (D5):** when there are no matches and N ≥ 2, near-misses are the cards with the highest like count, among cards liked by at least one person. All of them are below T(N) by definition. They're shown with no counts and no names, with "Swipe again". For pairs this is exactly today's "exactly one liked" rule. If nobody liked anything, results say so and show only "Swipe again".
+- **R20** Results never show how many people liked a card, who liked it, who passed, whether a match was unanimous, or which deck or round it came from (**Assumption A20**). Everyone sees the same lists in the same order (deck or pool order, then as async-swipe A1).
+- **R21** **Solo results (D10)** list the cards the creator liked, in deck or pool order, under the solo heading (*Proposed copy*). With no likes, they say so and offer "Swipe again". There are no near-misses.
+- **R22** The results nudge (async-swipe R17) shows only to the participant who finished last among everyone, judged by finish times only. In groups it uses the group button label and today's message (*Proposed copy*). Solo has no nudge.
+- **R23** In groups, the matches heading uses the group wording (*Proposed copy*, **Assumption A20**), which doesn't claim that everyone said yes. Pairs keep "You both said yes to:".
 
 ### D. Curated sessions (no built pool): rounds
-- **R23** Round 1 is unchanged: each participant swipes their own 5-card deck. The system decides between results and round 2 only once everyone has finished round 1. A round-1 match is a card in every participant's deck that everyone liked.
-- **R24** **Round 2 (N ≥ 3)** (**Assumption A13**, Q8): if there's no round-1 match, each participant's round-2 cards are every card in any other participant's deck that they haven't swiped, ordered by those participants' join order and then deck order, with duplicates once. Finishing, empty round 2 and the round-2 screen line follow async-swipe R9 and R10. Matches and near-misses are computed over the union of all decks. For N = 2 round 2 is exactly today's.
-- **R25** The done screen in any round, for N ≥ 3, shows "Not everyone has finished yet." and never says who, how many, or which round anyone is in (async-swipe R14, R15 generalised).
+- **R24** Round 1 is unchanged: each participant swipes their own 5-card deck. The system decides between results and round 2 only once everyone has finished round 1. There's a round-1 match when some card's round-1 like count is at least T(N).
+- **R25** **Round 2 for groups (D9):** if there's no round-1 match, each participant's round-2 cards are every card in any other participant's deck that they haven't swiped. They're ordered by those participants' join order and then by deck order, with duplicates shown once. Finishing, the empty round 2 and the round-2 screen line follow async-swipe R9 and R10. Matches and near-misses are computed over the union of all decks. For pairs, round 2 is exactly today's.
+- **R26** In any round, the group done screen shows "Not everyone has finished yet." with the R13 counts. It never says who, or which round any one person is in.
 
 ### E. Live match
-- **R26** In a pair or group, the "It's a match!" pop-up fires when a participant's saved like makes a card liked by everyone, that is, when every other participant's like on that card was saved strictly before the caller's (**Assumption A14**, Q5). Only the last liker sees it; everyone else sees nothing live. For N = 2 this is today's rule. In a group the pop-up uses the group footnote (*Proposed copy*). Solo has no live match.
-- **R27** The reply to a pass, and to a like that doesn't complete "everyone liked it", must be identical whatever anyone else did with that card (live-match R4). The check reads only the other participants' saved answers for that one card, only for a like, only in the `swipe` view and only for a card in the caller's current round.
+- **R27** **Pairs** keep today's live match unchanged (live-match R1 to R16, async-swipe R19, real-places R31). **Groups of 3 or more and solo sessions have no live match (D6).** In those sessions, the reply to a swipe must never depend on anyone else's answers. The server must not read any other participant's swipe while handling a swipe.
 
 ### F. Places sessions (resolved area)
-- **R28** The pool is decided exactly once, starting when every participant's picks are stored, which requires the group to be full. In a solo session it starts when the creator's picks are stored. The 10-second and 20-second rules of real-places R24 count from the last participant's picks being stored.
-- **R29** At most 3 place searches per pool, for every N (**Assumption A15**, Q7). They're chosen in this order until 3 are chosen: the kind shared by the most people's chips (ties in a random order fixed per session); each person's stored query, one search each, in a random order fixed per session; the other kinds by how many people chose them; the remaining kinds, rotating across people. Identical searches are made once.
-- **R30** The ranking call (real-places R19) sends each person's chip names and stored raw free text labelled only "person 1" to "person N", in a random order fixed per session, and nothing else new. It's still one call per pool.
-- **R31** **Fairness:** if a person has at least k eligible candidates serving them, they must be served by at least k of the 8 cards, where k = 3 for N = 2, 2 for N = 3 or 4, and 1 for N = 5 or 6 (k = min(3, ⌊8 / N⌋)). Solo has no fairness rule. A card can serve several people.
-- **R32** The pool has exactly 8 cards for every N, with no round 2, as today.
-- **R33** The places waiting screen (real-places R13) shows the share link while the group isn't full; once it is, it shows "Not everyone has picked yet." and the nudge for N ≥ 3, and today's copy for N = 2. Solo goes from picks straight to the pool waiting screen and then to card 1.
-- **R34** Each participant's raw free text and query are stored and erased exactly as real-places R10 and R11 say, for each of the N participants. In a group that waits for a late picker, the earlier pickers' texts are stored until the pool is decided or the cleanup after expiry (at most 7 days plus up to a day, unchanged).
+- **R28** The pool is decided exactly once, starting when every participant's picks are stored, which requires the group to be full. In a solo session it starts when the creator's picks are stored. The 10-second and 20-second rules of real-places R24 count from the moment the last participant's picks are stored.
+- **R29** **Searches (D8):** at most 3 place searches per pool, for every N. They're chosen in this order until 3 are chosen:
+  1. the kind shared by the most people's chips (ties in a random order fixed per session);
+  2. each person's stored query, one search each, in a random order fixed per session;
+  3. the other kinds, by how many people chose them;
+  4. the remaining kinds, rotating across people.
 
-### G. Existing sessions and pairs
-- **R35** Sessions created before deploy are pairs with no setup answers. They behave exactly as today on every screen, with today's copy, and show no summary line.
-- **R36** A new pair session behaves exactly as today except for the summary line (R8): the same screens, copy, rules, round 2, live match and pool.
-- **R37** "Swipe again" (and "Start a new one" from results) creates a new session with the same occasion, group size and time window as the old one, the area as today (real-places R32, R48), and the person who tapped it as creator, without showing the setup screens (**Assumption A16**, Q12). From a pre-deploy session it creates a pair session with the occasion and time window unset, which shows no summary line. "Start a new one" from the expired, not-found and full screens opens the full setup.
+  Identical searches are made once.
+- **R30** The ranking call (real-places R19) sends each person's chip names and stored raw free text, labelled only "person 1" to "person N" in a random order fixed per session. It sends nothing else new, and it's still one call per pool.
+- **R31** **Fairness (D8):** let k = min(3, ⌊8 / N⌋): 3 for N = 2, 2 for N = 3 or 4, and 1 for N = 5 or 6. If a person has at least k eligible candidates serving them, they must be served by at least k of the 8 cards. A card can serve several people. Solo has no fairness rule.
+- **R32** The pool has exactly 8 cards for every N, with no round 2, as today. Its matches and near-misses follow R17 and R19.
+- **R33** The places waiting screen (real-places R13) shows the share link while the group isn't full. Once it's full, groups see "Not everyone has picked yet." and the nudge, and pairs see today's copy. Groups also see "x of N here" while the group isn't full, and no picked count (**Assumption A21**). Solo goes from picks straight to the pool waiting screen and then to card 1.
+- **R34** Each participant's raw free text and query are stored and erased exactly as real-places R10 and R11 say, for each of the N participants. If a group waits for a late picker, the earlier pickers' texts stay stored until the pool is decided, or until the cleanup after expiry (at most 7 days plus up to a day, unchanged).
 
-### H. Privacy, cost and housekeeping
+### G. Existing sessions, pairs and Swipe again
+- **R35** Sessions created before deploy are pairs with no setup answers. They behave exactly as today on every screen, with today's copy, including the join screen. They show no summary line.
+- **R36** A new pair session behaves exactly as today except for the summary line (R8), the occasion on the join screen (R12) and Swipe again (R37). The screens, copy, rules, round 2, live match and pool are unchanged.
+- **R37** **Swipe again (D13):** "Swipe again" (and "Start a new one" from results) opens the setup at Occasion, pre-filled with the old session's answers. Each pre-filled answer shows as selected and can be changed, and Where is pre-filled with the stored area text (**Assumption A22**).
+  - Confirming creates a new session, with the person who tapped as its creator.
+  - If the area text is unchanged, the stored area is reused under real-places R32 and R48. If it was edited, it's resolved again under real-places R3.
+  - From a pre-deploy session, only Where is pre-filled.
+  - Only the participant who tapped receives the pre-filled answers, and they're never put in a URL (R7). After a reload, the setup starts empty at Occasion (D14).
+  - "Start a new one" from the expired, not-found and full screens opens an empty setup.
+
+### H. Privacy, cost, housekeeping and slicing
 - **R38** The feature collects nothing typed, and no names, contact details, dates, location beyond today's area, or accounts. It adds no dependency, env var, hosted service, cookie or analytics event.
-- **R39** Failures are logged only through fixed `logEvent` names; no log, error message or analytics event contains an answer, a group size together with a session, or anything about who joined.
-- **R40** Cost limits per session: at most N free-text calls (one per participant, unchanged per person); for a places session, at most 1 area lookup at create, 3 place searches and 1 ranking call; details and photo fetches as real-places R40 per participant view (so up to N times a pair's per-session total). Spend stays capped only by the OpenAI budget and Google Cloud quotas.
-- **R41** Visitors, participants of other sessions and anyone on an expired or unknown link still can't see any session data or trigger any Google or OpenAI call (real-places R35, core-loop R5).
-- **R42** Occasion, group size and time window are deleted with the session (7-day expiry plus daily cleanup).
-- **R43** The PR that builds this feature must update CLAUDE.md principles 2, 3 and 4 and *Roles* with the wording in *Proposed copy*, *Current status*, the architecture notes on roles, `unique(session_id, role)`, `resolveView`, `computeResults`, `rounds.ts`, `isLiveMatch` and the pool build, and add a dated history line to the core-loop (R4, R5, R12 to R14), async-swipe (R8 to R17), live-match (R1, R3, R4, R6) and real-places (R13, R15, R17, R19, R21, R24) specs naming what this spec changes for sessions with N other than 2.
+- **R39** Failures are logged only through fixed `logEvent` names. No log, error message or analytics event contains an answer, a group size together with a session, a count, or anything about who joined.
+- **R40** Cost limits per session:
+  - at most N free-text calls (one per participant, unchanged per person);
+  - for a places session, at most 1 area lookup at create, 3 place searches and 1 ranking call. A Swipe again with an edited area makes 1 new lookup;
+  - details and photo fetches as real-places R40 per participant view, so up to N times a pair's per-session total.
 
-## Changes to earlier specs (for N ≠ 2 only; N = 2 is unchanged)
+  Spend stays capped only by the OpenAI budget and Google Cloud quotas.
+- **R41** Visitors, participants of other sessions, and anyone on an expired or unknown link still can't see session data beyond the occasion on the join screen (R12). They can't trigger any Google or OpenAI call (real-places R35, core-loop R5).
+- **R42** Occasion, group size and time window are deleted with the session (7-day expiry plus the daily cleanup).
+- **R43** The PR that ships each part must update CLAUDE.md for that part:
+  - principles 2, 3 and 4 and *Roles*, with the wording in *Proposed copy* (in PR 2);
+  - *Current status*;
+  - the architecture notes on roles, `unique(session_id, role)`, `resolveView`, `computeResults`, `rounds.ts`, `isLiveMatch` and the pool build.
+
+  It must also add a dated history line, naming what this spec changes, to: core-loop (R4, R5, R12 to R15), async-swipe (R8 to R17, R24), live-match (R15 for groups) and real-places (R13, R15, R17, R19, R21, R24, R32).
+- **R44** **Slices (D16).** PR 1 ships R1 to R9, R12, R35 to R39 and R42: the setup questions, summary line, occasion on the join screen and pre-filled Swipe again. In PR 1 every session is a pair, and Who's coming isn't shown, so the setup has 3 question-and-Where screens and N is 2 (**Assumption A23**). PR 2 ships the rest, adds the Who's coming screen, and changes the step indicator to 4 steps.
+
+## Changes to earlier specs (for N ≠ 2 only, except where noted)
 | Earlier rule | Change |
 |---|---|
 | core-loop R4, R5 (one guest; exactly 2 participants) | up to N − 1 guests; full at N (R10, R11) |
-| core-loop R12 to R14, async-swipe R11 (match = both liked; near-miss = exactly one) | everyone liked; near-misses = top like count (R17, R19) |
-| async-swipe R8 to R10 (round 2 = the other's deck) | union of others' decks (R24) |
-| async-swipe R13 to R17 (done screen, nudges, finished last) | group copy, joined count, last of N (R13, R16, R22, R25) |
-| live-match R1, R3, R4, R6 ("the other person") | every other participant (R26, R27) |
+| core-loop R12 to R14, async-swipe R11 (match = both liked; near-miss = exactly one) | like count ≥ T(N); near-misses = top like count below it (R17, R19). Same results for pairs |
+| core-loop R15, real-places R32 (Swipe again creates a session at once) | **all new sessions, pairs included:** opens the pre-filled setup (R37) |
+| join screen (core-loop R4, today's copy) | **all sessions with an occasion, pairs included:** shows the occasion (R12) |
+| async-swipe R8 to R10 (round 2 = the other's deck) | union of others' unseen cards (R25) |
+| async-swipe R13 to R17 (done screen, nudges, finished last) | group copy, joined and finished counts, last of N (R13, R16, R22, R26) |
+| live-match R15 (applies to every session) | pairs only (R27) |
 | real-places R13, R15, R17, R19, R21, R24 | N people (R28 to R33) |
 
 ## Impact on existing code (non-binding notes for the senior-developer)
-- **`resolveView`** (security boundary): `join` / `full` decided by joined count versus N instead of "guest exists"; "other finished" becomes "everyone finished"; share and done screens switch on group full. Solo needs its own path (no share, no join). Must stay a pure function with N and the participant list as inputs.
-- **`computeResults`, `hasRound1Match`, `round2Cards`, `unionDecks`, `isLastFinisher`, `deriveSessionState`, `needsLikes`:** all take exactly two people today (creator/guest or A/B). They need N-person versions; the N = 2 output must equal today's (a property test is the natural check).
-- **`isLiveMatch` / `handleSwipe`:** today read one other participant's swipe; they'd read N − 1 for one card.
-- **Schema:** `participants.role in ('creator','guest')` with `unique(session_id, role)` is the current 2-person guard, and `insertGuest` relies on that constraint's name to detect a lost race. A capacity rule (one creator, at most N rows per session) must be enforced atomically in the database. Sessions gain group size (default 2 for existing rows), occasion and time window.
-- **Pool build / ranking:** `rank.ts` prompt labels and the R17 search plan, and fairness in `pool.ts`, are pair-specific.
-- **Copy:** done, nudge, waiting and pop-up copy are written for "them"; group copy is new, pair copy must stay byte-identical (existing copy tests).
-- **Landing:** `create-form.tsx` and `createSession` change; area-autocomplete (PR #12) changes the same field.
-- **Polling:** the waiting screens' 5-second poll is per participant; N pollers per session instead of 2.
+- **`resolveView`** (the security boundary): `join` / `full` are decided by the joined count against N, instead of "guest exists". "Other finished" becomes "everyone finished", and the share and done screens switch on group full. Solo needs its own path (no share, no join). It must stay a pure function, with N and the participant list as inputs. The done view needs the joined and finished counts as inputs for groups only.
+- **`computeResults`, `hasRound1Match`, `round2Cards`, `unionDecks`, `isLastFinisher`, `deriveSessionState`, `needsLikes`:** these assume exactly two people today. They need N-person versions with a threshold, and the output for N = 2 must equal today's (a property test is the natural check). The share constant lives in `src/lib/core`.
+- **`isLiveMatch` / `handleSwipe`:** unchanged for pairs. For N ≠ 2 they must skip the other-participant read entirely (R27).
+- **Schema:** the current 2-person guard is `participants.role in ('creator','guest')` with `unique(session_id, role)`. `insertGuest` relies on that constraint's name to detect a lost race. A capacity rule (one creator, at most N rows per session) must be enforced atomically in the database. Sessions gain group size (default 2 for existing rows), occasion and time window.
+- **Join view:** it gets the occasion only. It must not receive any other session field.
+- **Pool build / ranking:** the `rank.ts` prompt labels, the R17 search plan and the fairness rule in `pool.ts` are all pair-specific.
+- **Copy:** the done, nudge, waiting, join and results-heading copy is written for "them" or "both". Group copy is new, and pair copy must stay byte-identical (existing copy tests).
+- **Landing and Swipe again:** `create-form.tsx`, `createSession` and the results Swipe again form all change. Area-autocomplete (PR #12) changes the same field.
+- **Polling:** the waiting screens' 5-second poll is per participant, so a session has N pollers instead of 2.
 
 ## Cost and latency with N people
 | Per session | Solo | Pair (today) | 4 | 6 |
@@ -155,115 +205,136 @@ What goes wrong today: a plan starts with a single "Where?" field and a fixed pa
 | Place Details (≈ 8 cards + up to 8 result rows per person, more on reloads) | ≈ 16 | ≈ 32 | ≈ 64 | ≈ 96 |
 | Waiting-screen polls (every 5 s per waiting person) | 0 | ≤ 2 | ≤ 4 | ≤ 6 |
 
-Pool-build latency is about the same as a pair's (the ranking prompt grows by up to 4 × 200 characters of free text). The real delay in a group is waiting for the slowest person to join and pick, which this spec doesn't shorten (Q3). Place Details at about 6 × a Text Search (CLAUDE.md) makes details the main Google cost, and it grows linearly with N.
+Pool-build latency is about the same as a pair's: the ranking prompt grows by up to 4 × 200 characters of free text. The real delay in a group is waiting for the slowest person to join and pick (D4). Place Details costs about 6 × a Text Search (CLAUDE.md), so details are the main Google cost, and they grow linearly with N.
 
 ## Data & visibility
 | Data | Collected from | Who can see it | Retention / deletion |
 |------|----------------|----------------|----------------------|
-| Occasion (one of a fixed list) | creator, setup | the session's participants (summary line) | deleted with the session |
-| Group size N (1 to 6) | creator, setup | participants (summary line, "x of N here"); visitors infer only "not full" vs "full" | deleted with the session |
+| Occasion (one of a fixed list) | creator, setup | participants (summary line); **anyone with the link while the group isn't full** (join screen) | deleted with the session |
+| Group size N (1 to 6) | creator, setup | participants (summary line, counts); visitors learn only "not full" or "full" | deleted with the session |
 | Time window (start and end, or none) | creator, setup | participants (summary line) | deleted with the session |
-| Joined count | derived | participants, while not full | not stored separately |
-| Area, picks, free text, query, decks, swipes, pool | as today | as today; now up to 6 participants see the area | as today |
+| Joined count, finished count (groups) | derived | participants, on the done screen (joined count also while the places pool waits) | not stored separately |
+| Pre-filled answers on Swipe again | the old session | only the participant who tapped Swipe again, in their browser | browser memory only; gone on reload |
+| Area, picks, free text, query, decks, swipes, pool | as today | as today; up to 6 participants now see the area | as today |
 | Each person's free text in the ranking call | as today, × N | OpenAI (labelled person 1 to N) | OpenAI up to 30 days (principle 5 exception) |
 
 ## Privacy & safety review
-1. **No personal data:** complies. Occasion and time window are picked from fixed lists or 30-minute steps, never typed, carry no date and no name. Together with the area, a time window says roughly where and when a group will be; it's shown only to participants, never sent to third parties or analytics, and deleted with the session (R7 to R9, R42). "Birthday" with no date and no name doesn't identify anyone. The free-text exceptions are unchanged per person, but now apply to up to 6 people per session (R34).
-2. **Nobody sees the other person's individual swipes:** **must be amended** (wording in *Proposed copy*). Only cards everyone liked, plus unattributed near-misses without counts, are shown (R17, R19, R20). Known limitation: in a group, people who compare their own swipes outside the app can deduce more about the rest. For example, in a group of 3, if two people both liked a card that isn't a match, they know the third passed it. This already holds for a pair (you know the other's answer on every card you liked); groups widen it. Showing no counts limits it. A creator or friend taking several spots from different browsers can do the same alone (*Abuse*).
-3. **Results only after both finish:** **must be amended** to "after everyone finishes" (R18). Exception (a), live match, now fires only for the last of N likers and tells them that everyone else liked the card (R26), which is the same fact results will show. Exception (b), the swap round, now tells everyone there was no unanimous match yet (R24).
-4. **Links are unguessable and a session has exactly 2 people:** **must be amended** to "exactly the number of people chosen at create, 1 to 6" (R10, R11). Links stay unguessable (unchanged). A larger N means a forwarded link stays joinable for longer, by more strangers (*Abuse*).
-5. **Short retention:** complies. New fields are deleted with the session (R42). The per-person free-text retention window is unchanged, but in a group the earlier pickers' texts may stay up to the 7-day expiry if someone never picks (R34), which is also true for a pair today.
-6. **Server-only data access:** complies. Nothing new reaches the browser except the summary line and the joined count, rendered by the server for participants only.
-7. **Analytics is cookieless and URL-masked:** complies if R7 holds: no answers in URLs; the setup screens must not be distinct URLs that reveal an answer (e.g. `/new?occasion=birthday` would leak it to analytics).
+1. **No personal data:** complies.
+   - Occasion and time window come from fixed lists or 30-minute steps. They're never typed, and carry no date and no name. "Birthday" with no date and no name doesn't identify anyone.
+   - The occasion is shown to anyone holding the link before the group is full (D12). A forwarded or leaked link therefore tells strangers, for example, that this is a "Date". That's a fixed label with nothing identifying. It stays out of titles, metadata and link previews (R12). Link-preview bots that fetch the page could still read it from the HTML. The time window and area are never shown to visitors.
+   - Together with the area, a time window says roughly where and when a group will be. Only participants see it, it never goes to third parties or analytics, and it's deleted with the session (R7 to R9, R42).
+   - The free-text exceptions are unchanged per person, but now cover up to 6 people per session (R34).
+2. **Nobody sees the other person's individual swipes:** **must be amended** (wording in *Proposed copy*). Only cards liked by at least 70% of the session (T(N)) are matches. They're shown with no counts, no names and no unanimity marker. Near-misses are unattributed and have no counts (R17, R19, R20).
+   - **Impact of the 70% rule (D3):** in groups of 4 to 6, a match can include one person's pass. A match no longer means everyone said yes, so whoever passed a matched card may feel pressure to go along. Nobody learns who passed. A person who passed a matched card learns that at least T(N) of the others liked it. For pairs and groups of 3, a match is still unanimous.
+   - **Collusion:** people who compare their own swipes outside the app can deduce more about the rest. In a group of 3, for example, two people who both liked a non-match know the third passed it. This already holds for a pair, and groups widen it. Showing no counts limits it.
+3. **Results only after both finish:** **must be amended** to "after everyone finishes" (R18).
+   - Exception (a), live match, applies to pairs only (D6, R27). Groups get no early signal about any card.
+   - Exception (b), the swap round, now tells everyone there was no match yet (R25).
+   - **New exception (c), progress counts (D7, R13):** in groups, the done screen shows how many have joined and how many have finished the current round. This is progress information that principle 3 and async-swipe R14 used to forbid. It shows no names. In a small group it can still single someone out: in a group of 3, two friends who are both done and see "2 of 3 finished" know exactly who is slow. That creates social pressure on the slowest person. It shows nothing about anyone's answers.
+4. **Links are unguessable and a session has exactly 2 people:** **must be amended** to "exactly the number of people chosen at create, 1 to 6" (R10, R11). Links stay unguessable (unchanged). A larger N keeps a forwarded link joinable for longer, by more strangers, and a visitor now sees the occasion (D12).
+5. **Short retention:** complies. The new fields are deleted with the session (R42), and the pre-filled Swipe again answers live only in the tapper's browser (R37). The per-person free-text retention window is unchanged. In a group, though, the earlier pickers' texts may stay until the 7-day expiry if someone never picks (R34), which is also true for a pair today.
+6. **Server-only data access:** complies. The only new things that reach the browser are the summary line, the counts and the Swipe again pre-fill (all for participants only, rendered or sent by the server), and the occasion on the join screen.
+7. **Analytics is cookieless and URL-masked:** complies if R7 holds. No answers go in URLs, and the setup screens must not be distinct URLs that reveal an answer (for example, `/new?occasion=birthday` would leak it to analytics).
 
 Abuse scenarios considered:
-- **Stranger joins via a forwarded link:** with N up to 6, a link stays open until the group fills. A stranger who joins sees the area, occasion, time window and the group's results. Mitigation in this slice: links are unguessable, the join screen shows nothing (R12), and joined count shows participants whether everyone expected has joined (R13). No removal (R14); the creator can start a new session. Listed under *Later*.
-- **Locating or stalking someone:** area plus time window plus "Date" tells participants roughly where and when. Only participants see it, never visitors, URLs, share messages or analytics (R7, R8, R12). No exact address (real-places R3), no date.
-- **One person takes several spots** (several browsers) to force or block a unanimous result, or to deduce someone's swipes: possible without accounts; known limitation. Group full stops it once the group fills.
-- **Pressure and retaliation in a group:** with unanimity, one person's pass blocks a match. The group learns only "no match" or the near-miss list, never who passed (R19, R20). Live match tells only the last liker that everyone else liked a card, never who passed anything else.
-- **Catfishing / fake profiles:** not applicable: there are no profiles or names.
-- **Sharing someone's data without consent:** participants could screenshot the summary line or results; the summary carries no personal data.
-- **Solo session link shared:** anyone opening it sees "full"; nothing else (R10, R15).
+- **Stranger joins via a forwarded link:** with N up to 6, a link stays open until the group fills. Before joining, a stranger sees the occasion. After joining, they see the area, time window, counts and the group's results. Mitigation in this slice: links are unguessable, the join screen shows only the occasion, and the joined count tells participants whether more people have joined than expected. There's no removal (R14); the creator can start a new session. Removal is listed under *Later*.
+- **Locating or stalking someone:** the area, plus the time window, plus "Date" tells participants roughly where and when. A visitor learns only the occasion. The area and time never reach visitors, URLs, share messages or analytics (R7, R8, R12). There's no exact address (real-places R3) and no date.
+- **One person takes several spots** (from several browsers) to reach the 70% threshold alone, block it, or deduce someone's swipes: possible without accounts, and recorded as a known limitation. The group filling up stops it. In a group of 6, two sock-puppet spots plus the person's own make 3 of the 5 likes a match needs.
+- **Pressure and retaliation in a group:** a single pass no longer blocks a match in groups of 4 to 6, so a dissenter can be outvoted, but stays anonymous (R20). The finished count puts pressure on whoever is slow (principle 3). There's no live match in groups, so nobody gets early hints about others' likes.
+- **Catfishing / fake profiles:** not applicable, since there are no profiles or names.
+- **Sharing someone's data without consent:** participants could screenshot the summary line or results, but the summary carries no personal data.
+- **Solo session link shared:** anyone who opens it sees "full", with no occasion (R10, R15).
 
 ## Known limitations
-- A group that never fills or where one person never finishes never sees results (R14, Q3).
-- Colluding participants can deduce more about others' swipes as N grows (principle 2 above).
+- A group that never fills, or where one person never finishes, never sees results (D4).
+- Colluding participants, or one person holding several spots, can deduce more about others' swipes as N grows.
+- In groups of 4 to 6, a match can include someone's pass (D3).
+- The finished count can single out the slowest person in a small group (D7).
 - Up to N times a pair's Google details spend per session (R40).
 
 ## Acceptance tests
 ### Setup
-- **AT1** (R1, R2, R3, R4, R5) Given the landing page, When the creator taps Start, "Birthday", "Double date", "Night out" and enters "Pune" on Where and confirms, Then a session is created with occasion Birthday, group size 4 and time 7 PM to 1 AM, and each tap moved to the next screen with no Next button.
-- **AT2** (R2) Given the creator is on When, When they tap Back twice, Then Occasion shows with "Birthday" selected; tapping it again keeps the later answers until changed.
-- **AT3** (R2) Given a keyboard-only user, When they tab through the Occasion screen and press Enter on a tile, Then it's chosen and focus moves to the next screen's question; a screen reader announces question and labels.
-- **AT4** (R4) Given Who's coming, When the creator taps A group, Then a − / + control shows 3; − at 3 does nothing, + stops at 6; confirm stores the shown number.
+- **AT1** (R1, R2, R3, R4, R5) Given the landing page, When the creator taps Start, "Birthday", "Double date" and "Night out", enters "Pune" on Where and confirms, Then a session is created with occasion Birthday, group size 4 and time 7 PM to 1 AM, and each tap moved to the next screen with no Next button.
+- **AT2** (R2) Given the creator is on When, When they tap Back twice, Then Occasion shows with "Birthday" selected; tapping it again keeps the later answers until they're changed.
+- **AT3** (R2) Given a keyboard-only user, When they tab through the Occasion screen and press Enter on a tile, Then that tile is chosen and focus moves to the next screen's question; a screen reader announces the question and the tile labels.
+- **AT4** (R4) Given Who's coming, When the creator taps A group, Then a − / + control shows 3; − at 3 does nothing, + stops at 6, and confirm stores the number shown.
 - **AT5** (R5) Given Pick my own, When the creator chooses 9:00 PM to 2:00 AM, Then it's accepted as a 5-hour window across midnight.
-- **AT6** (R5) Given Pick my own, When the creator chooses 7:00 PM to 7:30 PM (30 min), 7:00 PM to 7:00 PM, or 7:00 AM to 7:30 PM (12.5 h), Then each shows the inline time error and stays on When; 7:00 PM to 8:00 PM (1 h) and 7:00 AM to 7:00 PM (12 h) are accepted.
-- **AT7** (R5) Given When, When the creator taps Not sure yet, Then the session is created with no time window and the summary line omits the time.
-- **AT8** (R6) Given a forged create request with occasion "wedding", group size 0, 7 or 2.5, or a 13-hour window, When it reaches the server, Then no session is created, no Google or OpenAI call is made, and the generic error shows with answers kept.
+- **AT6** (R5) Given Pick my own, When the creator chooses 7:00 PM to 7:30 PM (30 min), 7:00 PM to 7:00 PM, or 7:00 AM to 7:30 PM (12.5 h), Then each shows the inline time error and stays on When. 7:00 PM to 8:00 PM (1 h) and 7:00 AM to 7:00 PM (12 h) are accepted.
+- **AT7** (R5) Given When, When the creator taps Not sure yet, Then the session is created with no time window, and the summary line leaves out the time.
+- **AT8** (R6) Given a forged create request with occasion "wedding", group size 0, 7 or 2.5, or a 13-hour window, When it reaches the server, Then no session is created, no Google or OpenAI call is made, and the generic error shows with the answers kept.
 - **AT9** (R6) Given the creator is on Where with answers chosen, When they reload the page, Then the setup starts again at Occasion with nothing selected.
-- **AT10** (R7) Given production analytics, When a creator goes through all four screens and creates a session, Then no URL, title or analytics payload contains an occasion, group size or time; the URL never changes in a way that encodes an answer.
-- **AT11** (R8, R12) Given a session with answers, When a participant opens the start, picks, waiting, done and results screens, Then each shows the summary line; When a visitor opens join, full, expired or not-found, Then none shows it, and page HTML and metadata contain none of the answers.
-- **AT12** (R8) Given a created session, When any request tries to change occasion, group size or time, Then nothing changes.
+- **AT10** (R7) Given production analytics, When a creator goes through every setup screen and creates a session, Then no URL, title, metadata or analytics payload contains an occasion, group size or time, and the URL never changes in a way that encodes an answer.
+- **AT11** (R8) Given a session with answers, When a participant opens the start, picks, waiting, done and results screens, Then each shows the summary line; When anyone opens the full, expired or not-found screen, Then it shows none of the answers.
+- **AT12** (R8) Given a created session, When any request tries to change the occasion, group size or time, Then nothing changes.
 - **AT13** (R9) Given two places sessions with identical picks, area and seeds but different occasions and time windows, When the pools are built, Then the OpenAI and Google requests are byte-identical and contain no occasion, size or time.
 
-### Joining and group size
-- **AT14** (R10, R11) Given a session with N = 4 and 2 joined, When a new browser taps Join, Then it becomes a participant; When a fifth browser opens the link after the 4th has joined, Then it sees "This session is full" and no session data.
-- **AT15** (R11) Given N = 4 with 3 joined, When two browsers tap Join at the same moment, Then exactly one becomes a participant and the other sees full; the session has 4 participants.
-- **AT16** (R11) Given a guest already in the session, When they tap Join again from an old tab, Then they keep one spot and land on their current screen; the joined count doesn't change.
-- **AT17** (R10, R15) Given a solo session, When anyone other than the creator opens the link, Then they see full, including immediately after create.
-- **AT18** (R12) Given N = 6 with 1 joined, When a visitor opens the link, Then the join screen is identical to a pair session's: no size, count, occasion, time or area.
-- **AT19** (R13) Given N = 4 with 2 joined, When the creator opens the start screen or their done screen, Then it shows "2 of 4 here" and the share link; no screen anywhere shows how many have picked, swiped or finished.
-- **AT20** (R14) Given N = 3 where one guest never joins, When the other two finish, Then both see the done screen with "2 of 3 here" and the share link until expiry; after 7 days everyone sees expired.
-- **AT21** (R15) Given the creator chose Just me, When they confirm Where, Then they go straight to picks; after swiping their last card they see results at once; no share, nudge, round 2 or pop-up appears at any point.
-- **AT22** (R16) Given N = 4 with all 4 joined and the caller finished, When they see the done screen, Then it shows "Not everyone has finished yet." and the nudge, no share link and no count.
+### Joining, progress and group size
+- **AT14** (R10, R11) Given a session with N = 4 and 2 joined, When a new browser taps Join, Then it becomes a participant; When a fifth browser opens the link after the 4th has joined, Then it sees "This session is full" with no occasion and no session data.
+- **AT15** (R11) Given N = 4 with 3 joined, When two browsers tap Join at the same moment, Then exactly one becomes a participant, the other sees full, and the session has 4 participants.
+- **AT16** (R11) Given a guest already in the session, When they tap Join again from an old tab, Then they keep one spot and land on their current screen, and the joined count doesn't change.
+- **AT17** (R10, R15) Given a solo session, When anyone other than the creator opens the link, including right after create, Then they see full, with no occasion.
+- **AT18** (R12) Given an N = 6 Birthday session with 1 joined, When a visitor opens the link, Then the join screen shows "🎂 Birthday" and the group join line, and no time, area, size or count. The page title, metadata and link-preview tags don't contain "Birthday".
+- **AT19** (R12, R35) Given a pre-deploy session, When a visitor opens the link, Then the join screen is byte-identical to today's.
+- **AT20** (R12) Given a new pair Date session, When a visitor opens the link, Then the join screen shows "💘 Date" together with today's pair join line.
+- **AT21** (R13, R16) Given N = 4 with 3 joined, where the creator has finished round 1 and the others haven't, When the creator sees the done screen, Then it shows "3 of 4 here", "1 of 4 finished" and the share link, with no names.
+- **AT22** (R13) Given N = 4, all joined, with 2 finished, When a third participant finishes, Then the open done screens show "3 of 4 finished" within 5 seconds, without a refresh.
+- **AT23** (R13) Given a group, When a participant is on the swipe screen, Then it shows no joined or finished count; given a pair, When either person is on the done screen, Then it's identical to today's.
+- **AT24** (R13, R25) Given a curated N = 3 session with no round-1 match, When round 2 starts and one person has finished round 2, Then the done screen shows "1 of 3 finished", counting round-2 finishes only.
+- **AT25** (R14) Given N = 3 where one guest never joins, When the other two finish, Then both see the done screen with "2 of 3 here" and the share link until expiry, and after 7 days everyone sees expired.
+- **AT26** (R15) Given the creator chose Just me, When they confirm Where, Then they go straight to picks, and see results as soon as they swipe their last card. No share link, nudge, count, round 2 or pop-up appears at any point.
+- **AT27** (R16, R26) Given N = 4 with all 4 joined and the caller finished, When they see the done screen, Then it shows "Not everyone has finished yet.", the finished count and the nudge, with no share link and no joined count.
 
 ### Matching and results
-- **AT23** (R17, R20) Given N = 3 where A, B and C liked card X, and A and B liked Y, When everyone has finished, Then results list X only, with no counts or names, identical for all three.
-- **AT24** (R18) Given N = 4 with 3 finished and the 4th mid-deck, When the 3 open the link, Then they see the done screen, and nothing on it depends on anyone's swipes.
-- **AT25** (R19) Given N = 4 with no card liked by everyone, where Y and Z were liked by 3 and W by 2, When all finish, Then near-misses are Y and Z (not W), shown without counts, with Swipe again.
-- **AT26** (R19, R36) Given any pair session (pre-deploy or new) and the same swipes as today's test fixtures, When results are computed, Then matches and near-misses equal today's output exactly.
-- **AT27** (R19) Given N = 3 where nobody liked anything, When all finish, Then results say nothing was liked and offer only Swipe again.
-- **AT28** (R21) Given a solo session where the creator liked 3 of 8, When they finish, Then results list those 3 in pool order under the solo heading; with 0 liked they show the solo empty copy and Swipe again.
-- **AT29** (R22) Given N = 3 where C finished last, When each opens results, Then only C sees "Tell everyone the results are in", sharing "Our results are in:" and the link.
+- **AT28** (R17) Given one card with each like count, When everyone has finished, Then it's a match exactly in these cases: N = 2 with 2 likes (not 1); N = 3 with 3 (not 2); N = 4 with 3 or 4 (not 2); N = 5 with 4 or 5 (not 3); N = 6 with 5 or 6 (not 4).
+- **AT29** (R17) Given the core tests, When the share constant is set to 0.5, 0 or 1.1, Then the constant check fails; at 0.75 the thresholds become 2, 3, 3, 4 and 5, and pairs still need 2 of 2.
+- **AT30** (R18) Given N = 4 with 3 finished and the 4th mid-deck, When the 3 open the link, Then they see the done screen, and nothing on it depends on anyone's swipes.
+- **AT31** (R19) Given N = 4 with no card at 3 or more likes, where Y and Z have 2 likes and W has 1, When all finish, Then the near-misses are Y and Z (not W), shown without counts, with Swipe again.
+- **AT32** (R19, R36) Given any pair session (pre-deploy or new) and the same swipes as today's test fixtures, When results are computed, Then matches and near-misses equal today's output exactly.
+- **AT33** (R19) Given N = 3 where nobody liked anything, When all finish, Then results say nothing was liked and offer only Swipe again.
+- **AT34** (R20, R23) Given N = 5 where card X has 5 likes and card Y has 4, When results show, Then X and Y are listed under the group matches heading, with no count, no unanimity marker and no names, identical for all five.
+- **AT35** (R21) Given a solo session where the creator liked 3 of 8 cards, When they finish, Then results list those 3 in pool order under "Your picks"; with 0 liked they show the solo empty copy and Swipe again.
+- **AT36** (R22) Given N = 3 where C finished last, When each opens results, Then only C sees "Tell everyone the results are in", which shares "Our results are in:" and the link.
 
 ### Curated rounds
-- **AT30** (R23) Given a curated N = 3 session where card X is in all three decks and all liked it, When all finish round 1, Then all see results, no round 2.
-- **AT31** (R24) Given a curated N = 3 session with no round-1 match and decks A = {1,2,3,4,5}, B = {4,5,6,7,8}, C = {8,9,10,11,12}, When round 2 starts, Then A's round-2 cards are 6,7,8,9,10,11,12 (B's then C's order, 8 once), and matches and near-misses are computed over cards 1 to 12.
-- **AT32** (R24) Given a curated N = 3 session where one participant's round 2 is empty, When round 2 starts, Then that participant is finished round 2 at once and sees the done screen.
-- **AT33** (R24, R36) Given a curated pair session, When round 2 starts, Then each person's round-2 cards are exactly today's (the other's deck minus their own).
-- **AT34** (R25) Given N = 3 in round 2 where the caller finished, When they see the done screen, Then it shows "Not everyone has finished yet." with no round, name or count.
+- **AT37** (R24) Given a curated N = 4 session where card X is in 3 decks and all 3 of those people liked it, When all finish round 1, Then everyone sees results with X as a match, and there's no round 2.
+- **AT38** (R25) Given a curated N = 3 session with no round-1 match and decks A = {1,2,3,4,5}, B = {4,5,6,7,8}, C = {8,9,10,11,12}, When round 2 starts, Then A's round-2 cards are 6,7,8,9,10,11,12 (B's order, then C's, with 8 once), and matches and near-misses are computed over cards 1 to 12.
+- **AT39** (R25) Given a curated N = 3 session where one participant's round 2 is empty, When round 2 starts, Then that participant has finished round 2 at once and sees the done screen.
+- **AT40** (R25, R36) Given a curated pair session, When round 2 starts, Then each person's round-2 cards are exactly today's (the other's deck minus their own).
+- **AT41** (R26) Given N = 3 in round 2 where the caller has finished, When they see the done screen, Then it shows "Not everyone has finished yet." and the count, and no round or name.
 
 ### Live match
-- **AT35** (R26) Given N = 3 where A liked X, then B liked X, When C likes X, Then only C sees the pop-up with the group footnote; A and B saw nothing live.
-- **AT36** (R26) Given N = 3 where A liked X and C passed X, When B likes X, Then B gets the same reply as a like nobody else made.
-- **AT37** (R27) Given N = 4, When the caller passes card X, Then the reply is byte-identical whether the others liked X, passed it, hadn't swiped it, or hadn't joined.
-- **AT38** (R27) Given N = 3 where A and B saved likes on X, When C sends a forged "like" after already passing X, Then no pop-up shows and C's answer stays a pass.
-- **AT39** (R26) Given a solo session, When the creator likes any card, Then no pop-up shows.
+- **AT42** (R27) Given N = 3 where A and B liked X, When C likes X, Then C gets no pop-up, and the reply is byte-identical to a like nobody else made.
+- **AT43** (R27) Given N = 4 or a solo session, When a swipe is handled, Then the server reads no other participant's swipe (checked with a fake data layer).
+- **AT44** (R27, R36) Given a pair, When the second person likes a card the first already liked, Then today's pop-up shows with today's copy.
 
 ### Places
-- **AT40** (R28) Given a places session with N = 4 where 3 have picked and the 4th hasn't joined, When anyone loads the page, Then no Google search or ranking call is made and the 3 see the places waiting screen with "3 of 4 here" and the share link.
-- **AT41** (R28) Given a places solo session, When the creator submits picks, Then the pool is built and they reach card 1 of 8 without any share or nudge screen.
-- **AT42** (R28) Given N = 4 where the 4th picker's picks are stored at time t and the build is cut off, When a participant loads at t + 21 s, Then the session falls back without calling Google or OpenAI again, and all four free texts and queries are erased.
-- **AT43** (R29, R40) Given N = 6 where all 6 have stored queries, When the pool builds, Then at most 3 searches are made, each containing exactly one query or kind terms only, and no more than 1 ranking call.
-- **AT44** (R30) Given N = 4, When the ranking call is made, Then it labels people "person 1" to "person 4" in a session-fixed random order and contains no query, area, place ID or participant identifier.
-- **AT45** (R31) Given N = 4 where each person has at least 2 eligible candidates serving them, When the pool is decided, Then each person is served by at least 2 of the 8; for N = 5 each by at least 1; for N = 2 each by at least 3 (unchanged).
-- **AT46** (R33) Given N = 3 with all joined and the caller has picked, When they see the places waiting screen, Then it shows "Not everyone has picked yet." and the nudge.
-- **AT47** (R34) Given N = 3 where 2 have picked with free text and the 3rd never picks, When the session expires and the daily cleanup runs, Then both stored texts and queries are erased.
+- **AT45** (R28, R33) Given a places session with N = 4 where 3 have picked and the 4th hasn't joined, When anyone loads the page, Then no Google search or ranking call is made, and the 3 see the places waiting screen with "3 of 4 here", the share link, and no picked count.
+- **AT46** (R28) Given a places solo session, When the creator submits picks, Then the pool is built and they reach card 1 of 8 without any share or nudge screen.
+- **AT47** (R28) Given N = 4 where the 4th person's picks are stored at time t and the build is cut off, When a participant loads the page at t + 21 s, Then the session falls back without calling Google or OpenAI again, and all four free texts and queries are erased.
+- **AT48** (R29, R40) Given N = 6 where all 6 have stored queries, When the pool builds, Then at most 3 searches are made, each containing exactly one query or kind terms only, and there's at most 1 ranking call.
+- **AT49** (R30) Given N = 4, When the ranking call is made, Then it labels people "person 1" to "person 4" in a session-fixed random order, and contains no query, area, place ID or participant identifier.
+- **AT50** (R31) Given each person has at least k eligible candidates serving them, When the pool is decided, Then each person is served by at least k of the 8: k = 2 for N = 4, k = 1 for N = 5, k = 3 for N = 2 (unchanged).
+- **AT51** (R32) Given a places N = 5 pool where card X has 4 likes and no card has 5, When all finish, Then X is a match.
+- **AT52** (R33) Given N = 3 with everyone joined, where the caller has picked, When they see the places waiting screen, Then it shows "Not everyone has picked yet." and the nudge.
+- **AT53** (R34) Given N = 3 where 2 have picked with free text and the 3rd never picks, When the session expires and the daily cleanup runs, Then both stored texts and queries are erased.
 
 ### Existing sessions, Swipe again
-- **AT48** (R35) Given a session created before deploy, When either participant or a visitor opens it at any stage, Then every screen and its copy are identical to today's, with no summary line and no error.
-- **AT49** (R36) Given a new pair session, When both go through picks, swipes, live match, round 2 and results, Then every screen's copy equals today's, except the added summary line.
-- **AT50** (R37) Given results of an N = 4 Birthday, Night out session in Pune, When a guest taps Swipe again, Then a new N = 4 Birthday, Night out session in Pune is created with that guest as creator and no setup screens shown.
-- **AT51** (R37) Given results of a pre-deploy session, When someone taps Swipe again, Then a pair session with no occasion or time is created and shows no summary line.
-- **AT52** (R37) Given the expired screen, When someone taps Start a new one, Then the setup starts at Occasion.
+- **AT54** (R35) Given a session created before deploy, When either participant or a visitor opens it at any stage, Then every screen and its copy are identical to today's, with no summary line and no error.
+- **AT55** (R36) Given a new pair session, When both go through picks, swipes, live match, round 2 and results, Then every screen's copy equals today's, except the summary line and the occasion on the join screen.
+- **AT56** (R37) Given the results of an N = 4 Birthday, Night out session in Pune, When a guest taps Swipe again, Then the setup opens at Occasion with Birthday, 4 and Night out selected and "Pune" in Where; confirming without changes creates a new session with those answers and the guest as creator, reusing the stored area with no Google lookup when the bounds are at most 20 days old.
+- **AT57** (R37) Given the pre-filled setup from Swipe again, When the person changes Who's coming to 6 and edits the area to "Mumbai", Then the new session has N = 6 and Mumbai is resolved with one lookup.
+- **AT58** (R37) Given the pre-filled setup from Swipe again, When the person reloads, Then the setup starts empty at Occasion, and no answer was ever in the URL.
+- **AT59** (R37) Given the results of a pre-deploy session, When someone taps Swipe again, Then only Where is pre-filled.
+- **AT60** (R37) Given the expired screen, When someone taps Start a new one, Then an empty setup starts at Occasion.
 
-### Privacy, cost, access
-- **AT53** (R38) Given the build PR, When its diff is reviewed, Then it adds no dependency, env var, hosted service, cookie or analytics event, and no text input in the setup.
-- **AT54** (R39) Given any create, join or pool failure, When server logs are inspected, Then they contain only fixed `logEvent` names and no answers, sizes linked to a session, or join details.
-- **AT55** (R40) Given an N = 6 places session run end to end with no reloads, When requests are counted, Then there are 6 free-text calls, 1 area lookup, ≤ 3 searches, 1 ranking call, and details fetches within real-places R40 per participant.
-- **AT56** (R41) Given a participant of another session or a visitor on a full N = 4 session, When they request the card or photo routes or post a swipe, Then they get not-found or the visitor reply and no Google or OpenAI call is made.
-- **AT57** (R42) Given a session expired for over a day, When the daily cleanup runs, Then its occasion, group size and time window are gone with it.
-- **AT58** (R43) Given the build PR, When CLAUDE.md and the core-loop, async-swipe, live-match and real-places specs are read, Then principles 2 to 4 and *Roles* match *Proposed copy* and each spec has a dated history line naming the changed requirements.
+### Privacy, cost, access, slicing
+- **AT61** (R38) Given each build PR, When its diff is reviewed, Then it adds no dependency, env var, hosted service, cookie or analytics event, and no text input in the setup.
+- **AT62** (R39) Given any create, join or pool failure, When the server logs are inspected, Then they contain only fixed `logEvent` names, with no answers, counts, sizes linked to a session, or join details.
+- **AT63** (R40) Given an N = 6 places session run end to end with no reloads, When requests are counted, Then there are 6 free-text calls, 1 area lookup, at most 3 searches and 1 ranking call, and details fetches within real-places R40 per participant.
+- **AT64** (R41) Given a participant of another session, or a visitor on a full N = 4 session, When they request the card or photo routes or post a swipe, Then they get not-found or the visitor reply, and no Google or OpenAI call is made.
+- **AT65** (R42) Given a session expired for over a day, When the daily cleanup runs, Then its occasion, group size and time window are deleted with it.
+- **AT66** (R43) Given each build PR, When CLAUDE.md and the core-loop, async-swipe, live-match and real-places specs are read, Then the parts that PR shipped are documented; after PR 2, principles 2 to 4 and *Roles* match *Proposed copy*, and each spec has a dated history line naming the changed requirements.
+- **AT67** (R44) Given PR 1 deployed, When a creator goes through the setup, Then they see Occasion, When and Where ("1 of 3" to "3 of 3"), no Who's coming, and every new session is a pair; a forged create request with group size 4 is rejected.
 
 ### Traceability
 | Requirement | Acceptance tests |
@@ -279,140 +350,108 @@ Abuse scenarios considered:
 | R9 | AT13 |
 | R10 | AT14, AT17 |
 | R11 | AT14, AT15, AT16 |
-| R12 | AT11, AT18 |
-| R13 | AT19 |
-| R14 | AT20 |
-| R15 | AT17, AT21 |
-| R16 | AT22 |
-| R17 | AT23 |
-| R18 | AT24 |
-| R19 | AT25, AT26, AT27 |
-| R20 | AT23 |
-| R21 | AT28 |
-| R22 | AT29 |
-| R23 | AT30 |
-| R24 | AT31, AT32, AT33 |
-| R25 | AT34 |
-| R26 | AT35, AT36, AT39 |
-| R27 | AT37, AT38 |
-| R28 | AT40, AT41, AT42 |
-| R29 | AT43 |
-| R30 | AT44 |
-| R31 | AT45 |
-| R32 | AT41 |
-| R33 | AT46 |
-| R34 | AT42, AT47 |
-| R35 | AT48 |
-| R36 | AT26, AT33, AT49 |
-| R37 | AT50, AT51, AT52 |
-| R38 | AT53 |
-| R39 | AT54 |
-| R40 | AT43, AT55 |
-| R41 | AT56 |
-| R42 | AT57 |
-| R43 | AT58 |
+| R12 | AT18, AT19, AT20 |
+| R13 | AT21, AT22, AT23, AT24 |
+| R14 | AT25 |
+| R15 | AT17, AT26 |
+| R16 | AT21, AT27 |
+| R17 | AT28, AT29 |
+| R18 | AT30 |
+| R19 | AT31, AT32, AT33 |
+| R20 | AT34 |
+| R21 | AT35 |
+| R22 | AT36 |
+| R23 | AT34 |
+| R24 | AT37 |
+| R25 | AT24, AT38, AT39, AT40 |
+| R26 | AT27, AT41 |
+| R27 | AT42, AT43, AT44 |
+| R28 | AT45, AT46, AT47 |
+| R29 | AT48 |
+| R30 | AT49 |
+| R31 | AT50 |
+| R32 | AT46, AT51 |
+| R33 | AT45, AT52 |
+| R34 | AT47, AT53 |
+| R35 | AT19, AT54 |
+| R36 | AT32, AT40, AT44, AT55 |
+| R37 | AT56, AT57, AT58, AT59, AT60 |
+| R38 | AT61 |
+| R39 | AT62 |
+| R40 | AT48, AT63 |
+| R41 | AT64 |
+| R42 | AT65 |
+| R43 | AT66 |
+| R44 | AT67 |
 
-## Fixed lists (v1, proposed; the issue leaves the final lists open, Q14)
+## Fixed lists (v1, D15; the issue leaves the final lists open)
 - **Occasions:** 💘 Date · 🍻 Night out with friends · 🎂 Birthday · 🧭 Solo adventure · 🏡 Family time · 🛋️ Just hanging out.
 - **Who's coming:** 🙋 Just me (1) · 👯 The two of us (2) · 💑💑 Double date (4) · 🎉 A group (3 to 6).
 - **When (predefined blocks):** 🥞 Brunch o'clock, 11 AM to 2 PM · ☀️ Lazy afternoon, 2 PM to 6 PM · 🍝 Dinner and a bit, 7 PM to 10 PM · 🌙 Night out, 7 PM to 1 AM · 🦉 What's a curfew?, 9 PM to 3 AM · 🤷 Not sure yet · ✏️ Pick my own.
 
 ## Proposed copy
 - Occasion screen: "What's the occasion?"
-- Who's coming screen: "Who's coming?"; group confirm button "That's us".
-- When screen: "When are we doing this?"; Pick my own labels "From" / "Until"; confirm "Lock it in".
+- Who's coming screen: "Who's coming?"; the group confirm button reads "That's us".
+- When screen: "When are we doing this?"; the Pick my own labels are "From" / "Until", and the confirm button reads "Lock it in".
 - Time error: "Pick between 1 and 12 hours."
 - Create error (generic): "Something went wrong. Try again."
-- Summary line: "🎂 Birthday · 4 people · 7 PM – 1 AM"; solo "🧭 Solo adventure · Just you · 2 PM – 6 PM"; no time: "🍻 Night out with friends · 2 people".
-- Joined count: "2 of 4 here".
+- Summary line: "🎂 Birthday · 4 people · 7 PM – 1 AM"; solo: "🧭 Solo adventure · Just you · 2 PM – 6 PM"; no time: "🍻 Night out with friends · 2 people".
+- Join screen occasion: "🎂 Birthday" shown above today's join heading. Group join line: "Pick what you're into, swipe a few ideas; you'll only see what most of you like." Pairs keep "…what you *both* like."
+- Joined count: "2 of 4 here". Finished count: "1 of 4 finished".
 - Group done screen: "Not everyone has finished yet."
-- Group places waiting: "Not everyone has picked yet."
-- Group nudges: done "I'm done, your turn:"; picked "I've picked, your turn:"; results "Our results are in:" (unchanged messages; they already work for groups). Group results button: "Tell everyone the results are in" (pairs keep "Tell them the results are in").
-- Group live-match footnote: "Everyone liked this one."
+- Group places waiting screen: "Not everyone has picked yet."
+- Group nudges: done "I'm done, your turn:"; picked "I've picked, your turn:"; results "Our results are in:". These are today's messages, unchanged. Group results button: "Tell everyone the results are in" (pairs keep "Tell them the results are in").
+- Group matches heading: "Your group said yes to:" (pairs keep "You both said yes to:").
 - Solo results heading: "Your picks"; solo empty: "Nothing grabbed you this time."
-- **CLAUDE.md principle 2 (proposed):** "**Nobody sees anyone else's individual swipes.** Only cards everyone in the session liked (matches) are shown, plus unattributed near-misses, with no counts, when there's no match. That's what lets people say "no" without pressure. In a solo session the person sees their own likes."
-- **CLAUDE.md principle 3 (proposed):** "**Results only after everyone finishes.** Two exceptions: (a) when your like makes a card liked by everyone, you're told it's a match for that card at that moment (live-match spec); (b) if everyone finishes their own deck with no match, each then swipes the cards from everyone else's decks they haven't seen, which tells everyone there was no match yet (async-swipe and plan-setup specs). Nothing else is shown before everyone finishes, and earlier likers see nothing until results."
-- **CLAUDE.md principle 4 (proposed):** "**Links are unguessable and a session has exactly the number of people chosen at create (1 to 6).** Nobody else can join once it's full."
-- **CLAUDE.md Roles (proposed):** "Creator: starts a session and answers the setup questions. Guest: one of up to N − 1 people who join via the link. Visitor: anyone else with a link; they see only join, full, expired or not-found screens."
+- **CLAUDE.md principle 2 (proposed):** "**Nobody sees anyone else's individual swipes.** A card is a match when at least 70% of the session liked it, rounded up: 2 of 2, 3 of 3, 3 of 4, 4 of 5, 5 of 6 (one constant in `src/lib/core`, kept above 50%). Only matches are shown, with no counts, no names and no mark for unanimous ones, plus unattributed near-misses when there's no match. In groups of 4 to 6 a match can include someone's pass, but nobody learns who. That's what lets people say "no" without pressure. In a solo session the person sees their own likes."
+- **CLAUDE.md principle 3 (proposed):** "**Results only after everyone finishes.** Three exceptions: (a) pairs only: when you like a card the other person has already liked, you're told it's a match for that card at that moment (live-match spec); groups of 3 or more and solo sessions have no live match; (b) if everyone finishes their own deck with no match, each then swipes the unseen cards from everyone else's decks, which tells everyone there was no match yet (async-swipe and plan-setup specs); (c) in groups of 3 or more, the done screen shows how many have joined and how many have finished the current round, never who (plan-setup spec). Nothing else is shown before everyone finishes, and the person who liked first sees nothing until results."
+- **CLAUDE.md principle 4 (proposed):** "**Links are unguessable and a session has exactly the number of people chosen at create (1 to 6).** Nobody else can join once it's full. Before joining, a visitor sees only the occasion."
+- **CLAUDE.md Roles (proposed):** "Creator: starts a session and answers the setup questions. Guest: one of up to N − 1 people who join via the link. Visitor: anyone else with a link; they see only the join screen (with the occasion), or the full, expired or not-found screens."
 
 ## Assumptions
-- **A1:** The three questions come before the existing Where screen, which stays last and unchanged.
-- **A2:** Upper bound on group size is 6.
-- **A3:** Any occasion can go with any group size; no pre-selection.
-- **A4:** Times are wall-clock only, 30-minute steps, 1 to 12 hours, across midnight allowed, no date or time zone.
-- **A5:** Setup answers live in the browser until create and are lost on reload.
-- **A6:** The answers are stored and shown to participants as a summary line, though nothing uses them yet.
-- **A7:** The join screen shows nothing about the session, as today.
-- **A8:** Participants see the joined count ("x of N here") while the group isn't full; never finished or picked counts.
-- **A9:** Results wait for all N to join and finish; no early close.
-- **A10:** A match in a group means everyone liked it.
-- **A11:** Group near-misses are the cards with the highest like count below everyone, shown without counts.
-- **A12:** Solo results list the person's own likes.
-- **A13:** Curated group round 2 is every unseen card from everyone else's decks.
-- **A14:** Group live match fires only for the like that completes "everyone liked it".
-- **A15:** Places searches stay capped at 3 for every N; fairness is min(3, ⌊8 / N⌋) cards per person.
-- **A16:** Swipe again copies occasion, group size and time window and skips the setup.
+- **A1:** The question screens come before the existing Where screen, which stays last and unchanged. (Accepted with D15/D16; not questioned.)
+- **A3:** Any occasion can go with any group size, with no pre-selection. (Part of the accepted v1 lists, D15.)
+- **A17:** "y of N finished" counts participants who've finished the current round, so it restarts at 0 when round 2 starts (new Q2).
+- **A18:** The counts show only on the done screen in groups; never on the swipe screen, and not for pairs (new Q3).
+- **A19:** The match-share constant must be greater than 0.5 and at most 1, enforced by a test (new Q4).
+- **A20:** All group matches look the same, under one neutral heading, with no unanimity marker (new Q5).
+- **A21:** The places waiting screen shows only the joined count, with no picked count (new Q6).
+- **A22:** The Swipe again setup pre-fills Where with the stored area text, and reuses the stored area if the text is unchanged (new Q7).
+- **A23:** In PR 1, the Who's coming screen is hidden and every session is a pair (new Q1).
+
+(A2, A4 to A16 from the first draft became decisions D2 to D16.)
 
 ## Open questions
 Ordered by importance; ask one at a time.
 
-1. **What is the upper bound on group size?** (A2) It sets cost (Place Details grows about linearly with N), how long a group waits for its slowest member, and how far a forwarded link spreads.
-   - (a) **6** (recommended): covers solo, date, double date and a small birthday group; about 3 × a pair's details spend.
-   - (b) 4: covers double dates only; the smallest change.
-   - (c) 8: bigger parties; unanimous matches get rare and waits get long.
-   - (d) 10.
-2. **What counts as a match in a group?** (A10)
-   - (a) **Everyone liked it** (recommended): keeps "say no without pressure" and the simplest principle 2 wording; matches get rarer as groups grow.
-   - (b) A majority liked it (more than half): more matches, but anyone who liked a card that's a majority match learns most others liked it too.
-   - (c) Show every liked card ranked by how many liked it, with counts: most useful for big groups, but counts reveal much more about individual votes, especially in groups of 3.
-3. **When do results unlock if someone never joins or never finishes?** (A9)
-   - (a) **Wait for all N** (recommended for this slice): simplest and matches principle 3; a no-show blocks the group until expiry.
-   - (b) The creator can tap "Go with who's here" once at least 2 have joined and all who joined have finished; this closes the group to new joiners and computes results over them. Adds a creator power and a new screen.
-   - (c) Results unlock automatically 24 hours after the first finisher, over whoever finished.
-4. **What are near-misses in a group?** (A11)
-   - (a) **Cards with the highest like count short of everyone, no counts shown** (recommended): equals today's rule for pairs.
-   - (b) Every card at least one person liked, no counts: more options, less signal.
-   - (c) No near-misses for groups; only Swipe again.
-5. **How does live match work in a group?** (A14)
-   - (a) **Pop-up only for the like that makes it unanimous** (recommended): same rule as today for pairs; the last liker learns everyone else liked it.
-   - (b) No live match in groups of 3 or more: reveals nothing early, loses the fun moment.
-6. **What do participants see about who has joined?** (A8)
-   - (a) **"x of N here" while not full, nothing about picking or finishing** (recommended).
-   - (b) Nothing at all: most private, but the creator can't tell whether everyone made it in, or whether a stranger took a spot.
-   - (c) Joined count plus "x of N finished": helps nudge, but tells everyone who's slow.
-7. **How should the places search plan and fairness scale?** (A15)
-   - (a) **Keep at most 3 searches; fairness min(3, ⌊8/N⌋) cards per person** (recommended): Google search cost flat; in groups of 4+ not every query gets its own search (their text still reaches the ranking).
-   - (b) Up to 4 searches for groups of 3+: slightly more variety, one more search per group.
-   - (c) One search per person's query plus one chip search (up to 7 for 6 people): every text reflected, highest cost.
-8. **How should curated (fallback) sessions work for groups?** (A13)
-   - (a) **Round 2 = every unseen card from everyone else's decks** (recommended): generalises today's rule; with a ~25-card catalogue, round 2 is at most about 20 cards.
-   - (b) For groups, no per-person decks: wait until everyone has picked, then everyone swipes one shared curated deck of 8, no round 2 (like the places pool). Simpler results, but nobody swipes until the last person picks.
-9. **What do solo results show?** (A12)
-   - (a) **The cards you liked, in deck order** (recommended).
-   - (b) The cards you liked plus "pick one for us" (a random pick among them): more fun, extra scope (already a later candidate).
-10. **Should occasion and time window be stored and shown now, though nothing uses them until the planner (#3)?** (A6)
-   - (a) **Store and show a summary line to participants** (recommended): the answers feel real, and #3 and #8 can use them.
-   - (b) Store but don't show until the planner.
-   - (c) Ask only Who's coming now; add occasion and time with the planner spec (smallest slice; departs from the issue).
-11. **Should the join screen hint at the occasion?** (A7)
-   - (a) **Show nothing, as today** (recommended): a forwarded link reveals nothing.
-   - (b) Show the occasion only ("You're invited to a 🎂 Birthday"): more inviting; reveals the occasion to anyone with the link.
-12. **What should Swipe again keep?** (A16)
-   - (a) **Same occasion, group size, time and area, no setup screens** (recommended).
-   - (b) Same area and group size, ask occasion and time again.
-   - (c) Show the full setup again, pre-filled.
-13. **Time window rules?** (A4, A5)
-   - (a) **30-minute steps, 1 to 12 hours, across midnight allowed, no date; answers lost on reload** (recommended).
-   - (b) 15-minute steps, 30 minutes to 16 hours.
-   - (c) Predefined blocks and Not sure yet only, no Pick my own: simplest; less flexible than the issue asks.
-14. **Are the v1 lists in *Fixed lists* (occasions, group tiles, time blocks and their names) OK?** (A3)
-   - (a) **Use them as proposed for now; final lists later** (recommended).
-   - (b) The user supplies the lists before build.
-   - (c) Use them, and also pre-select a group size from the occasion (Date → 2, Solo adventure → 1).
-15. **How should this be built and shipped?**
-   - (a) **One spec, two build slices and PRs: setup questions first (all sessions stay pairs, Just me and groups hidden), then N-person sessions** (recommended): the low-risk part ships quickly and the security-boundary change gets its own review.
-   - (b) One PR for everything.
-   - (c) Split into two specs (`plan-setup`, `group-sessions`) and approve them separately.
+1. **What does PR 1 do with "Who's coming"?** (A23) Sessions stay pairs until PR 2, but D1 says the answer must be real.
+   - (a) **Hide the screen in PR 1, so every session is a pair, and add it in PR 2** (recommended).
+   - (b) Show the screen with only "The two of us" enabled, and the other tiles marked "Coming soon".
+   - (c) Show all tiles and store the answer, but keep sessions as pairs until PR 2. This contradicts D1 in the meantime.
+2. **What does "x of N finished" count once a curated group reaches round 2?** (A17)
+   - (a) **People who've finished the current round, restarting at 0 when round 2 starts** (recommended).
+   - (b) Keep counting round-1 finishes, so the count stays at N during round 2.
+   - (c) Hide the finished count during round 2.
+3. **Where do the joined and finished counts show?** (A18)
+   - (a) **Groups only, on the done screen only** (recommended). Pair copy stays identical, and the swipe screen stays free of progress.
+   - (b) Pairs too, on the done screen. It reveals nothing new there, but changes today's pair copy.
+   - (c) Also on the swipe screen. This means live progress while swiping, and more pressure.
+4. **What limits apply to the configurable match share?** (A19)
+   - (a) **It must be greater than 0.5 and at most 1, checked by a test** (recommended). This keeps pairs at 2 of 2 and makes every match a majority.
+   - (b) Any value above 0 up to 1. At 0.5, a pair would match on one like.
+   - (c) Any value above 0 up to 1, but pairs always need 2 of 2 whatever the constant.
+5. **Should results tell unanimous matches apart from 70% matches?** (A20)
+   - (a) **No: one neutral heading ("Your group said yes to:") and no marker** (recommended). Nobody learns that a match included a pass.
+   - (b) Two sections, "Everyone's in" and "Most of you", which reveals that someone passed each card in the second.
+   - (c) One heading, "Most of you said yes to:", for groups of 4 to 6, even when a match was unanimous.
+6. **Does the places waiting screen show how many have picked?** (A21)
+   - (a) **No: only "x of N here" while the group isn't full** (recommended).
+   - (b) Yes: "x of N picked", matching the done screen's finished count.
+7. **How does Where behave in the pre-filled Swipe again setup?** (A22)
+   - (a) **Pre-fill the stored area text and reuse the stored area if it's unchanged** (recommended). There's no extra Google lookup when the bounds are fresh.
+   - (b) Leave Where empty, so the area is typed again.
+   - (c) Pre-fill the text, but always look it up again (one more Google call per Swipe again).
 
 ## History
 - 2026-11-21 draft written (issue #13; user decision D1 to lift the 2-person limit now).
+- 2026-11-21 revised with the user's answers to Q1 to Q15 (D2 to D16): the 70% match threshold, no live match in groups, joined and finished counts, the occasion on the join screen, pre-filled Swipe again, and two PRs. Seven new open questions were added.
