@@ -1,7 +1,7 @@
 # Area autocomplete: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: draft <!-- draft → approved (user only) → building → done -->
+Status: building <!-- draft → approved (user only) → building → done -->
 
 ## Base
 On top of real-places (merged to `main`, PR #11). Builds on, unchanged unless a task says so:
