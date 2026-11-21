@@ -1,7 +1,7 @@
 # T03: Setup flow reducer, choice screen and When step
 
 Feature: plan-setup (PR 1)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Covers: AT2, AT3, AT5 and AT6 (UI), AT67 (3 steps)
@@ -121,3 +121,4 @@ Manual (for the PR; run after T04 mounts the flow):
 - Changing `PickTile`.
 
 ## Notes / blocked reason
+Closing the panel when a block or Not sure is chosen while it is open (local state). The 2 lint warnings are pre-existing (not in these files). No files outside the list touched.
