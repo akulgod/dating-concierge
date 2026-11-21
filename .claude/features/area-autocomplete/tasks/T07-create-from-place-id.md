@@ -1,7 +1,7 @@
 # T07: Create from a picked place ID
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T05 (and T02 for the log name)
 Parallel group: E
@@ -77,3 +77,4 @@ Existing tests in this file stay unchanged and green (AT15's 1-char and 61-char 
 - The hidden `placeId` input on the form (T09). Any change to error copy or the Swipe-again path.
 
 ## Notes / blocked reason
+No deviations. Typed-path text lookup is wrapped in `if (!resolvedById)`; only the three listed files changed.

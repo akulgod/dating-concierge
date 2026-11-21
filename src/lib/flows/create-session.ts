@@ -1,7 +1,7 @@
 import { isValidCode } from "@/lib/core/code";
 import type { LogEvent } from "@/lib/core/log-event";
 import { canCopyBounds, classifyArea } from "@/lib/core/place-search";
-import type { AreaCandidate, Bounds } from "@/lib/core/places";
+import { PLACE_ID_RE, type AreaCandidate, type Bounds } from "@/lib/core/places";
 import { parseArea } from "@/lib/core/text-checks";
 import type { PlacesResult } from "@/lib/places/google";
 import { z } from "zod";
@@ -10,6 +10,7 @@ export type AreaToStore = { text: string; placeId: string; bounds: Bounds; bound
 export type StoredArea = { text: string; placeId: string; bounds: Bounds | null; boundsAt: Date | null };
 export type CreateSessionDeps = {
   resolveArea(text: string): Promise<PlacesResult<AreaCandidate | null>>;
+  resolveAreaById(placeId: string): Promise<PlacesResult<AreaCandidate>>;
   loadResultsSession(code: string): Promise<{ sessionId: string } | null>;
   getAreaForCopy(sessionId: string): Promise<StoredArea | null>;
   now(): Date;
@@ -27,6 +28,7 @@ export type CreateOutcome =
 
 const FromCodeSchema = z.string().refine(isValidCode);
 // The raw field: a string (or absent). parseArea then applies the area rules.
+const PlaceIdSchema = z.string().regex(PLACE_ID_RE);
 const AreaFieldSchema = z.string().max(500).nullish();
 
 /**
@@ -36,7 +38,7 @@ const AreaFieldSchema = z.string().max(500).nullish();
  */
 export async function handleCreateSession(
   deps: CreateSessionDeps,
-  input: { area: unknown; fromCode: unknown },
+  input: { area: unknown; fromCode: unknown; placeId?: unknown },
 ): Promise<CreateOutcome> {
   try {
     const now = deps.now();
@@ -68,20 +70,44 @@ export async function handleCreateSession(
       if (!field.success) return { ok: false, error: "area_invalid" };
       const p = parseArea(field.data ?? "");
       if (!p.ok) return { ok: false, error: p.error === "empty" ? "area_empty" : "area_invalid" };
-      const r = await deps.resolveArea(p.area);
-      if (!r.ok) {
-        deps.log(r.reason === "no_key" ? "places_fallback:no_key" : "area_lookup_failed");
-      } else {
-        const c = classifyArea(r.value);
-        if (c.kind === "not_found") {
-          deps.log("area_unresolved");
-          return { ok: false, error: "area_not_found" };
+      // area-autocomplete R10/R11: a picked suggestion's ID is resolved first; any
+      // lookup failure falls back to the text lookup below.
+      let resolvedById = false;
+      const id = PlaceIdSchema.safeParse(input.placeId);
+      if (id.success) {
+        const byId = await deps.resolveAreaById(id.data);
+        if (byId.ok) {
+          const c = classifyArea(byId.value);
+          if (c.kind === "not_found") {
+            deps.log("area_unresolved");
+            return { ok: false, error: "area_not_found" };
+          }
+          if (c.kind === "too_precise") {
+            deps.log("area_too_precise");
+            return { ok: false, error: "area_too_precise" };
+          }
+          area = { text: p.area, placeId: c.placeId, bounds: c.bounds, boundsAt: now };
+          resolvedById = true;
+        } else if (byId.reason !== "no_key") {
+          deps.log("area_id_lookup_failed");
         }
-        if (c.kind === "too_precise") {
-          deps.log("area_too_precise");
-          return { ok: false, error: "area_too_precise" };
+      }
+      if (!resolvedById) {
+        const r = await deps.resolveArea(p.area);
+        if (!r.ok) {
+          deps.log(r.reason === "no_key" ? "places_fallback:no_key" : "area_lookup_failed");
+        } else {
+          const c = classifyArea(r.value);
+          if (c.kind === "not_found") {
+            deps.log("area_unresolved");
+            return { ok: false, error: "area_not_found" };
+          }
+          if (c.kind === "too_precise") {
+            deps.log("area_too_precise");
+            return { ok: false, error: "area_too_precise" };
+          }
+          area = { text: p.area, placeId: c.placeId, bounds: c.bounds, boundsAt: now };
         }
-        area = { text: p.area, placeId: c.placeId, bounds: c.bounds, boundsAt: now };
       }
     }
 
