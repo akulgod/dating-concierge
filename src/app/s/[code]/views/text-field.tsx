@@ -34,8 +34,9 @@ export function TextInput({
   label,
   help,
   error,
+  below,
   ...rest
-}: { id: string; label: ReactNode; help?: ReactNode; error?: string | null } & Omit<
+}: { id: string; label: ReactNode; help?: ReactNode; error?: string | null; below?: ReactNode } & Omit<
   ComponentProps<"input">,
   "className" | "id" | "aria-describedby" | "type"
 >) {
@@ -45,14 +46,17 @@ export function TextInput({
       <label htmlFor={id} className="text-row-title">
         {label}
       </label>
-      <input
-        id={id}
-        type="text"
-        aria-describedby={describedBy || undefined}
-        aria-invalid={error ? true : undefined}
-        {...rest}
-        className="min-h-12 w-full rounded-md border-2 border-line-strong bg-surface-raised px-4 py-3 text-body text-ink placeholder:text-ink-muted focus:border-ink disabled:opacity-50"
-      />
+      <div className="relative w-full">
+        <input
+          id={id}
+          type="text"
+          aria-describedby={describedBy || undefined}
+          aria-invalid={error ? true : undefined}
+          {...rest}
+          className="min-h-12 w-full rounded-md border-2 border-line-strong bg-surface-raised px-4 py-3 text-body text-ink placeholder:text-ink-muted focus:border-ink disabled:opacity-50"
+        />
+        {below}
+      </div>
       {help && (
         <p id={`${id}-help`} className="text-body-sm text-ink-muted">
           {help}

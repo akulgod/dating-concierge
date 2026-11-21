@@ -1,7 +1,7 @@
 # T09: Area combobox on the create form
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03, T06, T07, T08
 Parallel group: F
@@ -129,3 +129,5 @@ Manual checks (dev server, local; list every one in the PR). M1–M3 and M7 need
 - Any change to the help text or copy (R22, D5). The design-system snapshot (A3: no combobox in it; nothing to refresh). "Swipe again" (A4). CLAUDE.md (T10).
 
 ## Notes / blocked reason
+Done as designed, no deviations. Files touched: the listed ones only. `AreaCombobox` spreads the remaining props (name, label, placeholder, help, maxLength, value, error) into `TextInput`.
+Manual checks M1-M8 NOT RUN (cloud session cannot show the app; M1-M3 and M7 also need a real `GOOGLE_PLACES_API_KEY`). List all of M1-M8 in the PR for the user.
