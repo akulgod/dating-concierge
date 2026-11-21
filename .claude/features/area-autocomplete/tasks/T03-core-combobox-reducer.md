@@ -1,7 +1,7 @@
 # T03: Core combobox keyboard reducer
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Parallel group: B (with T02)
