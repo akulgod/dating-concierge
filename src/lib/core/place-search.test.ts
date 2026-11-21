@@ -5,13 +5,14 @@ import {
   classifyArea,
   collectCandidates,
   inBounds,
+  planGroupSearches,
   planSearches,
   toTextSearch,
   type PlannedSearch,
   type SearchPerson,
 } from "./place-search";
-import { placeKindsFor, type PlaceKind, type RawPlace } from "./places";
-import { seededRandom } from "./random";
+import { PLACE_KINDS, placeKindsFor, type PlaceKind, type RawPlace } from "./places";
+import { seededRandom, shuffle } from "./random";
 
 const B = { south: 18.53, west: 73.88, north: 18.55, east: 73.91 };
 const place = (id: string, over: Partial<RawPlace> = {}): RawPlace => ({
@@ -25,8 +26,8 @@ const place = (id: string, over: Partial<RawPlace> = {}): RawPlace => ({
   priceLevel: null,
   ...over,
 });
-const C = (kinds: readonly PlaceKind[], query: string | null = null): SearchPerson => ({ role: "creator", kinds, query });
-const G = (kinds: readonly PlaceKind[], query: string | null = null): SearchPerson => ({ role: "guest", kinds, query });
+const C = (kinds: readonly PlaceKind[], query: string | null = null): SearchPerson => ({ key: "creator", kinds, query });
+const G = (kinds: readonly PlaceKind[], query: string | null = null): SearchPerson => ({ key: "guest", kinds, query });
 const area = (types: string[], over: Record<string, unknown> = {}) => ({ id: "ChIJx", types, viewport: B, ...over });
 const sids = Array.from({ length: 20 }, (_, i) => `session-${i}`);
 const creatorFirst = (sid: string) => seededRandom(sid + ":people")() < 0.5;
@@ -198,5 +199,71 @@ describe("collectCandidates", () => {
     const r = [0, 1, 2].map((i) => [place(`p${i}a`), place(`p${i}b`)]);
     const out = collectCandidates(s, r, B);
     expect(out.map((c) => [c.ref, c.place.id])).toEqual([[1, "p0a"], [2, "p0b"], [3, "p1a"], [4, "p1b"], [5, "p2a"], [6, "p2b"]]);
+  });
+});
+
+describe("planGroupSearches", () => {
+  const P = (key: string, kinds: readonly PlaceKind[], query: string | null = null): SearchPerson => ({ key, kinds, query });
+
+  it("pairs delegate", () => {
+    const rng = seededRandom("pairs-delegate");
+    const kinds = (): PlaceKind[] => PLACE_KINDS.filter(() => rng() < 0.4);
+    const query = () => (rng() < 0.5 ? `query ${Math.floor(rng() * 3)}` : null);
+    for (let i = 0; i < 50; i++) {
+      const c = C(kinds(), query());
+      const g = G(kinds(), query());
+      expect(planGroupSearches([c, g], `s${i}`)).toEqual(planSearches(c, g, `s${i}`));
+    }
+  });
+
+  it("AT48: six people with six queries make at most 3 searches", () => {
+    const sid = "at48";
+    const people = [
+      P("a", ["bar", "cafe"], "qa"), P("b", ["bar", "park"], "qb"), P("c", ["bar", "museum"], "qc"),
+      P("d", ["bar", "arcade"], "qd"), P("e", ["cafe"], "qe"), P("f", ["park"], "qf"),
+    ];
+    const out = planGroupSearches(people, sid);
+    const order = shuffle(people, seededRandom(sid + ":people"));
+    expect(out.length).toBeLessThanOrEqual(3);
+    expect(out[0]).toMatchObject({ type: "kind", kind: "bar", servedBy: ["a", "b", "c", "d"] });
+    expect(out[1]).toEqual({ type: "query", text: order[0].query, servedBy: [order[0].key] });
+    expect(out[2]).toEqual({ type: "query", text: order[1].query, servedBy: [order[1].key] });
+  });
+
+  it("identical queries are searched once", () => {
+    const out = planGroupSearches([P("a", [], "Rooftop bar"), P("b", [], "other"), P("c", [], "rooftop  bar")], "s");
+    const q = out.filter((s) => s.type === "query" && s.text.toLowerCase().replace(/\s+/g, " ") === "rooftop bar");
+    expect(q).toHaveLength(1);
+    expect(q[0].servedBy).toEqual(["a", "c"]);
+  });
+
+  it("most-shared kind first, ties fixed per session", () => {
+    const people = [P("a", ["bar", "cafe"]), P("b", ["bar", "cafe"]), P("c", ["bar", "cafe"])];
+    const first = (sid: string) => (planGroupSearches(people, sid)[0] as { kind: PlaceKind }).kind;
+    expect(first("t1")).toBe(first("t1"));
+    const seen = new Set<PlaceKind>();
+    for (let i = 0; i < 50; i++) seen.add(first(`tie${i}`));
+    expect(seen).toEqual(new Set(["bar", "cafe"]));
+  });
+
+  it("AT69: no shared kind", () => {
+    const out = planGroupSearches([P("a", ["bar"]), P("b", ["cafe"], "jazz club"), P("c", ["park"])], "s");
+    expect(out[0]).toEqual({ type: "query", text: "jazz club", servedBy: ["b"] });
+    expect(out).toHaveLength(3);
+  });
+
+  it("AT69: solo", () => {
+    const out = planGroupSearches([P("a", ["cafe", "park"], "jazz club")], "solo");
+    expect(out).toHaveLength(3);
+    expect(["cafe", "park"]).toContain((out[0] as { kind: PlaceKind }).kind);
+    expect(out[1]).toEqual({ type: "query", text: "jazz club", servedBy: ["a"] });
+    expect(out[2].type).toBe("kind");
+    expect((out[2] as { kind: PlaceKind }).kind).not.toBe((out[0] as { kind: PlaceKind }).kind);
+    for (const s of out) expect(s.servedBy).toEqual(["a"]);
+  });
+
+  it("deterministic", () => {
+    const people = [P("a", ["bar", "cafe"], "x"), P("b", ["park"], "y"), P("c", ["museum"], "z")];
+    expect(planGroupSearches(people, "d")).toEqual(planGroupSearches(people, "d"));
   });
 });

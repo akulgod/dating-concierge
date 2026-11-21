@@ -11,7 +11,6 @@ import {
   type TextSearchRequest,
 } from "./places";
 import { seededRandom, shuffle } from "./random";
-import type { Role } from "./view";
 
 export const AREA_ACCEPTED_TYPES = [
   "locality", "postal_town", "sublocality", "sublocality_level_1", "sublocality_level_2",
@@ -41,21 +40,22 @@ export function canCopyBounds(boundsAt: Date | null, now: Date): boolean {
   return boundsAt !== null && now.getTime() - boundsAt.getTime() <= BOUNDS_COPY_MAX_MS;
 }
 
-export type SearchPerson = { role: Role; kinds: readonly PlaceKind[]; query: string | null };
+export type PersonKey = string;
+export type SearchPerson = { key: PersonKey; kinds: readonly PlaceKind[]; query: string | null };
 export type PlannedSearch =
-  | { type: "kind"; kind: PlaceKind; servedBy: Role[] }
-  | { type: "query"; text: string; servedBy: Role[] };
+  | { type: "kind"; kind: PlaceKind; servedBy: PersonKey[] }
+  | { type: "query"; text: string; servedBy: PersonKey[] };
 export const MAX_SEARCHES = 3;
 export const SEARCH_PAGE_SIZE = 20;
 export const INELIGIBLE_STATUSES = ["CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY", "FUTURE_OPENING"] as const;
 
-const ROLE_ORDER: readonly Role[] = ["creator", "guest"];
 const normaliseQuery = (q: string) => q.trim().toLowerCase().replace(/\s+/g, " ");
 
 export function planSearches(creator: SearchPerson, guest: SearchPerson, sessionId: string): PlannedSearch[] {
   const rngK = seededRandom(sessionId + ":kinds");
   const rngP = seededRandom(sessionId + ":people");
   const people = [creator, guest];
+  const ROLE_ORDER = [creator.key, guest.key];
   const shared = shuffle(
     PLACE_KINDS.filter((k) => creator.kinds.includes(k) && guest.kinds.includes(k)),
     rngK,
@@ -76,7 +76,7 @@ export function planSearches(creator: SearchPerson, guest: SearchPerson, session
   const addKind = (kind: PlaceKind) => {
     if (full() || usedKinds.has(kind)) return;
     usedKinds.add(kind);
-    out.push({ type: "kind", kind, servedBy: ROLE_ORDER.filter((r) => people.find((p) => p.role === r)!.kinds.includes(kind)) });
+    out.push({ type: "kind", kind, servedBy: ROLE_ORDER.filter((r) => people.find((p) => p.key === r)!.kinds.includes(kind)) });
   };
 
   if (shared.length > 0) addKind(shared[0]);
@@ -86,7 +86,7 @@ export function planSearches(creator: SearchPerson, guest: SearchPerson, session
     if (norm === "" || usedQueries.has(norm)) continue;
     usedQueries.add(norm);
     const servedBy = ROLE_ORDER.filter((r) => {
-      const q = people.find((x) => x.role === r)!.query;
+      const q = people.find((x) => x.key === r)!.query;
       return q !== null && normaliseQuery(q) === norm;
     });
     out.push({ type: "query", text: p.query, servedBy });
@@ -99,6 +99,51 @@ export function planSearches(creator: SearchPerson, guest: SearchPerson, session
     const list = (turnA && a.length > 0) || b.length === 0 ? a : b;
     addKind(list.shift()!);
     turnA = !turnA;
+  }
+  return out;
+}
+
+/** R29-R32: the plan for 1 to 6 people (join order). Two people use the pair plan unchanged. */
+export function planGroupSearches(people: readonly SearchPerson[], sessionId: string): PlannedSearch[] {
+  if (people.length === 2) return planSearches(people[0], people[1], sessionId);
+  const n = people.length;
+  const min2 = Math.min(2, n);
+  const rngK = seededRandom(sessionId + ":kinds");
+  const rngP = seededRandom(sessionId + ":people");
+  const count = (k: PlaceKind) => people.filter((p) => p.kinds.includes(k)).length;
+  const order = shuffle(people, rngP);
+  const popular: PlaceKind[] = [];
+  for (let c = n; c >= min2; c--) popular.push(...shuffle(PLACE_KINDS.filter((k) => count(k) === c), rngK));
+  const own = people.map((p) => shuffle(PLACE_KINDS.filter((k) => p.kinds.includes(k) && count(k) < min2), rngK));
+  const ownByKey = new Map(people.map((p, i) => [p.key, own[i]]));
+
+  const out: PlannedSearch[] = [];
+  const usedKinds = new Set<PlaceKind>();
+  const usedQueries = new Set<string>();
+  const full = () => out.length >= MAX_SEARCHES;
+  const addKind = (kind: PlaceKind) => {
+    if (full() || usedKinds.has(kind)) return;
+    usedKinds.add(kind);
+    out.push({ type: "kind", kind, servedBy: people.filter((p) => p.kinds.includes(kind)).map((p) => p.key) });
+  };
+
+  if (popular.length > 0) addKind(popular[0]);
+  for (const p of order) {
+    if (full() || p.query === null) continue;
+    const norm = normaliseQuery(p.query);
+    if (norm === "" || usedQueries.has(norm)) continue;
+    usedQueries.add(norm);
+    const servedBy = people.filter((x) => x.query !== null && normaliseQuery(x.query) === norm).map((x) => x.key);
+    out.push({ type: "query", text: p.query, servedBy });
+  }
+  for (const k of popular.slice(1)) addKind(k);
+  while (!full() && own.some((l) => l.length > 0)) {
+    for (const p of order) {
+      if (full()) break;
+      const list = ownByKey.get(p.key)!;
+      while (list.length > 0 && usedKinds.has(list[0])) list.shift();
+      if (list.length > 0) addKind(list.shift()!);
+    }
   }
   return out;
 }
@@ -121,13 +166,14 @@ export type Candidate = {
   kind: PlaceKind;
   searchIndex: number;
   rankInSearch: number;
-  servedBy: Role[];
+  servedBy: PersonKey[];
 };
 
 export function collectCandidates(
   searches: readonly PlannedSearch[],
   results: readonly (readonly RawPlace[])[],
   bounds: Bounds,
+  order: readonly PersonKey[] = ["creator", "guest"],
 ): Candidate[] {
   const byId = new Map<string, Candidate>();
   const out: Candidate[] = [];
@@ -141,7 +187,7 @@ export function collectCandidates(
       if (kind === null) return;
       const existing = byId.get(p.id);
       if (existing) {
-        existing.servedBy = ROLE_ORDER.filter((r) => existing.servedBy.includes(r) || search.servedBy.includes(r));
+        existing.servedBy = order.filter((r) => existing.servedBy.includes(r) || search.servedBy.includes(r));
         return;
       }
       const c: Candidate = {
@@ -150,7 +196,7 @@ export function collectCandidates(
         kind,
         searchIndex: i,
         rankInSearch: j,
-        servedBy: ROLE_ORDER.filter((r) => search.servedBy.includes(r)),
+        servedBy: order.filter((r) => search.servedBy.includes(r)),
       };
       byId.set(p.id, c);
       out.push(c);

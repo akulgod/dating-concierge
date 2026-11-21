@@ -47,8 +47,8 @@ export async function buildPool(deps: BuildPoolDeps, sessionId: string): Promise
 
   const { bounds, creator, guest } = inputs;
   const planned = planSearches(
-    { role: "creator", kinds: placeKindsFor(creator.chips), query: creator.query },
-    { role: "guest", kinds: placeKindsFor(guest.chips), query: guest.query },
+    { key: "creator", kinds: placeKindsFor(creator.chips), query: creator.query },
+    { key: "guest", kinds: placeKindsFor(guest.chips), query: guest.query },
     sessionId,
   );
   if (planned.length === 0) return fallback("too_few");
