@@ -68,9 +68,9 @@ async function SessionScreen({
     case "expired":
       return <ExpiredView />;
     case "full":
-      return <FullView />;
+      return <FullView pair={state.session.groupSize === 2} />;
     case "join":
-      return <JoinView code={code} occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} />;
+      return <JoinView code={code} occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} group={state.session.groupSize >= 3} />;
     case "share":
       return withSummary(<ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} group={kind === "group"} />);
     case "picks":
@@ -96,11 +96,12 @@ async function SessionScreen({
             startIndex={startIndex}
             round={state.round}
             places={{ bases: refs.map(placeCardBase), initial }}
+            progress={state.progress ?? undefined}
           />
         );
       }
       const cards = await getDeckActivities(state.remaining);
-      return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
+      return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} progress={state.progress ?? undefined} />;
     }
     case "waiting":
       return withSummary(<WaitingView code={code} full={full} group={kind === "group"} progress={state.progress} />);
@@ -123,6 +124,7 @@ async function SessionScreen({
         return (
           <ResultsView
             code={code}
+            kind={kind}
             matches={[]}
             nearMisses={[]}
             places={{ matches: mViews, nearMisses: nViews }}
@@ -140,6 +142,7 @@ async function SessionScreen({
       return (
         <ResultsView
           code={code}
+          kind={kind}
           matches={matchCards}
           nearMisses={nearMissCards}
           places={null}

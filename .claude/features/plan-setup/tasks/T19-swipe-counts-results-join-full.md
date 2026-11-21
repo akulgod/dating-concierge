@@ -1,7 +1,7 @@
 # T19: Swipe-screen counts; group and solo results, join and full
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T14, T18. The copy below is the spec's (*Proposed copy*, D28).
 Covers: AT68 (near-miss footnote, full screen), AT17 (UI), AT18 (UI), AT23 (UI), AT23a, AT26 (UI), AT33–AT36 (UI)
@@ -91,3 +91,4 @@ Manual (for the PR):
 - Celebratory reveal, removal of people, closing a group early (spec *Later*).
 
 ## Notes / blocked reason
+Done. Touched outside the list: `async-swipe-copy.test.ts` (AT31 now pins the pair label inside the kind ternary), `place-card-privacy.test.ts` and `swipe-privacy.test.ts` (the pinned `<SwipeView …>` line now includes `progress={state.progress ?? undefined}`). `router.refresh()` count in `swipe-deck.tsx` is 3 (unchanged). Manual checks M14, M16, M17, M18 are for the PR.

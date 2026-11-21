@@ -60,3 +60,77 @@ describe("group copy (T18)", () => {
     expect(blocks).not.toContain(".length");
   });
 });
+
+describe("group copy (T19)", () => {
+  const deck = read("swipe-deck.tsx");
+  const swipe = read("swipe.tsx");
+  const results = read("results.tsx");
+  const join = read("join.tsx");
+  const deadEnd = read("dead-end.tsx");
+
+  it("AT23: the swipe deck takes counts from the reply", () => {
+    expect(deck).toContain("setProgress(");
+    expect(deck).toContain("result.progress");
+    expect(deck).toContain("<GroupProgress");
+  });
+
+  it("AT23a: no polling on the swipe screen", () => {
+    for (const src of [swipe, deck]) {
+      expect(src).not.toContain("RefreshPoller");
+      expect(src).not.toContain("setInterval(");
+    }
+    // Today's count in swipe-deck.tsx (recorded in T19): 3.
+    expect(deck.split("router.refresh()").length - 1).toBe(3);
+  });
+
+  it("AT34: group heading", () => {
+    expect(results).toContain("Your group said yes to:");
+    expect(results).toContain("You both said yes to:");
+    expect(results).not.toMatch(/unanimous|everyone liked|all of you/i);
+  });
+
+  it("AT35: solo copy", () => {
+    expect(results).toContain("Your picks");
+    expect(results).toContain("Nothing grabbed you this time.");
+  });
+
+  it("AT33: nobody liked anything", () => {
+    expect(results).toContain("You didn't overlap on anything this time. Fresh deck?");
+  });
+
+  it("AT36: group nudge label", () => {
+    expect(results).toContain("Tell everyone the results are in");
+    expect(results).toContain("Tell them the results are in");
+    expect(page).toContain("nudge={state.finishedLast}");
+  });
+
+  it("R20: no counts on results", () => {
+    expect(results).not.toMatch(/\d+ of \d+|liked by|count/i);
+  });
+
+  it("AT18: group join line", () => {
+    expect(join).toContain("you&apos;ll only see what most of you like.");
+    expect(join).toContain("what you <em>both</em> like.");
+  });
+
+  it("R12: join and full receive no session data", () => {
+    const joinBlock = page.split('case "join":')[1].split("case ")[0];
+    expect(joinBlock).toContain("code={code}");
+    expect(joinBlock).toContain("occasion=");
+    expect(joinBlock).toContain("group={state.session.groupSize >= 3}");
+    expect(joinBlock.match(/\b\w+=\{/g)?.length).toBe(3);
+    const fullBlock = page.split('case "full":')[1].split("case ")[0];
+    expect(fullBlock.trim()).toBe("return <FullView pair={state.session.groupSize === 2} />;");
+  });
+
+  it("AT68: near-miss footnote", () => {
+    expect(results).toContain("Some of you liked each of these.");
+    expect(results).toContain("One of you liked each of these.");
+  });
+
+  it("AT17/AT68: full screen copy", () => {
+    expect(deadEnd).toContain("This session is full.");
+    expect(deadEnd).toContain("This session already has two people.");
+    expect(deadEnd).toContain("FullView({ pair }: { pair: boolean })");
+  });
+});
