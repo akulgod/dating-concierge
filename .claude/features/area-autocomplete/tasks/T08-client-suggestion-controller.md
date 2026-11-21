@@ -1,7 +1,7 @@
 # T08: Client suggestion controller
 
 Feature: area-autocomplete
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02
 Parallel group: C (with T04)
@@ -157,3 +157,4 @@ File `src/lib/flows/area-suggest-client.test.ts`. Use `vi.useFakeTimers()` and b
 - React, the combobox markup, keyboard handling (T03/T09). The server endpoint (T06).
 
 ## Notes / blocked reason
+Implemented as designed; no deviations, no files outside the list. Mutation check: removing the stale-drop guard fails the AT7 test.
