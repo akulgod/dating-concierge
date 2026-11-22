@@ -1,7 +1,7 @@
 # T08: Server adapters, data layer and proxy
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- wiring @supabase/ssr's cookie writes and token refresh into Next 16's proxy, Server Components and Server Actions; mistakes here are silent security bugs (a lost rotated refresh token signs people out; a cookie on the wrong path reaches session pages), and the behaviour must be checked against local GoTrue -->
 Depends on: T03, T05, T06, T07
 Parallel group: D
@@ -92,13 +92,26 @@ File `src/proxy.test.ts`:
 `server.ts` and `db/accounts.ts` can't be imported in Vitest (`server-only`). Their behaviour is covered by T06/T07 (flows) and the local checks above. Add a source scan to `src/proxy.test.ts`: `src/lib/auth/server.ts` and `src/lib/db/accounts.ts` contain no `console.`, no `logEvent`, no `provider_token`, and every `.error` use is a boolean check (no `error.message`).
 
 ## Done when
-- [ ] `npx vitest run src/proxy.test.ts` passes; `npm test` green
-- [ ] `npm run check` and `npm run build` pass (proxy line noted below)
-- [ ] Local cookie check done and noted (names, path, httpOnly, chunking)
-- [ ] One commit on the feature branch: `T08: Server adapters, data layer and proxy`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npx vitest run src/proxy.test.ts` passes; `npm test` green
+- [x] `npm run check` and `npm run build` pass (proxy line noted below)
+- [x] Local cookie check done and noted (names, path, httpOnly, chunking)
+- [x] One commit on the feature branch: `T08: Server adapters, data layer and proxy`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Route Handlers, Server Actions and `next.config.ts` headers (T09); UI (T10, T11).
 
 ## Notes / blocked reason
+- **Build:** `npm run build` lists `ƒ Proxy (Middleware)`. `unstable_doesMiddlewareMatch` imported from `next/experimental/testing/server` as written; it works in Next 16.4.6.
+- **Test-design deviation:** the plan has `loadAccountView` pass `log: logEvent` to T07's `loadAccount`, so `server.ts` must import `logEvent`. The source scan therefore forbids *calls* (`logEvent(`) in `server.ts` and `db/accounts.ts`, not the identifier. It also forbids `error.message|code|status|name`, `.error.` and `.error?.`, and requires `import "server-only"`.
+- `startGoogle` returns `null` when `signInWithOAuth` gives an `error` (as well as when it throws); `getUser` maps `data.user === null` without an error to `none`. `email` is mapped `?? null` (the `AccountUser` type).
+- `src/lib/db/client.ts`: the missing-key message became a shared `MISSING` constant, so `db()` and `derivedSecret()` throw the same text.
+- The first comment in `server.ts` must not name the ssr package: `accounts-privacy.test.ts` (AT12) scans for that string anywhere in source.
+- **Local checks** (local GoTrue, a scratch Vitest file that wasn't committed, deleted; the user `t08@example.invalid` was created via the admin API and deleted; verified absent afterwards):
+  - Password sign-in through `makeAccountClient` writes one cookie, `acct` (2515 chars, no chunking at this size; `@supabase/ssr` chunks at 3180), options `{ path: "/account", httpOnly: true, sameSite: "lax", secure: false (NODE_ENV test), maxAge: 34560000 }`.
+  - `signInWithOAuth(..., scopes: "openid")`: the authorize URL is `/auth/v1/authorize?provider&redirect_to&scopes&code_challenge&code_challenge_method` with `scopes=openid`. PKCE cookies written: `acct-flow-<32 hex>-code-verifier`, `acct-flows-code-verifier`, `acct-code-verifier`.
+  - Proxy with a fresh session: no `Set-Cookie`. Proxy with `expires_at` forced into the past: it refreshes and sets a rotated `acct` (path `/account`, httpOnly, lax, maxAge 34560000), and forwards the cookie to the render (`x-middleware-override-headers` includes `cookie`).
+  - Auth container stopped: `getUser()` gives `AuthRetryableFetchError`, status 0 → `unreachable`; no cookie writes. Proxy with an expired session during the outage: no `Set-Cookie` (cookies kept), and it passes through (`x-middleware-next: 1`).
+  - After `signOut({ scope: "global" })`, `getUser()` with the old cookies: GoTrue's 403 `session_not_found` is turned by auth-js (`lib/fetch.js`) into `AuthSessionMissingError` with status **400**, not an `AuthApiError` 403 → `none` (by name). auth-js also removes the stored session then (in a Server Component that write is swallowed by `accountClient`'s try/catch; in the proxy it would clear the cookies, which is correct for a signed-out user).
+  - After the admin delete, `getUser()`: `AuthApiError`, 403, code `user_not_found` → `none`.
+  - No change to `classifyAuthError` was needed.

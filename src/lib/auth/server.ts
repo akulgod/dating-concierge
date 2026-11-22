@@ -1,0 +1,102 @@
+import "server-only";
+import { cookies } from "next/headers";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  GOOGLE_CALLBACK_PATH,
+  NOTICE_COOKIE,
+  NOTICE_MAX_AGE_S,
+  NOTICE_VALUE,
+  accountCookieOptions,
+  classifyAuthError,
+  isAccountCookie,
+  type UserCheck,
+} from "@/lib/core/account";
+import { logEvent } from "@/lib/core/log-event";
+import { loadAccount, type AccountView, type AuthPort } from "@/lib/flows/account";
+import { accountEnv } from "./env";
+import { makeAccountClient } from "./supabase";
+
+// The real AuthPort over the account client and Next's cookie store. Adapters never throw, never
+// return or log Supabase error objects, and never read provider tokens (R14, R36).
+
+async function accountClient(): Promise<SupabaseClient | null> {
+  const store = await cookies();
+  return makeAccountClient({
+    getAll: () => store.getAll(),
+    setAll: (list) => {
+      try {
+        for (const c of list) store.set(c.name, c.value, c.options);
+      } catch {
+        // Server Component render: the proxy has already refreshed
+      }
+    },
+  });
+}
+
+async function safely<T>(fallback: T, f: () => Promise<T>): Promise<T> {
+  try {
+    return await f();
+  } catch {
+    return fallback;
+  }
+}
+
+export async function authPort(): Promise<AuthPort | null> {
+  const c = await accountClient();
+  if (c === null) return null;
+  return {
+    // Never clears cookies for `unreachable`: auth-js keeps the stored session on retryable errors.
+    getUser: () =>
+      safely<UserCheck>({ kind: "unreachable" }, async () => {
+        const { data, error } = await c.auth.getUser();
+        if (error) return { kind: classifyAuthError(error) };
+        const u = data.user;
+        if (!u) return { kind: "none" };
+        return {
+          kind: "user",
+          user: { id: u.id, email: u.email ?? null, created_at: u.created_at, user_metadata: u.user_metadata, app_metadata: u.app_metadata },
+        };
+      }),
+    // scopes "openid": GoTrue's Google provider asks only for `email profile` (T01 F5, P14).
+    startGoogle: (redirectTo) =>
+      safely<string | null>(null, async () => {
+        const r = await c.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo, skipBrowserRedirect: true, scopes: "openid" },
+        });
+        return r.error ? null : (r.data.url ?? null);
+      }),
+    exchangeCode: (code) => safely(false, async () => !(await c.auth.exchangeCodeForSession(code)).error),
+    refresh: () => safely(false, async () => !(await c.auth.refreshSession()).error),
+    signOut: (scope) => safely(false, async () => !(await c.auth.signOut({ scope })).error),
+    signInWithPassword: (email, password) =>
+      safely(false, async () => !(await c.auth.signInWithPassword({ email, password })).error),
+  };
+}
+
+// Finds every account cookie by name rule (chunks and PKCE verifiers included), never a fixed list.
+export async function clearAccountCookies(): Promise<void> {
+  const store = await cookies();
+  const { secure } = accountEnv();
+  for (const c of store.getAll()) {
+    if (isAccountCookie(c.name)) store.set(c.name, "", accountCookieOptions({ maxAge: 0 }, secure));
+  }
+}
+
+export async function readNotice(): Promise<boolean> {
+  const store = await cookies();
+  return store.get(NOTICE_COOKIE)?.value === NOTICE_VALUE;
+}
+
+export async function setNotice(): Promise<void> {
+  const store = await cookies();
+  store.set(NOTICE_COOKIE, NOTICE_VALUE, accountCookieOptions({ maxAge: NOTICE_MAX_AGE_S }, accountEnv().secure));
+}
+
+export async function loadAccountView(): Promise<AccountView> {
+  return loadAccount({ available: accountEnv().available, auth: await authPort(), notice: await readNotice(), log: logEvent });
+}
+
+export function googleRedirectTo(): string {
+  return `${(accountEnv().siteUrl ?? "").replace(/\/$/, "")}${GOOGLE_CALLBACK_PATH}`;
+}
