@@ -26,6 +26,22 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "same-origin" },
         ],
       },
+      // The account page, Google routes and anything under them (accounts R27). `same-origin`,
+      // not `no-referrer`, for the same pre-hydration Server Action reason as `/s/:code`.
+      {
+        source: "/account",
+        headers: [
+          { key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" },
+          { key: "Referrer-Policy", value: "same-origin" },
+        ],
+      },
+      {
+        source: "/account/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-cache, no-store, max-age=0, must-revalidate" },
+          { key: "Referrer-Policy", value: "same-origin" },
+        ],
+      },
     ];
   },
   partialPrefetching: true,

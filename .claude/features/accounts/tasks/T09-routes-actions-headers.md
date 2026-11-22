@@ -1,7 +1,7 @@
 # T09: Google routes, account actions and headers
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08
 Parallel group: E
@@ -105,3 +105,9 @@ File `src/app/account/account-routes.test.ts` (source scans with `readFileSync`,
 - The page and views (T10, T11), the landing link (T12).
 
 ## Notes / blocked reason
+- **Build:** `npm run build` lists `ƒ /account/google` and `ƒ /account/google/callback`.
+- **Local check** (dev server with the local Supabase URL and publishable key passed as env vars on the command line; `.env.local` untouched):
+  - `POST /account/google` gave 303 to `http://127.0.0.1:55321/auth/v1/authorize?provider=google&redirect_to=http%3A%2F%2Flocalhost%3A3000%2Faccount%2Fgoogle%2Fcallback&scopes=openid&code_challenge=...&code_challenge_method=s256`, and three PKCE cookies (`acct-flow-<hex>-code-verifier`, `acct-flows-code-verifier`, `acct-code-verifier`), each `Path=/account; HttpOnly; SameSite=lax`.
+  - Callback with `?code=bogus-code-123&error=x&error_description=y` gave 303 to `http://localhost:3000/account` exactly, `Set-Cookie: acct_notice=google_failed; Path=/account; Max-Age=30; HttpOnly; SameSite=lax`. Dev log: `[preferences] account_google_failed` only; no `bogus` or `error_description`.
+  - **Deviation to note:** on the wire both responses carry the `next.config.ts` headers (`Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate`, `Referrer-Policy: same-origin`), which override the handlers' own `private, no-store` and `no-referrer`. The task's curl expectation of `Cache-Control: private, no-store` is therefore met in spirit (private and unstorable), not literally. The handlers' own headers stay as a fallback and are what the source test checks.
+  - Route redirects use `NextResponse.redirect(url, { status: 303, headers })`.
