@@ -1,9 +1,9 @@
-import { failurePadMs, parsePasswordSignIn } from "@/lib/core/account";
+import { failurePadMs, parsePasswordSignIn, type PasswordCheck } from "@/lib/core/account";
 import type { LogEvent } from "@/lib/core/log-event";
 
 export type PasswordSignInDeps = {
   available: boolean;
-  signIn(email: string, password: string): Promise<boolean>;
+  signIn(email: string, password: string): Promise<PasswordCheck>;
   beginAttempt(key: string): Promise<number | null>; // throws on storage error
   forgetAttempt(id: number): Promise<void>;
   keyFor(normalisedEmail: string): string;
@@ -15,7 +15,8 @@ export type PasswordSignInDeps = {
 /**
  * Password sign-in (accounts R16-R19, R39). Every failure returns a fresh `{ ok: false }`
  * after at least PASSWORD_FAIL_MIN_MS. Logs only fixed event names; never the email, the
- * password or a dependency's error.
+ * password or a dependency's error. When Supabase can't be asked (`unreachable`), the reserved
+ * attempt is forgotten so an outage never counts toward the lock; the reply is still the same.
  */
 export async function handlePasswordSignIn(
   deps: PasswordSignInDeps,
@@ -43,21 +44,21 @@ export async function handlePasswordSignIn(
     return fail();
   }
 
-  let ok = false;
+  let r: PasswordCheck;
   try {
-    ok = await deps.signIn(p.email, p.password);
+    r = await deps.signIn(p.email, p.password);
   } catch {
-    ok = false;
+    r = "unreachable";
   }
 
-  if (ok) {
+  if (r === "ok" || r === "unreachable") {
     try {
       await deps.forgetAttempt(id);
     } catch {
       deps.log("account_attempts_failed");
     }
-    return { ok: true };
   }
-  deps.log("account_password_failed");
+  if (r === "ok") return { ok: true };
+  deps.log(r === "unreachable" ? "account_password_unreachable" : "account_password_failed");
   return fail();
 }

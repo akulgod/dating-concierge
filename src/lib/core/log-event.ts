@@ -11,7 +11,7 @@ export type LogEvent = `llm_fallback:${LlmFailure}` | "picks_failed" | "picks_ma
   | "places_details_failed" | "places_photo_failed" | "places_rank_fallback" | "places_build_failed"
   | "session_create_failed" | "area_suggest_failed" | "area_id_lookup_failed"
   | "account_google_failed" | "account_password_failed" | "account_password_limited" | "account_attempts_failed"
-  | "account_sign_out_failed" | "account_delete_failed" | "account_check_failed";
+  | "account_sign_out_failed" | "account_delete_failed" | "account_check_failed" | "account_password_unreachable";
 
 export function logEvent(event: LogEvent): void {
   console.warn(`[preferences] ${event}`);

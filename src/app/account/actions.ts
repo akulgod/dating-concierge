@@ -15,7 +15,7 @@ export async function signInWithPassword(_prev: PasswordFormState, formData: For
   const r = await handlePasswordSignIn(
     {
       available: accountEnv().available,
-      signIn: async (e, p) => (await (await authPort())?.signInWithPassword(e, p)) ?? false,
+      signIn: async (e, p) => (await (await authPort())?.signInWithPassword(e, p)) ?? "unreachable",
       beginAttempt: beginPasswordAttempt,
       forgetAttempt: forgetPasswordAttempt,
       keyFor: (e) => attemptKey(e, passwordAttemptSecret()),

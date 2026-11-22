@@ -9,6 +9,7 @@ import {
   accountCookieOptions,
   classifyAuthError,
   isAccountCookie,
+  type PasswordCheck,
   type UserCheck,
 } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
@@ -69,8 +70,13 @@ export async function authPort(): Promise<AuthPort | null> {
     exchangeCode: (code) => safely(false, async () => !(await c.auth.exchangeCodeForSession(code)).error),
     refresh: () => safely(false, async () => !(await c.auth.refreshSession()).error),
     signOut: (scope) => safely(false, async () => !(await c.auth.signOut({ scope })).error),
+    // A refused sign-in is `invalid` (counted toward the lock); an outage is `unreachable` (not counted).
     signInWithPassword: (email, password) =>
-      safely(false, async () => !(await c.auth.signInWithPassword({ email, password })).error),
+      safely<PasswordCheck>("unreachable", async () => {
+        const { error } = await c.auth.signInWithPassword({ email, password });
+        if (!error) return "ok";
+        return classifyAuthError(error) === "none" ? "invalid" : "unreachable";
+      }),
   };
 }
 

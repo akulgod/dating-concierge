@@ -12,7 +12,7 @@ function make(over: Partial<PasswordSignInDeps> = {}) {
     available: true,
     signIn: vi.fn(async () => {
       t += signInLatency;
-      return true;
+      return "ok" as const;
     }),
     beginAttempt: vi.fn(async () => 7 as number | null),
     forgetAttempt: vi.fn(async () => {}),
@@ -62,16 +62,32 @@ describe("handlePasswordSignIn", () => {
   });
 
   it("AT21: wrong password / unknown email / Google-only account", async () => {
-    const d = use({ signIn: vi.fn(async () => false) });
+    const d = use({ signIn: vi.fn(async () => "invalid" as const) });
     expect(await handlePasswordSignIn(d, VALID)).toStrictEqual({ ok: false });
     expect(d.log).toHaveBeenCalledTimes(1);
     expect(d.log).toHaveBeenCalledWith("account_password_failed");
     expect(d.forgetAttempt).not.toHaveBeenCalled();
   });
 
-  it("AT21: signIn throws", async () => {
+  it("AT21: signIn throws: same failure, not counted", async () => {
     const d = use({ signIn: vi.fn(async () => { throw new Error("tester@example.invalid secret"); }) });
     expect(await handlePasswordSignIn(d, VALID)).toStrictEqual({ ok: false });
+    expect(d.forgetAttempt).toHaveBeenCalledWith(7);
+  });
+
+  it("Supabase unreachable: same failure and padding, attempt forgotten", async () => {
+    const d = use({ signIn: vi.fn(async () => "unreachable" as const) });
+    expect(await handlePasswordSignIn(d, VALID)).toStrictEqual({ ok: false });
+    expect(t).toBe(1000);
+    expect(d.forgetAttempt).toHaveBeenCalledTimes(1);
+    expect(d.forgetAttempt).toHaveBeenCalledWith(7);
+    expect(d.log.mock.calls).toEqual([["account_password_unreachable"]]);
+  });
+
+  it("Supabase unreachable and forget fails: still the same failure", async () => {
+    const d = use({ signIn: vi.fn(async () => "unreachable" as const), forgetAttempt: vi.fn(async () => { throw new Error("x"); }) });
+    expect(await handlePasswordSignIn(d, VALID)).toStrictEqual({ ok: false });
+    expect(d.log.mock.calls).toEqual([["account_attempts_failed"], ["account_password_unreachable"]]);
   });
 
   it.each([
@@ -122,6 +138,7 @@ describe("handlePasswordSignIn", () => {
     const runs: Array<[Partial<PasswordSignInDeps>, number, unknown?]> = [
       [{ signIn: undefined }, 120],
       [{ signIn: undefined }, 5],
+      [{ signIn: vi.fn(async () => { t += 30; return "unreachable" as const; }) }, 30],
       [{ beginAttempt: vi.fn(async () => null) }, 0],
       [{}, 0, { email: "nope", password: "x" }],
       [{ available: false }, 0],
@@ -130,8 +147,8 @@ describe("handlePasswordSignIn", () => {
       t = 0;
       signInLatency = latency;
       const o = { ...over };
-      if (i < 2) o.signIn = vi.fn(async () => { t += latency; return false; });
-      else delete o.signIn;
+      if (i < 2) o.signIn = vi.fn(async () => { t += latency; return "invalid" as const; });
+      else if (!over.signIn) delete o.signIn;
       const d = use(o);
       const start = t;
       const r = await handlePasswordSignIn(d, (input ?? VALID) as { email: unknown; password: unknown });
@@ -143,7 +160,7 @@ describe("handlePasswordSignIn", () => {
 
   it("slow failures aren't padded further", async () => {
     signInLatency = 1500;
-    const d = use({ signIn: vi.fn(async () => { t += 1500; return false; }) });
+    const d = use({ signIn: vi.fn(async () => { t += 1500; return "invalid" as const; }) });
     await handlePasswordSignIn(d, VALID);
     expect(t).toBe(1500);
     expect(d.sleep).toHaveBeenCalledWith(0);

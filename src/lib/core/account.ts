@@ -125,6 +125,9 @@ export function summariseAccount(u: { email?: unknown; created_at?: unknown; use
 }
 
 export type PasswordFormState = { failed: boolean };
+// `invalid`: Supabase checked and refused the credentials. `unreachable`: it couldn't be asked
+// (network, timeout, 5xx, rate limited), so no password was tested.
+export type PasswordCheck = "ok" | "invalid" | "unreachable";
 export type AccountActionState = { kind: "idle" } | { kind: "failed" } | { kind: "deleted"; google: boolean };
 export type AccountUser = { id: string; email: string | null; created_at: string; user_metadata: unknown; app_metadata: unknown };
 export type UserCheck = { kind: "user"; user: AccountUser } | { kind: "none" } | { kind: "unreachable" };

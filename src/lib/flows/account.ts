@@ -6,6 +6,7 @@ import {
   summariseAccount,
   type AccountSummary,
   type AccountUser,
+  type PasswordCheck,
   type UserCheck,
 } from "@/lib/core/account";
 
@@ -16,7 +17,7 @@ export type AuthPort = {
   exchangeCode(code: string): Promise<boolean>;
   refresh(): Promise<boolean>;
   signOut(scope: "local" | "global"): Promise<boolean>;
-  signInWithPassword(email: string, password: string): Promise<boolean>;
+  signInWithPassword(email: string, password: string): Promise<PasswordCheck>;
 };
 export type AccountView =
   | { kind: "unavailable" }
