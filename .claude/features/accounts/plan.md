@@ -1,7 +1,7 @@
 # Accounts: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 ## Base
 On top of the current branch (plan-setup, area-autocomplete). Builds on, unchanged unless a task says so:

@@ -1,6 +1,6 @@
 # Accounts: Google or password sign-in, sign out, account page and delete
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: accounts
 Build order: new (GitHub issue #7; prerequisite for #14 My interests, and later #6 saved plans, #8 saved profiles, #10 account stats)
 Depends on: core-loop (participant cookie model, `db:cleanup` workflow), design-system (tokens, components; **a design snapshot refresh is needed before building**: a Google sign-in button and a danger Button variant, see *UI and design*), plan-setup (landing page with `SetupLauncher`). No dependency on real-places, but shares its D28 launch gate (see *Beta gate: Terms, Privacy and legal points*).
