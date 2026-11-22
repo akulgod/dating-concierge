@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  accountCookieOptions, isAccountCookie, signInAvailable, isVerifierCookie, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
+  accountCookieOptions, isAccountCookie, signInAvailable, isVerifierCookie, canonicalAccountUrl, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
   isPlausibleAuthCode, isAuthorizeUrl, providersOf, displayName, formatCreated, summariseAccount,
   classifyAuthError, AUTH_TIMEOUT_MS,
 } from "./account";
@@ -38,6 +38,21 @@ describe("signInAvailable", () => {
     expect(signInAvailable({ url: "u", key: "" })).toBe(false);
     expect(signInAvailable({ url: undefined, key: "k" })).toBe(false);
     expect(signInAvailable({ vercelEnv: "development", url: "u", key: "k" })).toBe(true);
+  });
+});
+
+describe("canonicalAccountUrl", () => {
+  const SITE = "https://app.example.invalid";
+  it("null on the canonical host or without a site URL", () => {
+    expect(canonicalAccountUrl(`${SITE}/account/google`, SITE)).toBeNull();
+    expect(canonicalAccountUrl(`${SITE}/account/google`, `${SITE}/`)).toBeNull();
+    expect(canonicalAccountUrl("https://other.example.invalid/account/google", undefined)).toBeNull();
+    expect(canonicalAccountUrl("https://other.example.invalid/account/google", "not a url")).toBeNull();
+  });
+  it("the canonical account page on any other host", () => {
+    expect(canonicalAccountUrl("https://alias.example.invalid/account/google", SITE)).toBe(`${SITE}/account`);
+    expect(canonicalAccountUrl("http://app.example.invalid/account/google", SITE)).toBe(`${SITE}/account`);
+    expect(canonicalAccountUrl("http://127.0.0.1:3000/account/google", "http://localhost:3000")).toBe("http://localhost:3000/account");
   });
 });
 

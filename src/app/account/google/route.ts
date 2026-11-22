@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ACCOUNT_PATH } from "@/lib/core/account";
+import { ACCOUNT_PATH, canonicalAccountUrl } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
 import { authPort, googleRedirectTo, setNotice } from "@/lib/auth/server";
@@ -24,6 +24,9 @@ async function notice(): Promise<void> {
 export async function POST(request: Request): Promise<Response> {
   try {
     const env = accountEnv();
+    // Starts nothing on a non-canonical host; the person signs in from the canonical page.
+    const canonical = env.available ? canonicalAccountUrl(request.url, env.siteUrl) : null;
+    if (canonical !== null) return to(canonical);
     const r = await handleGoogleStart({
       available: env.available,
       auth: await authPort(),

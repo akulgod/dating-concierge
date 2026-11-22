@@ -48,6 +48,12 @@ describe("account routes, actions and headers", () => {
     }
   });
 
+  it("start sends other hosts to the canonical account page before starting", () => {
+    const i = start.indexOf("canonicalAccountUrl(request.url, env.siteUrl)");
+    expect(i).toBeGreaterThan(-1);
+    expect(i).toBeLessThan(start.indexOf("handleGoogleStart({"));
+  });
+
   it("start is POST-only", () => {
     expect(start).toMatch(/export async function POST\(/);
     expect(start).not.toMatch(/export (async )?(function|const) GET\b/);

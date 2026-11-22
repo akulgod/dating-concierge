@@ -63,6 +63,19 @@ export function failurePadMs(startedAt: number, now: number): number {
   return Math.max(0, PASSWORD_FAIL_MIN_MS - (now - startedAt));
 }
 
+// The PKCE verifier cookie lives on the host that starts Google sign-in, and the callback always
+// returns to the site URL. On any other host, send the browser to the canonical account page first.
+export function canonicalAccountUrl(requestUrl: string, siteUrl: string | undefined): string | null {
+  if (!siteUrl) return null;
+  try {
+    const site = new URL(siteUrl);
+    if (new URL(requestUrl).origin === site.origin) return null;
+    return new URL(ACCOUNT_PATH, site.origin).toString();
+  } catch {
+    return null;
+  }
+}
+
 export function isPlausibleAuthCode(code: unknown): code is string {
   return typeof code === "string" && /^[A-Za-z0-9._~-]{8,256}$/.test(code);
 }
