@@ -132,6 +132,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 - **R25** A signed-in account holder can sign out of this browser. The sign-in cookies are cleared and the sign-in ends on the server at once. Old cookie values presented afterwards must be treated as signed out.
 - **R26** A signed-in account holder can sign out of all devices. Every sign-in of the account, Google or password, ends at once, including the current one. Other browsers are signed out on their next request.
 - **R42** If sign-out (here or on all devices) fails, for example because Supabase Auth is unavailable, the person must stay signed in, see "Couldn't sign out. Please try again." (proposed copy), and no sign-in cookies are cleared. The page must never show a signed-out state while the sign-in still works on the server.
+- **R43** If Supabase Auth can't be reached when a holder loads the account page (the sign-in check of R24 fails for a reason other than an invalid or absent sign-in), the page must show "Couldn't load your account right now. Please try again." with a retry (proposed copy), and no sign-in cookies are cleared. It must never show the signed-out view while sign-in cookies are present but can't be checked. An invalid, expired or revoked sign-in still shows the signed-out view.
 
 **Account page**
 - **R27** Account pages must always show current state: they are never cached by the browser, a CDN or the server.
@@ -301,6 +302,7 @@ Abuse scenarios considered:
 - **AT28** (R23) Given a signed-in browser (each kind), When the cookies are inspected, Then every sign-in cookie is httpOnly, Secure (production), SameSite=Lax and scoped to the account area, and `document.cookie` shows none of them.
 - **AT29** (R25) Given a signed-in holder, When they choose "Sign out" and the old cookie values are then replayed, Then the account page shows them signed out.
 - **AT29a** (R42) Given a signed-in holder, When they choose "Sign out" or "Sign out on all devices" and Supabase Auth fails (simulated), Then they see "Couldn't sign out. Please try again.", their sign-in cookies are unchanged, and the account page still shows them signed in; When they retry after Supabase recovers, Then sign-out succeeds.
+- **AT29b** (R43, R24) Given a signed-in holder, When they load the account page while Supabase Auth is unreachable (simulated network error or 5xx), Then they see "Couldn't load your account right now. Please try again." with a retry, not the signed-out view, and their sign-in cookies are unchanged; When they retry after Supabase recovers, Then the signed-in account page shows. Given a revoked or expired sign-in (e.g. after "Sign out on all devices" elsewhere), When they load the page, Then the signed-out view shows.
 - **AT30** (R26, R24) Given a holder signed in on browser A with Google and on browser B with a password (the same account, R15), When they choose "Sign out on all devices" on A, Then A is signed out, and B's next account page load shows it signed out, even though B's access token hasn't expired.
 
 **Account page**
@@ -372,6 +374,7 @@ Abuse scenarios considered:
 | R40 | AT45 |
 | R41 | AT46 |
 | R42 | AT29a |
+| R43 | AT29b |
 
 ## UI and design
 - **Design snapshot refresh before building** (user decision, 2026-11-22). Two components the current snapshot in `.claude/features/design-system/reference/` doesn't have:
@@ -392,6 +395,7 @@ Abuse scenarios considered:
 - Generic Google sign-in failure: "Sign-in didn't work. Please try again."
 - Generic password sign-in failure: "That email and password didn't work."
 - Sign-out failure (here or on all devices): "Couldn't sign out. Please try again."
+- Account page can't be checked (Supabase Auth unreachable): "Couldn't load your account right now. Please try again." Button: "Try again".
 - Preview builds: "Sign-in isn't available on preview builds."
 - Account page:
   - Title: "Your account".
@@ -446,3 +450,4 @@ Abuse scenarios considered:
   - AT27 marked as a long-running manual check, backed by the ~400-day cookie lifetime and no Supabase session timeout.
   - Password-attempt rows: purged on every attempt and by the daily cleanup, so up to about a day (R39, A11, data table).
   - UI and design section added: design snapshot refresh (Google sign-in button with self-hosted G logo, danger Button variant) before building; noted in Depends on.
+- 2026-11-22 user decision (planning gap in R42): R43 added. When Supabase Auth can't be reached on the account page, it shows "Couldn't load your account right now. Please try again." with a retry and leaves cookies untouched; never signed-out while cookies can't be checked; invalid, expired or revoked sign-ins still show signed-out (AT29b).
