@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  accountCookieOptions, isAccountCookie, signInAvailable, parsePasswordSignIn, attemptKey, failurePadMs,
+  accountCookieOptions, isAccountCookie, signInAvailable, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
   isPlausibleAuthCode, isAuthorizeUrl, providersOf, displayName, formatCreated, summariseAccount,
   classifyAuthError, AUTH_TIMEOUT_MS,
 } from "./account";
@@ -54,6 +54,18 @@ describe("parsePasswordSignIn", () => {
     for (const password of ["", null, "x".repeat(1025), 42]) {
       expect(parsePasswordSignIn({ email: "a@b.cd", password })).toBeNull();
     }
+  });
+  it("trims before the length checks", () => {
+    const local = "x".repeat(254 - "@a.bc".length);
+    expect(parsePasswordSignIn({ email: `  ${local}@a.bc  `, password: "pw" })).toEqual({ email: `${local}@a.bc`, password: "pw" });
+    expect(parsePasswordSignIn({ email: "  a@  ", password: "pw" })).toBeNull();
+  });
+  it("is a Zod schema that never echoes input in its issues", () => {
+    const r = PasswordSignInSchema.safeParse({ email: "secret@nope", password: "hunter2" });
+    expect(r.success).toBe(false);
+    expect(JSON.stringify(r.error?.issues)).not.toContain("hunter2");
+    expect(JSON.stringify(r.error?.issues)).not.toContain("secret@nope");
+    expect(PasswordSignInSchema.safeParse({ email: "a@b.cd", password: "pw", extra: 1 }).success).toBe(true);
   });
 });
 

@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { z } from "zod";
 
 export const ACCOUNT_PATH = "/account";
 export const GOOGLE_START_PATH = "/account/google";
@@ -32,13 +33,21 @@ export function signInAvailable(env: { vercelEnv?: string; url?: string; key?: s
   return !!env.url && !!env.key;
 }
 
+// Email is trimmed and lower-cased before the length and shape checks. The password is taken as typed.
+export const PasswordSignInSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(3)
+    .max(EMAIL_MAX)
+    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/),
+  password: z.string().min(1).max(PASSWORD_MAX),
+});
+
 export function parsePasswordSignIn(input: { email: unknown; password: unknown }): { email: string; password: string } | null {
-  if (typeof input.email !== "string" || typeof input.password !== "string") return null;
-  const email = input.email.trim().toLowerCase();
-  if (email.length < 3 || email.length > EMAIL_MAX) return null;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
-  if (input.password.length < 1 || input.password.length > PASSWORD_MAX) return null;
-  return { email, password: input.password };
+  const r = PasswordSignInSchema.safeParse(input);
+  return r.success ? { email: r.data.email, password: r.data.password } : null;
 }
 
 export function attemptKey(normalisedEmail: string, secret: Uint8Array): string {
