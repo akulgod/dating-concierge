@@ -1,7 +1,7 @@
 # T04: Core account rules and log names
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Parallel group: B (with T02)

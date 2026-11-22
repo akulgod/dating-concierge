@@ -1,0 +1,128 @@
+import { createHmac } from "node:crypto";
+
+export const ACCOUNT_PATH = "/account";
+export const GOOGLE_START_PATH = "/account/google";
+export const GOOGLE_CALLBACK_PATH = "/account/google/callback";
+export const ACCOUNT_COOKIE = "acct";
+export const NOTICE_COOKIE = "acct_notice";
+export const NOTICE_VALUE = "google_failed";
+export const NOTICE_MAX_AGE_S = 30;
+export const PASSWORD_ATTEMPT_LIMIT = 10;
+export const PASSWORD_ATTEMPT_WINDOW_MIN = 15;
+export const PASSWORD_FAIL_MIN_MS = 1000;
+export const EMAIL_MAX = 254;
+export const PASSWORD_MAX = 1024;
+export const AUTH_TIMEOUT_MS = 5000;
+
+export type AccountCookieOptions = { path: "/account"; httpOnly: true; sameSite: "lax"; secure: boolean; maxAge?: number; expires?: Date };
+
+export function accountCookieOptions(base: { maxAge?: number; expires?: Date } | undefined, secure: boolean): AccountCookieOptions {
+  const out: AccountCookieOptions = { path: "/account", httpOnly: true, sameSite: "lax", secure };
+  if (typeof base?.maxAge === "number") out.maxAge = base.maxAge;
+  if (base?.expires instanceof Date) out.expires = base.expires;
+  return out;
+}
+
+export function isAccountCookie(name: string): boolean {
+  return /^acct(?:-code-verifier)?(?:\.\d{1,3})?$/.test(name);
+}
+
+export function signInAvailable(env: { vercelEnv?: string; url?: string; key?: string }): boolean {
+  if (env.vercelEnv === "preview") return false;
+  return !!env.url && !!env.key;
+}
+
+export function parsePasswordSignIn(input: { email: unknown; password: unknown }): { email: string; password: string } | null {
+  if (typeof input.email !== "string" || typeof input.password !== "string") return null;
+  const email = input.email.trim().toLowerCase();
+  if (email.length < 3 || email.length > EMAIL_MAX) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  if (input.password.length < 1 || input.password.length > PASSWORD_MAX) return null;
+  return { email, password: input.password };
+}
+
+export function attemptKey(normalisedEmail: string, secret: Uint8Array): string {
+  return createHmac("sha256", secret).update(normalisedEmail, "utf8").digest("hex");
+}
+
+export function failurePadMs(startedAt: number, now: number): number {
+  return Math.max(0, PASSWORD_FAIL_MIN_MS - (now - startedAt));
+}
+
+export function isPlausibleAuthCode(code: unknown): code is string {
+  return typeof code === "string" && /^[A-Za-z0-9._~-]{8,256}$/.test(code);
+}
+
+export function isAuthorizeUrl(url: string, supabaseUrl: string): boolean {
+  try {
+    const u = new URL(url);
+    const b = new URL(supabaseUrl);
+    return (
+      u.origin === b.origin &&
+      u.pathname === "/auth/v1/authorize" &&
+      u.searchParams.get("provider") === "google" &&
+      !!u.searchParams.get("code_challenge") &&
+      (u.searchParams.get("code_challenge_method") ?? "").toLowerCase() === "s256"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null;
+}
+
+export function providersOf(appMetadata: unknown): string[] {
+  if (!isObject(appMetadata)) return [];
+  if (Array.isArray(appMetadata.providers)) return appMetadata.providers.filter((p): p is string => typeof p === "string");
+  if (typeof appMetadata.provider === "string") return [appMetadata.provider];
+  return [];
+}
+
+export function displayName(userMetadata: unknown): string | null {
+  if (!isObject(userMetadata)) return null;
+  for (const k of ["full_name", "name"]) {
+    const v = userMetadata[k];
+    if (typeof v === "string") {
+      const t = v.trim();
+      if (t.length >= 1 && t.length <= 200) return t;
+    }
+  }
+  return null;
+}
+
+export function formatCreated(iso: unknown): string | null {
+  if (typeof iso !== "string") return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
+}
+
+export type AccountSummary = { email: string; name: string | null; created: string; google: boolean; password: boolean };
+
+export function summariseAccount(u: { email?: unknown; created_at?: unknown; user_metadata?: unknown; app_metadata?: unknown }): AccountSummary | null {
+  if (typeof u.email !== "string" || u.email === "") return null;
+  const created = formatCreated(u.created_at);
+  if (created === null) return null;
+  const providers = providersOf(u.app_metadata);
+  return {
+    email: u.email,
+    name: displayName(u.user_metadata),
+    created,
+    google: providers.includes("google"),
+    password: providers.includes("email"),
+  };
+}
+
+export type PasswordFormState = { failed: boolean };
+export type AccountActionState = { kind: "idle" } | { kind: "failed" } | { kind: "deleted"; google: boolean };
+export type AccountUser = { id: string; email: string | null; created_at: string; user_metadata: unknown; app_metadata: unknown };
+export type UserCheck = { kind: "user"; user: AccountUser } | { kind: "none" } | { kind: "unreachable" };
+
+export function classifyAuthError(e: unknown): "none" | "unreachable" {
+  if (!isObject(e)) return "unreachable";
+  if (e.name === "AuthSessionMissingError") return "none";
+  if (typeof e.status === "number" && e.status >= 400 && e.status <= 499 && e.status !== 429) return "none";
+  return "unreachable";
+}
