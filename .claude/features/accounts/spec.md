@@ -1,311 +1,312 @@
-# Accounts: sign in, sign out, manage and delete
+# Accounts: Google sign-in, sign out, account page and delete
 
 Status: draft <!-- draft → approved (user only) → building → shipped -->
 Slug: accounts
 Build order: new (GitHub issue #7; prerequisite for #14 My interests, and later #6 saved plans, #8 saved profiles, #10 account stats)
-Depends on: core-loop (participant cookie model, `db:cleanup` workflow), design-system (tokens, components), plan-setup (landing page with `SetupLauncher`). No dependency on real-places, but shares its D28 launch gate (see *Terms, Privacy and the D28 launch gate*).
+Depends on: core-loop (participant cookie model, `db:cleanup` workflow), design-system (tokens, components), plan-setup (landing page with `SetupLauncher`). No dependency on real-places, but shares its D28 launch gate (see *Beta gate: Terms, Privacy and legal points*).
 
 ## Summary
-An optional account that a person creates with a **passkey** (Assumption A1): no name, email, phone or password. A signed-in person can see their account, add or remove passkeys, sign out (here or everywhere) and permanently delete the account. In this slice an account holds nothing else; it is the identity that #14 (My interests) will attach a profile to. Sessions keep working exactly as today with no account, and in this slice **an account is never linked to any session**.
+An optional account, created and signed into with **Google sign-in only** (D1), built on **Supabase Auth** with the Google provider and **`@supabase/ssr`** for cookie-based sign-ins (D2). Our server starts and finishes the sign-in, so the browser only passes through Supabase's and Google's sign-in pages and never runs Supabase code. The account keeps the person's **email and name** from Google, never the profile photo (D3). A signed-in person sees an account page (email, name, created date), can sign out here or on all devices, and can permanently delete the account. Accounts are never deleted automatically (D4). In this slice an account holds nothing else; it is the identity that #14 (My interests) will build on. Sessions keep working exactly as today with no account, and **an account is never linked to any session**.
 
-**This changes CLAUDE.md**: the *Roles* section, principle 1 (new exception), principle 5 (new retention exception) and the *Out of scope* line. Principles 2, 3, 4, 6 and 7 are unchanged under the recommended sign-in method; a social sign-in (Google/Apple) would also change principle 6 (Open question 1). Proposed wording is in *Proposed CLAUDE.md changes*.
+**This changes CLAUDE.md**: the *Roles* section, principle 1 (new exception), principle 5 (new retention exceptions), principle 6 (narrow sign-in exception), the *Stack* line "no Supabase Auth", and the *Out of scope* line. Principles 2, 3, 4 and 7 are unchanged. Proposed wording is in *Proposed CLAUDE.md changes*.
+
+## Decisions (user, 2026-11-22)
+- **D1** Sign-in is Google only. No passkeys, email links or passwords. Apple sign-in may follow in a later spec.
+- **D2** Build on Supabase Auth with the Google provider, using `@supabase/ssr` (approved new dependency). This reverses "no Supabase Auth" and, for sign-in only, "the browser never talks to Supabase" (principle 6).
+- **D3** Stored: email and name. The Google profile photo is stripped. Our own tables reference only the account's auth user ID and never copy the email or name.
+- **D4** No automatic deletion. An account is deleted only when its holder deletes it. Deletion removes the auth user and everything tied to it, and signs the person out everywhere.
+- **D5** Recovery is through Google (whoever controls the Google account controls this account). There is no separate recovery flow.
+- **D6** No privacy policy is written now. A Terms of Use and Privacy Policy covering accounts must exist before the app leaves beta. Leaving beta is the D28 public launch, which is already blocked.
+- **D7** A person stays signed in until they sign out (Supabase's default refresh). "Sign out here" and "Sign out on all devices" both exist.
+- **D8** No data export in this slice; revisit with #14.
+- **D9** The legal points must be resolved before leaving beta, with a legal review then. No legal conclusions here.
+- **D10** No sign-up cap of our own; Supabase Auth's built-in rate limits apply (R30).
 
 ## Problem & users
 - **Visitor (anonymous, on the landing page):** today there is no way to be recognised across sessions. Issue #14 wants a reusable interests profile, which needs a persistent identity that survives the 7-day session expiry.
-- **Account holder (new role):** someone who has created an account. Wants to sign in on their devices, see what the app keeps about them, sign out, and delete everything.
+- **Account holder (new role):** someone who has signed in with Google at least once. Wants to sign in on their devices, see what the app keeps about them, sign out, and delete everything.
 - **Creator / Guest:** unchanged. They never need an account, and nobody in a session can tell whether another participant has one.
 
-What goes wrong today: every identity is a per-session cookie that dies with the session after 7 days, so nothing can be saved for later. Issue #7 also notes that once accounts exist, deleting one must remove all of the person's data.
+What goes wrong today: every identity is a per-session cookie that dies with the session after 7 days, so nothing can be saved for later. Issue #7 also requires that deleting an account removes all of the person's data.
 
 ## Scope
 **In scope**
-- Creating an account with a passkey, signing in with a passkey, signing out on this browser and on all devices.
-- An account page: created date, list of passkeys (added / last used), add passkey, remove passkey, delete account.
-- Permanent, immediate account deletion; automatic deletion after 12 months without sign-in (Assumption A4).
+- "Continue with Google" in an account area: the first sign-in creates the account, later sign-ins with the same Google account reach the same account.
+- Server-started and server-finished sign-in (PKCE), with the sign-in cookies limited to the account area.
+- Stripping the Google profile photo from stored profile data on every sign-in.
+- An account page: email, name, created date; "Sign out", "Sign out on all devices", "Delete account".
+- Permanent, immediate account deletion.
 - An "Account" link on the landing page.
-- Limits: challenge expiry, sign-in lifetime, passkeys per account, a site-wide daily sign-up cap.
-- CLAUDE.md changes (Roles, principles 1 and 5, out-of-scope line), recorded in the same PR.
+- Turning off every other Supabase Auth sign-in method.
+- CLAUDE.md changes (Roles, principles 1, 5 and 6, Stack, Out of scope), recorded in the same PR.
 
 **Out of scope** (this feature)
 - The interests profile itself (#14), saved plans (#6), saved friend/group profiles (#8), account stats (#10), notifications.
 - Linking an account to any session, participant, pick, swipe or result, including "my past sessions" or pre-filling picks.
-- Names, display names, avatars, usernames, email, phone, passwords, social sign-in (unless Open question 1 changes this).
-- Account recovery when every passkey is lost (Assumption A3).
-- Data export / download (Open question 8).
-- The Terms of Use and Privacy Policy pages themselves (own spec, see below).
+- Apple sign-in, passkeys, email/password, magic links, phone sign-in.
+- Editing the name or email in our app (they come from Google, R20).
+- Profile photos or avatars of any kind.
+- Data export (D8).
+- The Terms of Use and Privacy Policy pages (D6).
 - Admin tools; there is no admin role.
 
 **Later**
-- #14 My interests (first consumer of the account). It must decide whether the account cookie is read on session pages and whether any account-to-session link is stored; this spec allows neither.
-- Telling the passkey manager a passkey was deleted (WebAuthn Signal API) where browsers support it.
-- Recovery codes or a recovery email (Open question 4).
-- Data export.
+- #14 My interests, the first consumer of the account. It must decide whether the sign-in cookie may reach pages outside the account area (R3 limits it to the account area) and whether any account-to-session link is stored. This spec allows neither.
+- Apple sign-in (own spec).
+- Data export (with #14).
+- Terms of Use and Privacy Policy covering accounts (before leaving beta, D6).
 
 ## User stories
-- As a visitor, I want to create an account without giving my name or email so that I can save things later without handing over personal data.
-- As an account holder, I want to sign in on my phone and laptop so that my saved things follow me.
+- As a visitor, I want to create an account with my Google account in a couple of taps so that I can save things later.
+- As an account holder, I want to sign in on my phone and laptop with the same Google account so that my saved things follow me.
 - As an account holder on a shared device, I want to sign out, here or everywhere, so that the next person can't use my account.
-- As an account holder, I want to delete my account and everything in it, permanently, in one step.
+- As an account holder, I want to see exactly what the app keeps about me, and delete my account and everything in it in one step.
 - As a guest, I want to join a session without being asked to sign in.
 
 ## Requirements
 
 **Entry point and separation from sessions**
-- **R1** The landing page must show an "Account" link that opens the account area. The landing page must otherwise look and behave the same whether or not the person has an account or is signed in (Assumption A5).
+- **R1** The landing page must show an "Account" link that opens the account area. The landing page must otherwise look and behave the same whether or not the person has an account or is signed in (Assumption A1).
 - **R2** Creating, joining, swiping in and seeing results of a session must never require, offer or prompt for an account. Every session screen behaves identically for a signed-in and a signed-out person.
-- **R3** In this feature no session, participant, pick, swipe, pool or result record may reference an account, and the server must not read the account sign-in on any session page or session action.
+- **R3** In this feature no session, participant, pick, swipe, pool or result record may reference an account. The server must not read the sign-in on any session page, session action or session route, and the browser must send the sign-in cookies only to the account area (Assumption A2).
 - **R4** Nobody can learn whether another person has an account: there are no usernames, public pages, profile views or search, and no session screen shows account status.
 
-**Creating an account**
-- **R5** A signed-out person can create an account from the account area. Creating an account asks for no text input of any kind (no name, email, phone or password); it consists of creating one passkey on their device.
-- **R6** The account must be created only when the passkey registration is verified by the server. A cancelled, timed-out or failed registration must store nothing.
-- **R7** The name the system gives the device's passkey manager for the passkey must be the fixed text "Swipe it out" (proposed copy). It must not contain any identifier, date or personal data.
-- **R8** The system must not request or store authenticator attestation or the authenticator model (no device make or model).
-- **R9** After a successful creation, the person is signed in on that browser and sees the account page.
-- **R10** At most 200 accounts can be created site-wide per UTC day. Once 200 are created, further creation attempts that day must fail with the "can't create accounts right now" message (proposed copy); signing in is unaffected. (Assumption A6.)
-- **R11** If the browser or device can't create passkeys, the account area must say so (proposed copy) and store nothing. Sessions are unaffected.
+**Signing in with Google**
+- **R5** A signed-out person can choose "Continue with Google" in the account area. The first successful sign-in with a Google account creates an account; every later sign-in with the same Google account reaches the same account.
+- **R6** Google is the only way to create or sign into an account. Email/password, magic links, one-time codes, phone, anonymous sign-in, passkeys and every other provider must be turned off in Supabase Auth, so they also fail when Supabase Auth is called directly with the project's key.
+- **R7** The system must ask Google only for basic sign-in permissions: the person's identity, email address and name (`openid`, `email`, `profile`). No contacts, calendar, location, Drive or any other permission.
+- **R8** Sign-in must be started and finished by our server (PKCE): a request to our server starts it and redirects the browser, the browser passes through Supabase Auth's sign-in endpoint and Google's consent page, and returns to our server's callback, which completes the sign-in. The browser never runs Supabase code, never receives a Supabase key, and makes no Supabase data request.
+- **R9** An account must be created only when the callback completes successfully. A cancelled, denied or failed sign-in must create no account and store nothing in our tables.
+- **R10** The one-time sign-in code and any error text from Google or Supabase must never be shown, logged, sent to analytics or kept in the URL of a page. The callback must always redirect to the account page with no query parameters, showing either the signed-in page or the generic failure (R11).
+- **R11** Every failed sign-in (consent denied or cancelled, expired or reused code, missing or mismatched PKCE verifier, Supabase or Google unavailable, rate limited) must show one and the same generic message (proposed copy) and leave the person signed out. Sessions are unaffected.
+- **R12** The Google profile photo must never be stored: any profile picture or avatar field Google provides must be removed from the stored profile data at the first sign-in and at every later sign-in, before the sign-in completes, and must never be shown (Assumption A3).
+- **R13** Google's own access and refresh tokens for the person (provider tokens) must never be stored or used.
+- **R14** The email and name are stored only in Supabase Auth's user and identity records. Our own tables may reference the account only by its auth user ID and must never copy the email, name or any other Google profile field.
 
-**Signing in**
-- **R12** A signed-out person can sign in by choosing one of their passkeys for this site; they type no identifier.
-- **R13** Every registration and sign-in challenge must be single-use and expire 5 minutes after it was issued. A response to an expired or already-used challenge must fail.
-- **R14** Every failed sign-in (unknown passkey, passkey of a deleted account, expired or reused challenge, invalid signature, cancelled prompt) must show one and the same generic message (proposed copy) and must not reveal whether an account or passkey exists.
-- **R15** A sign-in lasts exactly 30 days from the moment of sign-in and is then ended; using the app does not extend it (Assumption A7).
-- **R16** An account can have at most 20 active sign-ins. A 21st sign-in must end the oldest one.
-- **R17** The sign-in must be held only in an httpOnly, Secure (in production), SameSite cookie carrying a random token; the server stores only a hash of that token. The token must never appear in a URL, page content, log or analytics.
+**Staying signed in**
+- **R15** After signing in, the person stays signed in on that browser until they sign out, sign out on all devices, or delete the account. We set no expiry of our own (D7; see Assumption A4 for the cookie's browser lifetime).
+- **R16** Sign-in cookies must be httpOnly, Secure (in production) and SameSite=Lax, so page scripts (including analytics) can't read them.
+- **R17** On every account page load and account action, the server must confirm the sign-in with Supabase Auth, not only by reading the cookie, so a sign-in ended elsewhere (R19, R23) stops working on the next request rather than when the short-lived token expires.
 
 **Signing out**
-- **R18** A signed-in account holder can sign out of this browser. The sign-in ends on the server at once; presenting the old cookie afterwards must be treated as signed out.
-- **R19** A signed-in account holder can sign out of all devices. Every sign-in of the account ends at once, including the current one.
+- **R18** A signed-in account holder can sign out of this browser. The sign-in cookies are cleared and the sign-in ends on the server at once; presenting the old cookie values afterwards must be treated as signed out.
+- **R19** A signed-in account holder can sign out of all devices. Every sign-in of the account ends at once, including the current one; other browsers are signed out on their next request.
 
-**Managing the account**
-- **R20** A signed-in account holder sees an account page showing only: the date the account was created, and the list of their passkeys, each with the date added and the date last used. No device names, locations, IP addresses or browser details are collected or shown.
-- **R21** A signed-in account holder can add another passkey (for example for a second device), up to 10 passkeys per account. An 11th must be refused with a message (proposed copy).
-- **R22** A signed-in account holder can remove a passkey, except the last remaining one. Removing the last passkey is refused with a message pointing to "Delete account" (proposed copy). A removed passkey can no longer sign in (R14 applies).
-- **R23** Adding a passkey, removing a passkey and deleting the account must each require a passkey confirmation completed within the previous 5 minutes, even when already signed in.
-- **R24** Account pages must always show current state: they are never cached by the browser, a CDN or the server.
+**Account page**
+- **R20** A signed-in account holder sees an account page showing only: their email, their name (or "No name from Google" when Google gave none), and the date the account was created. These are read-only in our app. When the person changes their email or name at Google, the page shows the new values after their next sign-in.
+- **R21** Account pages must always show current state: they are never cached by the browser, a CDN or the server.
 
 **Deleting the account**
-- **R25** A signed-in account holder can delete their account from the account page, after a confirmation screen (proposed copy) and the passkey confirmation of R23.
-- **R26** Deletion must permanently remove, in one operation, the account, all its passkeys, all its sign-ins and all data any feature has tied to the account. It must end every sign-in on every device at once. There is no grace period and no undo.
-- **R27** After deletion the person sees a confirmation (proposed copy) that tells them the passkey stays in their passkey manager until they remove it, and that it no longer works.
-- **R28** After deletion, signing in with a passkey of the deleted account fails as in R14, and no feature can show or restore anything from the deleted account.
-- **R29** Any later feature that stores data tied to an account must be included in the deletion of R26 and the inactivity deletion of R30, and its spec must state this. A deletion that can't remove everything must fail as a whole and leave the account intact, with an error message (proposed copy).
-
-**Retention**
-- **R30** An account with no successful sign-in for 12 months (365 days) must be deleted as in R26 by the daily cleanup, within 1 day after the 12 months are up (Assumption A4). There is no warning, since we have no way to contact the person.
-- **R31** Ended and expired sign-ins and expired challenges must be removed by the daily cleanup within 1 day of ending or expiring.
+- **R22** A signed-in account holder can delete their account from the account page, after a confirmation screen (proposed copy). No second Google sign-in is asked for (Assumption A5).
+- **R23** Deletion must permanently remove, in one operation, the account's Supabase Auth user (with its email, name, Google identity and every sign-in) and all data any feature has tied to the account. Every device is signed out on its next request (R17). There is no grace period and no undo.
+- **R24** After deletion the person sees a confirmation (proposed copy). It tells them that we no longer hold their data, and that the app stays listed in their Google Account's third-party connections until they remove it there. Signing in with Google again later creates a new, empty account.
+- **R25** Any later feature that stores data tied to an account must be removed by the deletion of R23, and its spec must say so. A deletion that can't remove everything must leave the account intact and signed in, with an error message (proposed copy).
+- **R26** An account is never deleted automatically, however long it is unused (D4).
 
 **Data handling**
-- **R32** Account data is read and written only by the server; the browser never talks to Supabase (principle 6). The browser talks only to our server and to the device's own passkey manager.
-- **R33** Account identifiers, passkey credential IDs, public keys and sign-in tokens must never be logged, sent to analytics, put in a URL or included in error messages. Logs about accounts use fixed event names only.
-- **R34** The system must not send any account data to a third party (OpenAI, Google, Vercel Analytics or anyone else).
+- **R27** Account data in our tables is read and written only by our server. Row-level security denies all access, with no policies or grants for `anon` or `authenticated`, as for every other table. The browser makes no direct data request to Supabase, for accounts or anything else.
+- **R28** Auth user IDs, emails, names, sign-in codes and tokens must never be logged, sent to analytics, put in a URL or included in error messages. Logs about accounts use fixed event names only.
+- **R29** The system must not send any account data to OpenAI, Google Places, Vercel Analytics or any other third party. Google receives only what its own sign-in flow involves.
+
+**Limits and environments**
+- **R30** Sign-in attempts are limited by Supabase Auth's built-in per-IP rate limits (in this repo's local config: 30 sign-ins and sign-ups per 5 minutes per IP, 150 token refreshes per 5 minutes per IP; hosted values as set in the Supabase dashboard, recorded in the plan). Hitting a limit shows the generic failure (R11). The system adds no sign-up cap of its own (D10).
+- **R31** Google sign-in works in production and local development only. On Vercel preview deployments the account area must say sign-in isn't available there (proposed copy) and start no sign-in (Assumption A6).
 
 ## Data & visibility
 | Data | Collected from | Who can see it | Retention / deletion |
 |------|----------------|----------------|----------------------|
-| Account ID (random, generated by us) | Generated at creation | Server only; never shown | Until deleted by the holder (R26) or 12 months after last sign-in (R30) |
-| Account created date, last sign-in date | Server clock | The holder (created date on the account page); last sign-in used only for R30 | As account |
-| Passkey: credential ID, public key, signature counter, date added, date last used | The holder's device at registration / sign-in | Server only; the holder sees dates only | Until the passkey is removed (R22) or the account is deleted |
-| Passkey user handle (random bytes, generated by us) and name "Swipe it out" | Generated by us, stored by the holder's passkey manager | The holder, in their passkey manager | In our database: as account. On the device: until the holder removes it (outside our control, R27) |
-| Sign-in token hash, sign-in start and end time | Generated at sign-in | Server only | Removed by daily cleanup within 1 day after it ends (R31), or at account deletion |
-| Raw sign-in token | Generated at sign-in | Holder's browser only (httpOnly cookie) | Cookie expires after 30 days or is cleared at sign-out / deletion |
-| Challenge (random, 5 min) | Generated per attempt | Server only | Expires after 5 min; removed within 1 day (R31) |
-| Daily sign-up count | Derived from account creation dates | Server only | No separate record (Assumption A6) |
+| Auth user ID (random, generated by Supabase Auth) | Created at first sign-in | Server only; never shown | Until the holder deletes the account (R23); never automatically (R26) |
+| Email | Google, at every sign-in | The holder (account page); the server; Supabase as host | As account |
+| Name (Google's full name, if any) | Google, at every sign-in | The holder (account page); the server; Supabase as host | As account |
+| Google identity record (Google's subject ID, plus email and name in its profile data; photo fields stripped, R12) | Google, at every sign-in | Server only | As account |
+| Account created date, last sign-in date | Supabase Auth | The holder sees the created date; last sign-in not shown | As account |
+| Sign-ins (session and refresh-token records) | Supabase Auth, at sign-in and refresh | Server only | Until sign-out, sign-out everywhere or account deletion |
+| Sign-in cookies (access token, which carries the email and name; refresh token) | Set by our server | Holder's browser only (httpOnly, account area only) | Cleared at sign-out or deletion; otherwise up to the browser's cookie lifetime (A4) |
+| PKCE code verifier cookie | Set by our server at sign-in start | Holder's browser only | Used once at the callback |
+| Supabase Auth's own records: IP address and user agent per sign-in, auth audit log (event, user ID, email), platform auth logs | Supabase Auth, automatically | Project owner in the Supabase dashboard | Not controlled by this feature yet (Open question 1) |
+| Google profile photo | Google | Nobody | Never stored (R12) |
+| Google provider tokens | Google | Nobody | Never stored (R13) |
 
-Not collected: names, email, phone, passwords, IP addresses, user agents, device names, authenticator model, location, any link between account and session.
+Not collected by our app: phone, password, location, contacts, any Google permission beyond identity, email and name, and any link between account and session.
 
 ## Privacy & safety review
-1. **No personal data:** changes. Accounts are a new, justified exception (issue #7, needed by #14). The exception is kept as small as possible: a random account ID, passkey public keys and dates, no contact details. Whether pseudonymous identifiers like these count as personal data under data protection law is a legal question (Open question 9); the spec treats them as personal data for deletion and retention purposes. Proposed wording below.
-2. **Nobody sees anyone else's individual swipes:** complies. Accounts are not linked to sessions (R3), so an account can't be used to read anyone's swipes or one's own past ones.
+1. **No personal data:** changes. Accounts add a justified exception (issue #7, needed by #14): the email and name from Google. The photo is stripped (R12), provider tokens are dropped (R13), and our tables hold only the auth user ID (R14). Supabase Auth also keeps IP addresses, user agents and an audit log on its own (Open question 1). Proposed wording below.
+2. **Nobody sees anyone else's individual swipes:** complies. Accounts are not linked to sessions (R3), so an account can't reveal anyone's swipes, including one's own past ones.
 3. **Results only after everyone finishes:** complies; no session behaviour changes (R2).
-4. **Unguessable links, fixed session size:** complies. No account is needed to join (R2) and accounts don't change capacity. Account pages have no capability URLs.
-5. **Short retention:** changes. Accounts outlive the 7-day session expiry by design. New exception: kept until the holder deletes them, or 12 months after the last sign-in. Sign-ins 30 days, challenges 5 minutes. Proposed wording below. Database backups held by Supabase may keep deleted data for the backup period (Open question 9).
-6. **Server-only data access:** complies with passkeys (R32): the WebAuthn prompt is handled by the browser and the device's passkey manager, with no third-party call. Note: synced passkeys are stored by the holder's own passkey manager (Apple, Google, a password manager), which is the holder's choice and outside our data flow. Social sign-in would break the "browser never talks to Google" rule (Open question 1).
-7. **Cookieless, URL-masked analytics:** complies. Account pages carry no codes or identifiers in the URL, and no custom analytics events are added (R33, R34). The account cookie is first-party and functional, not an analytics cookie. Whether it needs a cookie notice is part of Open question 9.
+4. **Unguessable links, fixed session size:** complies. No account is needed to join (R2), and accounts don't change capacity or what a visitor sees.
+5. **Short retention:** changes. Accounts outlive the 7-day session expiry by design and are never deleted automatically (D4). Google learns that the person signed in to this app and keeps that under its own terms. Supabase backups and logs may hold deleted data for a while (D9, beta gate). Proposed wording below.
+6. **Server-only data access:** changes, narrowly, for sign-in only (D2, R8). During sign-in the browser is redirected through Supabase Auth's endpoint and Google's consent page, and afterwards it holds Supabase sign-in cookies on our domain. It never runs Supabase code, has no Supabase key, and makes no Supabase data request (R8, R27). All app data stays server-only behind RLS deny-all. "The browser never talks to Google" gains the same narrow exception for Google's consent page.
+7. **Cookieless, URL-masked analytics:** complies. The account URLs carry no codes or identifiers (R10). Sign-in cookies are httpOnly, so the analytics script can't read them (R16). No custom events are added (R28). Whether the functional sign-in cookie needs consent is a pre-beta legal point (D9).
+
+**Environment variables and keys** (checked against `src/lib/db/client.ts`, `.env.example` and `@supabase/auth-js`)
+- The browser needs **no** Supabase key and **no** new `NEXT_PUBLIC_*` variable, because sign-in starts and ends on our server (R8).
+- The server-side `@supabase/ssr` client needs the project URL and a key. The URL is the existing `NEXT_PUBLIC_SUPABASE_URL`, which only server code reads today. No client module may reference it, or Next would inline it into the browser bundle (Assumption A7).
+- For the key, the recommendation is the project's **publishable key** as a new **server-only** variable, `SUPABASE_PUBLISHABLE_KEY` (not `NEXT_PUBLIC_*`), set in Vercel Production, `.env.local` and a CI placeholder. A new env var needs the user's OK (Open question 2). The secret key must not be used in the sign-in client, because it bypasses RLS for any data call that client might make.
+- Google's OAuth client ID and secret live in the Supabase dashboard (hosted) and, for local sign-in, in the local Supabase config's environment. They are never app env vars. Cloud sessions can't run a real Google sign-in, so tests use fakes and the real flow is a manual check.
 
 **Proposed CLAUDE.md changes** (to apply in the build PR, after approval)
 - *Roles*, replace "There are no accounts. A participant is …" with:
-  > - **Account holder:** someone who has created an optional account with a passkey (accounts spec). An account is never needed to create, join or swipe a session, and in the accounts spec an account is never linked to a session.
+  > - **Account holder:** someone who has signed in with Google (accounts spec). An account is optional, never needed to create, join or swipe a session, and never linked to a session.
   >
   > Sessions need no account. A participant is a random token in an httpOnly cookie, and the database stores only its hash.
 - *Principle 1*, add after the existing exceptions:
-  > - Exception (accounts): an optional account is a random account ID, the holder's passkeys (credential ID, public key, signature counter, date added, date last used), its created and last-sign-in dates, and its sign-ins (token hash, start, end). No name, email, phone, password, IP address, device name or authenticator model. Account data is never sent to a third party, logged or put in a URL, and never linked to a session unless a later spec explicitly justifies it.
+  > - Exception (accounts): an optional account is created only by Google sign-in. Supabase Auth stores the person's email and name from Google (user and identity records). It never stores the Google profile photo (stripped on every sign-in) or Google's tokens. Our own tables reference only the auth user ID and never copy the email or name. Email and name are shown only to the holder on the account page; never sent to OpenAI, Google Places or analytics; never logged or put in a URL; never linked to a session unless a later spec explicitly justifies it. Supabase Auth also records sign-in IP addresses, user agents and an audit log (accounts spec, Open question 1).
 - *Principle 5*, add:
-  > - Known exception (accounts): an account and everything tied to it are kept until the holder deletes it (immediate, permanent, everything at once) or until 12 months after its last sign-in, when the daily cleanup deletes it. Sign-ins end after 30 days, challenges after 5 minutes. Any feature that ties data to an account must be covered by both deletions.
-- *Out of scope* line: replace "accounts" with "account features beyond sign-in, sign-out, manage and delete (accounts spec)".
-- *Stack*: unchanged ("no Supabase Auth") under the recommendation of Open question 1. If the user picks a library dependency (Open question 6), add it there.
+  > - Known exception (accounts): an account and everything tied to it are kept until the holder deletes it, never automatically. Deletion is immediate and permanent, removes the Supabase Auth user and all account-owned data in one operation, and signs out every device. Any feature that ties data to an account must be covered by it. Google keeps its own record that the person signed in to the app, under Google's terms.
+- *Principle 6*, replace "RLS denies everything, and the browser never talks to Supabase." with:
+  > RLS denies everything, and the browser never talks to Supabase, except for sign-in (accounts). To sign in, our server starts a PKCE flow and redirects the browser through Supabase Auth's authorize endpoint and Google's consent page, back to our callback, which completes the sign-in. The browser then holds Supabase sign-in cookies (httpOnly, sent only to the account area). The browser never runs Supabase JS, has no Supabase key and makes no Supabase data calls. Sessions, participants, swipes, picks, pools, `llm_calls` and any account-owned tables stay server-only.
+
+  and in "The browser never talks to Google", add: "(except Google's sign-in consent page, accounts)".
+- *Stack*, replace "**Supabase Postgres** (no Supabase Auth)" with:
+  > **Supabase Postgres**, plus **Supabase Auth** with the Google provider for accounts only, used from the server through `@supabase/ssr` (accounts spec). All other Supabase Auth methods are off.
+
+  and record `SUPABASE_PUBLISHABLE_KEY` as server-only, like the other keys, if Open question 2 is approved.
+- *Out of scope* line: replace "accounts" with "account features beyond Google sign-in, sign-out, the account page and deletion (accounts spec); Apple sign-in". Add Google sign-in (via Supabase Auth) to the list of allowed live APIs.
 - Core-loop R18 ("no account") is superseded for account holders only; add a history line to `core-loop/spec.md`.
 
-**Terms, Privacy and the D28 launch gate**
-- Principle 5 already makes Terms of Use and Privacy Policy pages a **launch blocker** for public launch (D28), as their own spec. Accounts add a second reason: storing data beyond 7 days and offering deletion needs to be explained to people in a Privacy Policy.
-- Recommendation (Open question 5): accounts fall under the same D28 gate. They may merge and run in production for the owner's personal testers, but must not be announced or shared publicly until the Terms/Privacy spec ships and covers accounts (what is stored, retention, deletion, passkeys, the cookie). This spec does not unblock or replace that spec, and the Terms/Privacy spec must add an accounts section.
+**Beta gate: Terms, Privacy and legal points** (D6, D9)
+- "Leaving beta" means the D28 public launch: sharing beyond the owner's personal testers. Principle 5 already blocks it until Terms of Use and Privacy Policy pages exist (real-places launch blocker). Accounts may merge and run in production for personal testers, but before leaving beta the Terms/Privacy pages must also cover accounts: email and name from Google, Supabase Auth as the host, what Supabase records, the sign-in cookies, no automatic deletion, and how to delete. This spec writes no policy text.
+- Google's OAuth consent screen asks for a privacy policy link before an app is published to all Google users. Until then, the OAuth app stays in Google's "Testing" mode, limited to test users added by hand (Assumption A8, Open question 3). That fits the D28 gate.
+- Legal points to resolve, with a legal review, before leaving beta (no conclusions here):
+  - Whether deletion must also reach Supabase's backups and auth logs, how long they keep data, and how to state that.
+  - Whether the functional sign-in cookies need consent or only disclosure.
+  - A minimum age for accounts.
+  - Whether keeping accounts with no automatic deletion (D4) is acceptable as storage limitation.
+  - The Privacy Policy and Terms wording.
 
 Abuse scenarios considered:
-- **Shared or borrowed device** (partner, roommate, family): the next person could use a signed-in browser. Mitigations: sign out here and everywhere (R18, R19); adding/removing passkeys and deleting need a fresh device unlock (R23), so an intruder can't add their own passkey for persistent access or delete the account without the device's PIN or biometrics.
-- **Controlling partner checking someone's activity:** in this slice the account holds nothing and has no session history (R3), so there is nothing to inspect. #14 and later features must re-check this.
-- **Identifying or locating someone:** no names, contact details, IPs, devices or locations are stored or shown (R20, data table), and nothing links an account to a session (R3, R4). A participant can't learn who else in a session has an account.
-- **Account enumeration:** there is no identifier to type, and every failed sign-in looks the same (R14).
-- **Mass account creation / storage abuse:** site-wide cap of 200 per day (R10), challenges expire (R13), 10 passkeys and 20 sign-ins per account (R16, R21). The cap can be exhausted by one person, which blocks sign-ups (not sign-ins) for the rest of the UTC day: accepted for an early-stage product (Open question 7).
-- **Stolen sign-in cookie:** limited to 30 days (R15), ended by sign-out everywhere (R19), and can't add passkeys or delete without the device (R23).
-- **Catfishing / fake profiles, harassment, retaliation after rejection:** no profile, name, messaging or visibility to others exists in this slice, so there's no surface. Later features adding visible data must assess this.
-- **Lost device / lost passkeys:** the account is unrecoverable (Assumption A3). Harm is low because the account holds little; the holder is encouraged to add a second passkey.
+- **Shared or borrowed device** (partner, roommate, family): the next person could open a signed-in account page and see the email and name, or delete the account. Mitigations: "Sign out" and "Sign out on all devices" (R18, R19), and the account holds nothing else in this slice. Deletion has only a confirmation screen (Assumption A5); a stronger re-check would mean a second Google sign-in, which Google often completes without a password on the same device.
+- **Controlling partner checking someone's activity:** the account holds no session history (R3), so there is nothing to inspect beyond email and name. #14 and later features must re-check this.
+- **Identifying or locating someone:** email and name are visible only to the holder (R20). Nothing links an account to a session (R3, R4), so another participant can't learn someone's identity through a session. No location, contacts or photo is requested or stored (R7, R12).
+- **Account enumeration:** there is no email field to probe, and every failure looks the same (R11).
+- **Account creation through other Supabase Auth routes** (for example email sign-ups called directly with the publishable key): every other method is off (R6), and a direct-call test checks this (AT8).
+- **Mass sign-ups / brute force:** Supabase Auth's per-IP limits (R30). Each account needs a real Google account, which raises the cost.
+- **Stolen sign-in cookie:** httpOnly (R16). It is ended by "Sign out on all devices" (R19), with the check of R17 making that immediate.
+- **Leaked sign-in code in logs:** the code is single-use and PKCE-bound (useless without the verifier cookie), and it never appears in a page URL or in our logs (R10, R28). Vercel's request logs record the callback URL, an accepted residual risk.
+- **Catfishing / fake profiles, harassment, retaliation after rejection:** no profile, messaging or visibility to others exists in this slice, so there's no surface. Later features that show account data to others must assess this.
+- **Losing access:** recovery is through Google (D5). Someone who takes over the person's Google account also gets this account; that risk sits with Google account security.
 
 ## Acceptance tests
 
 **Entry point and separation**
-- **AT1** (R1) Given a visitor who has never had an account, When they open the landing page, Then they see an "Account" link, and the rest of the page matches the page for a signed-in account holder.
-- **AT2** (R2, R3) Given a signed-in account holder, When they create a session, a guest joins, both swipe and see results, Then no screen mentions accounts, and no session, participant, pick, swipe or result record contains the account ID.
+- **AT1** (R1) Given a visitor who has never signed in, When they open the landing page, Then they see an "Account" link, and the rest of the page is identical to the page a signed-in holder sees.
+- **AT2** (R2, R3) Given a signed-in account holder, When they create a session, a guest joins, both swipe and see results, Then no screen mentions accounts, and no session, participant, pick, swipe or result record contains the auth user ID.
 - **AT3** (R2) Given a guest with no account, When they open a session link, join and swipe, Then they are never asked to sign in and every step works as today.
-- **AT4** (R3) Given a signed-in account holder, When they load any session page or post any session action, Then the server doesn't read the account sign-in (checked by test on the session code paths).
-- **AT5** (R4) Given two participants in one session, one with an account, When each views every session screen, Then neither screen nor any response differs based on account status.
-
-**Creating an account**
-- **AT6** (R5, R6, R9) Given a signed-out visitor on a passkey-capable device, When they choose "Create account" and complete the passkey prompt, Then an account with one passkey exists, they are signed in, and the account page shows today's created date and one passkey.
-- **AT7** (R5) Given the create-account screen, When it is shown, Then it contains no text input fields.
-- **AT8** (R6) Given a visitor who starts creating an account, When they cancel the passkey prompt (or it times out, or verification fails), Then no account, passkey or sign-in is stored and they see the account area signed out.
-- **AT9** (R7, R8) Given an account registration, When the registration options are inspected, Then the passkey name is "Swipe it out", the user handle is random and contains no date or personal data, and attestation is "none"; and no authenticator model is stored.
-- **AT10** (R10) Given 199 accounts created today (UTC), When a visitor creates one, Then it succeeds; Given 200 created today, When another visitor tries, Then they see "We can't create new accounts right now. Please try again tomorrow." and nothing is stored, and an existing holder can still sign in.
-- **AT11** (R10) Given 200 accounts created on one UTC day, When the next UTC day starts, Then account creation works again.
-- **AT12** (R11) Given a browser without passkey support, When the visitor opens the account area, Then they see the "This browser can't use passkeys" message, nothing is stored, and starting a session from the landing page still works.
+- **AT4** (R3) Given a signed-in account holder, When they load a session page or post a session action, Then the browser sends no sign-in cookie to it, and the session code paths don't read the sign-in (checked by a source test).
+- **AT5** (R4) Given two participants in one session, one signed in, When each views every session screen, Then no screen or response differs based on account status.
 
 **Signing in**
-- **AT13** (R12) Given an account holder signed out on a device with their passkey, When they choose "Sign in" and pick the passkey, Then they are signed in without typing anything and see the account page.
-- **AT14** (R13) Given a sign-in challenge issued 4 minutes 59 seconds ago, When a valid response arrives, Then sign-in succeeds; Given one issued 5 minutes 1 second ago, Then sign-in fails with the generic message.
-- **AT15** (R13) Given a sign-in response that already succeeded once, When the same response is replayed, Then it fails with the generic message.
-- **AT16** (R14) Given each failure (unknown passkey, passkey of a deleted account, removed passkey, expired challenge, reused challenge, bad signature, cancelled prompt), When sign-in is attempted, Then the visible message and the response are the same for all of them.
-- **AT17** (R15) Given a sign-in started 29 days 23 hours ago, When the holder opens the account page, Then they are signed in; Given one started 30 days 1 minute ago, Then they are signed out; and using the app on day 29 does not move the end date.
-- **AT18** (R16) Given an account with 20 active sign-ins, When the holder signs in a 21st time, Then the oldest sign-in is ended and the other 19 plus the new one remain.
-- **AT19** (R17, R33) Given a sign-in, When the response headers, page HTML, URLs, server logs and analytics payloads are inspected, Then the token appears only in an httpOnly, Secure (production), SameSite cookie, and the database holds only its hash.
+- **AT6** (R5, R8, R9, R20) Given a signed-out visitor, When they choose "Continue with Google" and approve on Google's consent page, Then they return to the account page signed in, an account exists, and the page shows their Google email, name and today's date as the created date.
+- **AT7** (R5) Given an existing holder signed out on a second browser, When they continue with the same Google account, Then they reach the same account (same created date) and no second account is created.
+- **AT8** (R6) Given the hosted and local Supabase Auth config, When email sign-up, password sign-in, magic link, OTP, phone, anonymous sign-in and another OAuth provider are each called directly with the project's publishable key, Then each fails and no user is created.
+- **AT9** (R7) Given the redirect to Google, When its URL is inspected, Then the requested scopes are exactly `openid`, `email` and `profile`.
+- **AT10** (R8) Given a full sign-in, When the browser's network requests and loaded scripts are inspected, Then the browser only navigates to our origin, Supabase Auth's authorize endpoint and Google's sign-in pages; no Supabase JS is loaded; and no Supabase key appears in any page, script or request the browser makes.
+- **AT11** (R9, R11) Given a visitor who cancels or denies on Google's consent page, When they return, Then they see the generic failure message on the account page, are signed out, and no account exists.
+- **AT12** (R10) Given a successful sign-in and a failed one with an error from Google, When the browser's final URL, page HTML, server logs and analytics payloads are inspected, Then the final URL is the account page with no query string, and the code and error text appear nowhere.
+- **AT13** (R11) Given each failure (reused code, expired code, missing verifier cookie, verifier from another browser, Supabase Auth unreachable, rate limited), When the callback runs, Then the same generic message shows and the person is signed out.
+- **AT14** (R12) Given a Google account with a profile photo, When it signs in for the first time and again later, Then the stored user and identity profile data contain no picture or avatar field after each sign-in, and no page shows a photo.
+- **AT15** (R13) Given a completed sign-in, When the database and server state are inspected, Then no Google access or refresh token is stored.
+- **AT16** (R14) Given the schema, When every table outside Supabase Auth's own is inspected, Then none has an email, name or Google profile column, and account references are auth user IDs only.
 
-**Signing out**
-- **AT20** (R18) Given a signed-in holder, When they sign out and the old cookie value is then sent again, Then the server treats the request as signed out.
-- **AT21** (R19) Given a holder signed in on two browsers, When they choose "Sign out of all devices" on one, Then both browsers are signed out on their next request.
+**Staying signed in and signing out**
+- **AT17** (R15) Given a holder who signed in, When they return 60 days later on the same browser without signing out, Then they are still signed in (the token is refreshed).
+- **AT18** (R16) Given a signed-in browser, When the cookies are inspected, Then every sign-in cookie is httpOnly, Secure (production), SameSite=Lax and scoped to the account area, and `document.cookie` shows none of them.
+- **AT19** (R18) Given a signed-in holder, When they choose "Sign out" and the old cookie values are then replayed, Then the account page shows them signed out.
+- **AT20** (R19, R17) Given a holder signed in on browsers A and B, When they choose "Sign out on all devices" on A, Then A is signed out, and B's next account page load shows it signed out, even though B's access token hasn't expired.
 
-**Managing the account**
-- **AT22** (R20) Given a signed-in holder with 2 passkeys, When they open the account page, Then they see the created date and two passkeys with date added and date last used, and nothing else about them (no device, browser, IP or location).
-- **AT23** (R21, R23) Given a holder with 9 passkeys who confirmed with a passkey 1 minute ago, When they add a passkey, Then they have 10; When they try an 11th, Then they see "You can have up to 10 passkeys. Remove one to add another." and nothing is stored.
-- **AT24** (R22) Given a holder with 2 passkeys, When they remove one (after confirmation), Then one remains and the removed passkey fails to sign in with the generic message.
-- **AT25** (R22) Given a holder with 1 passkey, When they try to remove it, Then they see "This is your only passkey. To remove it, delete your account." and it remains.
-- **AT26** (R23) Given a holder whose last passkey confirmation was 4 minutes 59 seconds ago, When they add a passkey, Then no new confirmation is asked; Given 5 minutes 1 second ago, Then they must confirm with a passkey first, and cancelling it changes nothing.
-- **AT27** (R23, safety: shared device) Given someone else using a holder's signed-in browser without the device unlock, When they try to add their own passkey, remove a passkey or delete the account, Then each is refused because the passkey confirmation can't be completed.
-- **AT28** (R24) Given the account page, When its response headers are inspected, Then it is marked private and not storable; and after signing out, pressing Back doesn't show the account page content.
+**Account page**
+- **AT21** (R20) Given a signed-in holder, When they open the account page, Then it shows only email, name and created date; Given Google gave no name, Then it shows "No name from Google".
+- **AT22** (R20) Given a holder who changed their name at Google, When they next sign in, Then the account page shows the new name.
+- **AT23** (R21) Given the account page, When its response headers are inspected, Then it is private and not storable; and after signing out, pressing Back doesn't show the email or name.
 
 **Deleting the account**
-- **AT29** (R25, R26, R27) Given a signed-in holder with 2 passkeys, signed in on 2 browsers, When they choose "Delete account", confirm on the confirmation screen and complete the passkey confirmation, Then the account, both passkeys and all sign-ins are gone, both browsers are signed out, and they see the deletion confirmation telling them to remove the passkey from their passkey manager.
-- **AT30** (R25) Given the confirmation screen, When the holder chooses "Keep my account", Then nothing is deleted.
-- **AT31** (R28) Given a deleted account, When its passkey is used to sign in, Then sign-in fails with the generic message and no account is recreated.
-- **AT32** (R26, R29) Given a test feature that ties a record to an account, When the account is deleted, Then that record is gone too; Given the deletion fails part-way (simulated database error), Then nothing is deleted, the holder stays signed in, and they see "We couldn't delete your account. Nothing was removed. Please try again."
-- **AT33** (R26, R2) Given a holder who is also a participant in an active session, When they delete their account, Then the session, their participation and their swipes are unaffected (they were never linked).
-
-**Retention**
-- **AT34** (R30) Given an account whose last sign-in was 364 days ago, When the daily cleanup runs, Then it remains; Given 366 days ago, Then the cleanup deletes it with everything tied to it.
-- **AT35** (R31) Given a sign-in that ended 2 days ago and a challenge that expired 2 days ago, When the daily cleanup runs, Then both are removed; active sign-ins remain.
+- **AT24** (R22, R23, R24) Given a holder signed in on browsers A and B, When on A they choose "Delete account" and confirm, Then the Supabase Auth user, its identity and all its sign-ins are gone, A shows the deletion confirmation, and B's next request is signed out.
+- **AT25** (R22) Given the confirmation screen, When the holder chooses "Keep my account", Then nothing is deleted.
+- **AT26** (R24) Given a deleted account, When the same person continues with Google again, Then a new account is created with today's created date and nothing from the old one.
+- **AT27** (R23, R25) Given a test table that ties a record to an auth user, When the account is deleted, Then that record is gone too; Given the deletion fails (simulated Supabase Auth error), Then the user and record remain, the holder stays signed in, and they see "We couldn't delete your account. Nothing was removed. Please try again."
+- **AT28** (R23, R2) Given a holder who is also a participant in an active session, When they delete their account, Then the session, their participation and their swipes are unaffected.
+- **AT29** (R26) Given an account with no sign-in for 400 days, When the daily cleanup runs, Then the account still exists.
 
 **Data handling**
-- **AT36** (R32) Given the account flows in a browser, When the network requests are inspected, Then the browser talks only to our own origin (no Supabase, no Google, no other third party).
-- **AT37** (R33, R34) Given each account flow including failures, When server logs, error messages, analytics payloads and URLs are inspected, Then none contains an account ID, credential ID, public key or token; logs carry only fixed event names; no request to OpenAI or Google includes account data.
+- **AT30** (R27) Given the browser and the publishable key, When any table or function in the `public` schema is queried directly through Supabase's data API, Then access is denied; and pgTAP confirms RLS is on with no grants for `anon`/`authenticated` on account-owned tables.
+- **AT31** (R28, R29) Given every account flow, including failures, When server logs, error messages, analytics payloads, URLs and outbound requests to OpenAI and Google Places are inspected, Then none contains an auth user ID, email, name, code or token, and logs carry only fixed event names.
+
+**Limits and environments**
+- **AT32** (R30) Given Supabase Auth's sign-in rate limit is reached for one IP, When another sign-in starts from that IP, Then the generic failure shows; and the plan records the hosted limit values.
+- **AT33** (R31) Given a Vercel preview deployment, When a visitor opens the account area, Then they see "Sign-in isn't available on preview builds." and no redirect to Supabase or Google happens.
 
 ### Traceability
 | Requirement | Acceptance tests |
 |-------------|------------------|
 | R1  | AT1 |
-| R2  | AT2, AT3, AT33 |
+| R2  | AT2, AT3, AT28 |
 | R3  | AT2, AT4 |
 | R4  | AT5 |
 | R5  | AT6, AT7 |
-| R6  | AT6, AT8 |
+| R6  | AT8 |
 | R7  | AT9 |
-| R8  | AT9 |
-| R9  | AT6 |
-| R10 | AT10, AT11 |
-| R11 | AT12 |
-| R12 | AT13 |
-| R13 | AT14, AT15 |
-| R14 | AT16, AT24, AT31 |
+| R8  | AT6, AT10 |
+| R9  | AT6, AT11 |
+| R10 | AT12 |
+| R11 | AT11, AT13, AT32 |
+| R12 | AT14 |
+| R13 | AT15 |
+| R14 | AT16 |
 | R15 | AT17 |
 | R16 | AT18 |
-| R17 | AT19 |
-| R18 | AT20 |
-| R19 | AT21 |
-| R20 | AT22 |
+| R17 | AT20 |
+| R18 | AT19 |
+| R19 | AT20 |
+| R20 | AT6, AT21, AT22 |
 | R21 | AT23 |
 | R22 | AT24, AT25 |
-| R23 | AT23, AT26, AT27 |
-| R24 | AT28 |
-| R25 | AT29, AT30 |
-| R26 | AT29, AT32, AT33 |
-| R27 | AT29 |
-| R28 | AT31 |
-| R29 | AT32 |
-| R30 | AT34 |
-| R31 | AT35 |
-| R32 | AT36 |
-| R33 | AT19, AT37 |
-| R34 | AT37 |
+| R23 | AT24, AT27, AT28 |
+| R24 | AT24, AT26 |
+| R25 | AT27 |
+| R26 | AT29 |
+| R27 | AT30 |
+| R28 | AT12, AT31 |
+| R29 | AT31 |
+| R30 | AT32 |
+| R31 | AT33 |
 
 ## Proposed copy
-- Account area, signed out: title "Your account". Body: "Optional. Save things for next time. No name, email or password: just a passkey on this device." Buttons: "Create account", "Sign in with a passkey". Link back: "Back to start".
-- Passkey name in the passkey manager: "Swipe it out".
-- No passkey support: "This browser can't use passkeys. You can still start and join sessions without an account."
-- Generic sign-in failure: "That didn't work. Try again, or create a new account."
-- Sign-up cap: "We can't create new accounts right now. Please try again tomorrow."
-- Passkey limit: "You can have up to 10 passkeys. Remove one to add another."
-- Last passkey: "This is your only passkey. To remove it, delete your account."
-- Account page hint under the passkey list: "Lost every passkey? Then the account can't be recovered. Add a passkey on another device to be safe."
-- Delete confirmation screen: title "Delete your account?" Body: "This permanently deletes your account and everything saved in it, on every device. It can't be undone. Sessions you're in aren't affected." Buttons: "Delete account" (danger), "Keep my account".
-- After deletion: "Your account is deleted. The passkey is still in your passkey manager but no longer works; you can remove it there."
+- Account area, signed out: title "Your account". Body: "Optional. Save things for next time. We keep your email and name from Google, nothing else, and never link them to your sessions." Button: "Continue with Google" (following Google's sign-in button branding rules). Link back: "Back to start".
+- Generic sign-in failure: "Sign-in didn't work. Please try again."
+- Preview builds: "Sign-in isn't available on preview builds."
+- Account page: title "Your account". Rows: "Email", "Name", "Account created". Empty name: "No name from Google". Note: "Your email and name come from Google. Change them there, and we'll update them next time you sign in." Buttons: "Sign out", "Sign out on all devices", "Delete account" (danger).
+- Delete confirmation screen: title "Delete your account?" Body: "This permanently deletes your account and everything saved in it, and signs you out on every device. It can't be undone. Sessions you're in aren't affected." Buttons: "Delete account" (danger), "Keep my account".
+- After deletion: "Your account is deleted. We no longer have your email or name. The app may still be listed under third-party connections in your Google Account; you can remove it there."
 - Deletion failure: "We couldn't delete your account. Nothing was removed. Please try again."
 
 ## Assumptions
-- **A1:** Sign-in is by passkey only, implemented on our own server with our own tables, without Supabase Auth (Open question 1). This keeps "no email", "no Supabase Auth" and "browser never talks to Supabase/Google" intact.
-- **A2:** The account stores no personal data beyond what passkeys require (Open question 2): no display name, no email.
-- **A3:** There is no account recovery. Losing every passkey means losing the account; the person can create a new one (Open question 4).
-- **A4:** Inactive accounts are deleted 12 months after the last sign-in, without warning (Open question 3).
-- **A5:** The landing page always shows the same "Account" link, whatever the sign-in state, so the landing page stays static and doesn't read the account cookie. The account area itself shows signed-in or signed-out state.
-- **A6:** Abuse protection is a site-wide cap of 200 new accounts per UTC day, with no per-IP limit (we don't store IPs) (Open question 7).
-- **A7:** A sign-in lasts 30 days, fixed, not sliding (Open question 7).
-- **A8:** Accounts follow the D28 launch gate: they may merge and run in production for personal testers, not be announced publicly before the Terms/Privacy spec ships and covers accounts (Open question 5).
-- **A9:** WebAuthn verification uses one well-maintained server library rather than hand-written cryptography; this is a new dependency needing the user's OK (Open question 6).
+- **A1:** The landing page always shows the same "Account" link, whatever the sign-in state, so it stays static and doesn't read the sign-in. The account area shows the signed-in or signed-out state.
+- **A2:** All account routes (start, callback, account page, sign-out, delete) live under one account path, and the sign-in cookies are scoped to that path, so the browser never sends them to session links. Token refresh happens only on account routes, with no site-wide request hook. #14 revisits this.
+- **A3:** The photo is stripped where Supabase Auth stores Google's profile data (the user's metadata and the Google identity's data), on insert and on every update. Supabase rewrites these fields from Google on each sign-in. The plan confirms the exact field names (`avatar_url`, `picture`) and that a trigger on Supabase's auth tables is supported on the hosted project.
+- **A4:** "Until they sign out" (D7) is bounded only by the browser's own cookie limit (about 400 days in current browsers, refreshed whenever the person visits the account area). We add no limit of our own.
+- **A5:** Deletion needs only the confirmation screen, not a second Google sign-in, because the account holds only email and name in this slice. #14 may revisit this when the account holds more.
+- **A6:** Sign-in is off on Vercel preview deployments, so Supabase's redirect allow-list needs only the production URL and local URLs, not a wildcard for preview domains (Open question 4).
+- **A7:** The server uses the existing `NEXT_PUBLIC_SUPABASE_URL` for the project URL, read only by server code, and a new server-only `SUPABASE_PUBLISHABLE_KEY` (Open question 2).
+- **A8:** During beta the Google OAuth app stays in "Testing" mode, so only test users added by hand in Google Cloud can sign in (Open question 3).
 
 ## Open questions
-1. **Sign-in method (and whether to use Supabase Auth).** This decides what personal data exists at all and which principles change.
-   - (a) **Recommended:** passkeys only, on our own server and tables, no Supabase Auth. No email or third party; principles 6 and the "no Supabase Auth" rule stay as they are. Cost: unfamiliar to some people, no recovery without a second passkey, a WebAuthn library.
-   - (b) Email one-time code or magic link. Familiar and recoverable, but stores an email address (contact data), needs a transactional email service (new hosted service; Supabase's built-in email isn't meant for production sending), and adds deliverability and email-abuse work. Could use Supabase Auth server-side only, or our own tables.
-   - (c) Google and/or Apple sign-in. One tap for most people, but stores a provider account ID and usually an email, tells Google/Apple each time someone signs in, and the browser redirects to Google, which breaks principle 6 ("the browser never talks to Google"). Needs OAuth app setup and review.
-   - (d) Passkeys now, with optional email added later as recovery (a separate spec).
-2. **What personal data the account stores.**
-   - (a) **Recommended:** nothing beyond passkey data and dates (as in *Data & visibility*).
-   - (b) Plus an optional display name the holder types (for later features like #8). Adds moderation and identification risk.
-   - (c) Plus an email for recovery or contact (overlaps with question 1b/4c).
-3. **Retention of inactive accounts.**
-   - (a) **Recommended:** delete 12 months after the last sign-in, no warning.
-   - (b) 24 months after the last sign-in.
-   - (c) 6 months after the last sign-in.
-   - (d) Never delete automatically; only on the holder's request.
-4. **Recovery when every passkey is lost.**
-   - (a) **Recommended:** no recovery; prompt people to add a second passkey; they can make a new account.
-   - (b) A one-time recovery code shown once at sign-up (no personal data, but people lose codes and it adds a flow).
-   - (c) An optional recovery email (personal data, email service; see question 1b).
-5. **Launch gate (Terms of Use and Privacy Policy pages).**
-   - (a) **Recommended:** accounts join the existing D28 gate: they may merge and run in production for personal testers, and the Terms/Privacy spec must cover accounts before any public launch.
-   - (b) Accounts stay hidden in production (no "Account" link) until the Terms/Privacy pages ship.
-   - (c) Spec and ship the Terms/Privacy pages before building accounts.
-6. **New dependency for passkey verification.** CLAUDE.md requires your OK for new dependencies.
-   - (a) **Recommended:** allow one well-maintained, server-side WebAuthn library (e.g. SimpleWebAuthn's server package), pinned like the other dependencies.
-   - (b) Write the WebAuthn verification ourselves with Node's crypto (no dependency, but security-sensitive code to own).
-   - (c) Use Supabase Auth's passkey support instead, if it can be driven only from our server (needs checking; may conflict with principle 6).
-7. **Limits: sign-up cap and sign-in length.**
-   - (a) **Recommended:** 200 new accounts per UTC day site-wide; sign-ins last 30 days, fixed.
-   - (b) 50 per day; sign-ins 30 days.
-   - (c) No cap; sign-ins 90 days.
-   - (d) 200 per day; sign-ins 30 days, extended on each visit (sliding).
-8. **Data export ("download my data").**
-   - (a) **Recommended:** not in this slice; the account page already shows everything we hold. Revisit with #14 when an account holds real content.
-   - (b) Add a download of everything held about the account now.
-9. **Legal check (no legal conclusions given here).** Points for a qualified person: whether passkey public keys and random account IDs are personal data; erasure obligations, including whether hosted database backups (Supabase plan backup retention) may keep deleted accounts for a time and how to state that; whether the account cookie needs consent or only disclosure; a minimum age for accounts; the Privacy Policy text.
-   - (a) **Recommended:** handle these in the Terms/Privacy spec under the D28 gate, with a legal review before public launch.
-   - (b) Get a legal review before building accounts.
-   - (c) Set a minimum age now (e.g. 16+, stated at sign-up) and leave the rest to the Terms/Privacy spec.
+1. **What Supabase Auth records on its own.** Supabase Auth automatically stores each sign-in's IP address and user agent, an auth audit log (events with the user ID and email), and platform auth logs. CLAUDE.md principle 1 promises no location data; the plan must confirm exactly what the hosted project keeps and for how long.
+   - (a) **Recommended:** accept it as a recorded exception in principle 1. Deletion also removes that person's audit-log rows (if Supabase allows), and the daily cleanup purges audit-log rows older than 30 days. Platform log retention is listed for the pre-beta legal review.
+   - (b) Accept it as is, recorded in principle 1 and left to Supabase's own retention.
+   - (c) Also blank the IP and user agent on sign-in records with a trigger. This edits Supabase's internal tables, which may break on Supabase upgrades.
+2. **New server-only env var for the sign-in client.**
+   - (a) **Recommended:** add `SUPABASE_PUBLISHABLE_KEY`, server-only (never `NEXT_PUBLIC_*`), in Vercel Production, `.env.local` and a CI placeholder. The browser still gets no key.
+   - (b) Reuse `SUPABASE_SECRET_KEY` for the sign-in client. No new variable, but a client that handles user sign-ins would hold a key that bypasses RLS.
+3. **Google OAuth app status during beta.**
+   - (a) **Recommended:** keep it in "Testing" mode (only test users added by hand) until the Privacy Policy exists, matching the D28 gate.
+   - (b) Publish to all Google users now. Google asks for a privacy policy link on the consent screen, which D6 defers.
+4. **Sign-in on Vercel preview deployments.**
+   - (a) **Recommended:** off on previews (production and local only). No wildcard redirect URL, and previews can't create real accounts in the shared hosted project.
+   - (b) On for previews, using a wildcard redirect URL for the project's preview domain. Branches can be tested end to end, but previews create real accounts in the shared hosted project, and a wildcard redirect is a wider target.
+5. **The name Google's consent page shows.** Without a custom domain, Google's consent page says the person is continuing to the Supabase project's address (`<project>.supabase.co`), not "Swipe it out".
+   - (a) **Recommended:** accept it for beta and revisit before leaving beta.
+   - (b) Use Supabase's custom-domain add-on now (paid; needs a paid Supabase plan and DNS setup).
 
 ## History
-- 2026-11-22 draft written (issue #7, scoped as the identity foundation for #14).
+- 2026-11-22 draft written (issue #7, scoped as the identity foundation for #14): passkeys, no Supabase Auth.
+- 2026-11-22 revised after the user's answers (D1–D10): Google sign-in only via Supabase Auth and `@supabase/ssr` with a server-run PKCE flow; email and name kept, photo stripped; no automatic deletion; signed in until sign-out; no sign-up cap (Supabase rate limits); no data export; Terms/Privacy and legal points moved to the pre-beta (D28) gate. Passkey requirements removed. New open questions 1–5.
