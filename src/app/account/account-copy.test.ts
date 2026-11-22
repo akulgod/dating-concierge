@@ -101,4 +101,72 @@ describe("account copy", () => {
       expect(readme).toContain(sha);
     }
   });
+
+  it("AT31: account page strings", () => {
+    const a = read("views/account-actions.tsx");
+    for (const t of [
+      "Sign out",
+      "Sign out on all devices",
+      "Delete account",
+      "Delete your account?",
+      "This permanently deletes your account and everything saved in it, and signs you out on every device. It can't be undone. Sessions you're in aren't affected.",
+      "Keep my account",
+      "Your account is deleted.",
+      "We no longer have your email or name.",
+      "The app may still be listed under third-party connections in your Google Account; you can remove it there.",
+      "Back to start",
+      "Deleting…",
+    ]) expect(a).toContain(t);
+  });
+
+  it("AT38: deletion failure copy", () => {
+    expect(read("views/account-actions.tsx")).toContain("We couldn't delete your account. Nothing was removed. Please try again.");
+  });
+
+  it("AT25: no change of password, email or name", () => {
+    for (const { f, s } of all())
+      for (const b of ["change password", "new password", "update password", "change email", "edit name", "change name"])
+        expect(s.toLowerCase(), `${f}: ${b}`).not.toContain(b);
+    for (const rel of ["views/account-actions.tsx", "views/signed-in.tsx"])
+      for (const b of ["<input", "TextInput", "PasswordInput"]) expect(read(rel), `${rel}: ${b}`).not.toContain(b);
+  });
+
+  it("AT36: keep my account posts nothing", () => {
+    const a = read("views/account-actions.tsx");
+    const i = a.indexOf("Keep my account");
+    const before = a.slice(0, i);
+    const between = a.slice(before.lastIndexOf("<form"), i);
+    expect(between).toContain("</form>");
+    expect(before.slice(before.lastIndexOf("<SecondaryButton"))).toContain("onClick");
+  });
+
+  it("deleted view hides the rows", () => {
+    expect(read("views/account-actions.tsx").split("{children}").length - 1).toBe(1);
+  });
+
+  it("AT33: restores reload", () => {
+    const r = read("views/reload-on-restore.tsx");
+    expect(r.startsWith('"use client"')).toBe(true);
+    for (const t of ["pageshow", "persisted", "location.reload", "removeEventListener"]) expect(r).toContain(t);
+    expect(read("views/signed-in.tsx")).toContain("<ReloadOnRestore />");
+  });
+
+  it("DangerButton follows the snapshot", () => {
+    const ui = readFileSync(join(process.cwd(), "src/app/s/[code]/views/ui.tsx"), "utf8");
+    expect(ui).toContain("export function DangerButton");
+    const m = ui.match(/const dangerButton =\s*"([^"]*)"/);
+    expect(m).not.toBeNull();
+    expect(m![1]).toContain("border-danger");
+    expect(m![1]).toContain("text-danger");
+    expect(m![1]).toContain("border-2");
+  });
+
+  it("AT29a: sign-out failure copy", () => {
+    const a = read("views/account-actions.tsx");
+    const i = a.indexOf("Couldn't sign out. Please try again.");
+    expect(i).toBeGreaterThan(-1);
+    expect(a.indexOf("{children}")).toBeGreaterThan(-1);
+    expect(a.indexOf("{children}")).toBeLessThan(i);
+    expect(a.lastIndexOf("confirming", i)).toBeGreaterThan(-1);
+  });
 });

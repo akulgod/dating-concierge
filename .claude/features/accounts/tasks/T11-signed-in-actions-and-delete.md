@@ -1,7 +1,7 @@
 # T11: Signed-in actions and deletion UI
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T10
 Parallel group: G
@@ -95,3 +95,4 @@ Manual (local; list in the PR):
 - Landing link (T12), CLAUDE.md (T13), any change to the flows or actions (send problems back instead).
 
 ## Notes / blocked reason
+Added `DangerButton` (border-danger, text-danger, no new token). `AccountActions` takes `google` per the design but doesn't use it (the deleted state carries its own `google`). Manual L3, L3a, L4, L5, L6 not run (no browser or auth stack here); left for the user.

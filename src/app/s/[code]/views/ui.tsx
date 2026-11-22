@@ -10,6 +10,10 @@ const primaryButton =
 const secondaryButton =
   "flex w-full min-h-12 items-center justify-center rounded-pill border-2 border-line-strong bg-transparent px-8 py-3 text-center text-button text-ink transition-transform duration-120 ease-out active:scale-95 disabled:opacity-50 disabled:active:scale-100";
 
+/** Outlined like secondary, in the danger colour: only for an irreversible action. */
+const dangerButton =
+  "flex w-full min-h-12 items-center justify-center rounded-pill border-2 border-danger bg-transparent px-8 py-3 text-center text-button text-danger transition-transform duration-120 ease-out active:scale-95 disabled:opacity-50 disabled:active:scale-100";
+
 /** Styling is fixed on purpose, so there's no className to pass (it would be dropped). */
 export function PrimaryButton(props: Omit<ComponentProps<"button">, "className">) {
   return <button {...props} className={primaryButton} />;
@@ -21,6 +25,10 @@ export function PrimaryLink(props: Omit<ComponentProps<typeof Link>, "className"
 
 export function SecondaryButton(props: Omit<ComponentProps<"button">, "className">) {
   return <button type="button" {...props} className={secondaryButton} />;
+}
+
+export function DangerButton(props: Omit<ComponentProps<"button">, "className">) {
+  return <button type="button" {...props} className={dangerButton} />;
 }
 
 export function ScreenHeader({
