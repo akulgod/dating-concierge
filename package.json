@@ -17,6 +17,7 @@
     "db:types": "supabase gen types typescript > src/lib/database.types.ts && oxfmt src/lib/database.types.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
     "@vercel/analytics": "2.0.1",
     "next": "16.4.6",

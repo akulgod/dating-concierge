@@ -25,8 +25,8 @@ describe("account cookies", () => {
     expect(accountCookieOptions(undefined, false).secure).toBe(false);
   });
   it("isAccountCookie", () => {
-    for (const n of ["acct", "acct.0", "acct.12", "acct-code-verifier", "acct-code-verifier.0"]) expect(isAccountCookie(n)).toBe(true);
-    for (const n of ["acct_notice", "p_123", "sb-127-auth-token", "acct.", "acct.1234", "xacct", "acct-user"]) expect(isAccountCookie(n)).toBe(false);
+    for (const n of ["acct", "acct.0", "acct.12", "acct-code-verifier", "acct-code-verifier.0", "acct-flows-code-verifier", "acct-flow-f766fad6a973400394d1feaf8dedc273-code-verifier"]) expect(isAccountCookie(n)).toBe(true);
+    for (const n of ["acct_notice", "p_123", "sb-127-auth-token", "acct.", "acct.1234", "xacct", "acct-user", "acct-flow-short-code-verifier"]) expect(isAccountCookie(n)).toBe(false);
   });
 });
 

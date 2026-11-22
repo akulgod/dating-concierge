@@ -24,7 +24,7 @@ export function accountCookieOptions(base: { maxAge?: number; expires?: Date } |
 }
 
 export function isAccountCookie(name: string): boolean {
-  return /^acct(?:-code-verifier)?(?:\.\d{1,3})?$/.test(name);
+  return /^acct(?:-code-verifier|-flows-code-verifier|-flow-[A-Za-z0-9_-]{8,64}-code-verifier)?(?:\.\d{1,3})?$/.test(name);
 }
 
 export function signInAvailable(env: { vercelEnv?: string; url?: string; key?: string }): boolean {

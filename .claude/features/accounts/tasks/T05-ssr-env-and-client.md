@@ -1,7 +1,7 @@
 # T05: Install @supabase/ssr, env and account client
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T04
 Parallel group: C (with T03, T06, T07)
@@ -100,3 +100,10 @@ File `src/app/accounts-privacy.test.ts` (scan `src/` like `places-privacy.test.t
 - `next/headers` wiring and adapters (T08), the proxy (T08), any route or UI.
 
 ## Notes / blocked reason
+
+- Installed `@supabase/ssr` **0.12.7** (exact); `@supabase/supabase-js` stays 2.119.0.
+- `cookieOptions.name: "acct"` sets the storage key; no `auth.storageKey` needed.
+- The library does call `setAll` for the verifier. AT27: `acct-code-verifier` maxAge is the library's ~400-day default (asserted >= 399 days).
+- **Deviation (T04 file touched):** 0.12.7 also writes `acct-flows-code-verifier` (index of pending flows) and `acct-flow-<id>-code-verifier` (per-flow slot) next to `acct-code-verifier`. T04's `isAccountCookie` didn't match them, so `getAll` would have hidden them. Widened the regex in `src/lib/core/account.ts` (and its test) to accept those two names, with optional `.n` chunk suffix. Later tasks: these cookies exist and must be cleared on sign-out/callback like `acct*` (T08 should use `isAccountCookie` to find them).
+- Privacy scan "no browser module touches Supabase" ignores `import type` lines (two existing client files import the `DeckActivity` type from `@/lib/db/swipes`; type-only, erased at build).
+- Timeout tests mock `AbortSignal.timeout` onto fake timers (Node's native one isn't driven by them). The hung `getUser` classification case is included.
