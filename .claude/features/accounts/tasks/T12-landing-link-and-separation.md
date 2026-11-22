@@ -1,7 +1,7 @@
 # T12: Landing link, analytics mask and separation scans
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T08 (the auth modules exist to scan for)
 Parallel group: F (with T10)
@@ -75,3 +75,6 @@ Manual (local; list in the PR):
 - The account page (T10, T11), CLAUDE.md (T13).
 
 ## Notes / blocked reason
+- Existing mask test "masks it with a query string or hash" expected the query to survive; updated to expect it dropped (new R: query/fragment never leave the browser).
+- Build: `/` still `○` (static). The Account link text is on one line so the scan's `>Account<` matches.
+- L9 not run (needs local Supabase + browser); listed for the user.
