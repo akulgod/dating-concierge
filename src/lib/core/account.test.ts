@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  accountCookieOptions, isAccountCookie, signInAvailable, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
+  accountCookieOptions, isAccountCookie, signInAvailable, isVerifierCookie, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
   isPlausibleAuthCode, isAuthorizeUrl, providersOf, displayName, formatCreated, summariseAccount,
   classifyAuthError, AUTH_TIMEOUT_MS,
 } from "./account";
@@ -38,6 +38,14 @@ describe("signInAvailable", () => {
     expect(signInAvailable({ url: "u", key: "" })).toBe(false);
     expect(signInAvailable({ url: undefined, key: "k" })).toBe(false);
     expect(signInAvailable({ vercelEnv: "development", url: "u", key: "k" })).toBe(true);
+  });
+});
+
+describe("isVerifierCookie", () => {
+  it("matches only PKCE verifier cookies", () => {
+    for (const n of ["acct-code-verifier", "acct-code-verifier.0", "acct-flows-code-verifier", "acct-flow-f766fad6a973400394d1feaf8dedc273-code-verifier.1"])
+      expect(isVerifierCookie(n), n).toBe(true);
+    for (const n of ["acct", "acct.0", "acct_notice", "x-code-verifier", "sb-code-verifier", "acct-flow-short-code-verifier"]) expect(isVerifierCookie(n), n).toBe(false);
   });
 });
 

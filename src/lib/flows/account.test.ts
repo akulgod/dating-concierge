@@ -102,7 +102,7 @@ describe("handleGoogleCallback", () => {
       signOut: vi.fn(over.signOut ?? (async () => true)),
     };
     const clearCookies = vi.fn(over.clearCookies ?? (async () => {}));
-    return { auth, clearCookies, deps: { available: true, auth, clearCookies, log } };
+    return { auth, clearCookies, deps: { available: true, auth, hasVerifier: true, clearCookies, log } };
   }
   it("AT9/AT17: exchange then refresh", async () => {
     const m = mk();
@@ -132,6 +132,19 @@ describe("handleGoogleCallback", () => {
     expect(m.clearCookies).toHaveBeenCalledTimes(1);
     expect(log.mock.calls).toEqual([["account_google_failed"]]);
     if (!over.exchangeCode && !over.refresh) expect(m.auth.exchangeCode).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["no code", null],
+    ["error only (cancelled)", ""],
+    ["forged plausible code", CODE],
+  ])("logout CSRF: without a verifier, an existing sign-in is untouched: %s", async (_n, code) => {
+    const m = mk();
+    expect(await handleGoogleCallback({ ...m.deps, hasVerifier: false }, code)).toEqual({ kind: "failed" });
+    expect(m.auth.exchangeCode).not.toHaveBeenCalled();
+    expect(m.auth.refresh).not.toHaveBeenCalled();
+    expect(m.auth.signOut).not.toHaveBeenCalled();
+    expect(m.clearCookies).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([["account_google_failed"]]);
   });
   it("AT13a: a failed completion after Google approved deletes nothing", async () => {
     const m = mk({ exchangeCode: async () => false });

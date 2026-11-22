@@ -29,6 +29,10 @@ describe("account routes, actions and headers", () => {
     expect(callback).not.toMatch(/["'`][^"'`\n]*\?[^"'`\n]*["'`]/);
   });
 
+  it("logout CSRF: the callback passes whether a verifier cookie is present", () => {
+    expect(callback).toContain("hasVerifier: request.cookies.getAll().some((c) => isVerifierCookie(c.name)");
+  });
+
   it("AT13a: the callback writes nothing to our tables", () => {
     expect(callback).not.toContain("@/lib/db");
     expect(callback).not.toContain("deleteAuthUser");

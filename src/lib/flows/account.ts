@@ -85,6 +85,9 @@ export async function handleGoogleCallback(
   deps: {
     available: boolean;
     auth: Pick<AuthPort, "exchangeCode" | "refresh" | "signOut"> | null;
+    // A PKCE verifier cookie is present: this browser started the flow. Without one no exchange can
+    // run, so the request can't be ours (a cross-site link): an existing sign-in is left untouched.
+    hasVerifier: boolean;
     clearCookies(): Promise<void>;
     log(e: LogEvent): void;
   },
@@ -92,6 +95,10 @@ export async function handleGoogleCallback(
 ): Promise<{ kind: "signed_in" } | { kind: "failed" } | { kind: "unavailable" }> {
   const auth = deps.auth;
   if (!deps.available || auth === null) return { kind: "unavailable" };
+  if (!deps.hasVerifier) {
+    deps.log("account_google_failed");
+    return { kind: "failed" };
+  }
   if (isPlausibleAuthCode(code) && (await attempt(() => auth.exchangeCode(code))) && (await attempt(() => auth.refresh()))) {
     return { kind: "signed_in" };
   }

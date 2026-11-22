@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCOUNT_PATH } from "@/lib/core/account";
+import { ACCOUNT_PATH, isVerifierCookie } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
 import { authPort, clearAccountCookies, setNotice } from "@/lib/auth/server";
@@ -21,7 +21,13 @@ export async function GET(request: NextRequest): Promise<Response> {
   try {
     const code = request.nextUrl.searchParams.get("code");
     const r = await handleGoogleCallback(
-      { available: accountEnv().available, auth: await authPort(), clearCookies: clearAccountCookies, log: logEvent },
+      {
+        available: accountEnv().available,
+        auth: await authPort(),
+        hasVerifier: request.cookies.getAll().some((c) => isVerifierCookie(c.name) && c.value !== ""),
+        clearCookies: clearAccountCookies,
+        log: logEvent,
+      },
       code,
     );
     if (r.kind === "failed") await notice();
