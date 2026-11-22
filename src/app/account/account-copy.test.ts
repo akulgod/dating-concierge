@@ -154,6 +154,28 @@ describe("account copy", () => {
     expect(before.slice(before.lastIndexOf("<SecondaryButton"))).toContain("onClick");
   });
 
+  it("rapid input: every account form is guarded by a ref", () => {
+    const pf = read("views/password-form.tsx");
+    expect(pf).toContain("const busy = useRef(false);");
+    expect(pf).toContain("const guard = (e: FormEvent<HTMLFormElement>) => guardSubmit(busy, e);");
+    expect(pf).toContain("<form action={formAction} onSubmit={guard}");
+    expect(pf).toMatch(/if \(!pending\) busy\.current = false;/);
+    const a = read("views/account-actions.tsx");
+    expect(a).toContain("const busy = useRef(false);");
+    expect(a).toContain("const guard = (e: FormEvent<HTMLFormElement>) => guardSubmit(busy, e);");
+    const forms = a.match(/<form [^>]*>/g) ?? [];
+    expect(forms.length).toBe(3);
+    for (const f of forms) expect(f).toContain("onSubmit={guard}");
+    expect(a).toMatch(/if \(!anyPending\) busy\.current = false;/);
+  });
+
+  it("Delete is disabled while a sign-out is pending, and a reopened confirmation drops the old failure", () => {
+    const a = read("views/account-actions.tsx");
+    expect(a).toMatch(/<DangerButton onClick=\{openConfirm\} disabled=\{outPending \|\| allPending\}>/);
+    expect(a).toMatch(/const openConfirm = \(\) => \{\s*setDismissed\(delState\);\s*setConfirming\(true\);/);
+    expect(a).toContain("{deleteFailureVisible(delState, dismissed) && (");
+  });
+
   it("deleted view hides the rows", () => {
     expect(read("views/account-actions.tsx").split("{children}").length - 1).toBe(1);
   });

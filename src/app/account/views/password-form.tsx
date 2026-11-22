@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { guardSubmit } from "@/lib/core/account-client";
 import { PasswordInput, TextInput } from "@/app/s/[code]/views/text-field";
 import { PrimaryButton } from "@/app/s/[code]/views/ui";
 import { signInWithPassword } from "../actions";
@@ -9,13 +10,19 @@ export function PasswordForm() {
   const [state, formAction, pending] = useActionState(signInWithPassword, { failed: false });
   const [email, setEmail] = useState("");
   const [resetKey, setResetKey] = useState(0);
+  // One submission at a time: a ref, because two presses can land before `pending` re-renders.
+  const busy = useRef(false);
+  useEffect(() => {
+    if (!pending) busy.current = false;
+  }, [pending]);
+  const guard = (e: FormEvent<HTMLFormElement>) => guardSubmit(busy, e);
   // A failed attempt empties the password field; the email stays.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- remounting the field is the only way to clear an uncontrolled input after an action
     if (state.failed) setResetKey((k) => k + 1);
   }, [state]);
   return (
-    <form action={formAction} className="flex w-full flex-col gap-4">
+    <form action={formAction} onSubmit={guard} className="flex w-full flex-col gap-4">
       <TextInput
         id="email"
         name="email"
