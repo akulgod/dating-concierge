@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- wiring @supabase/ssr's cookie writes and token refresh into Next 16's proxy, Server Components and Server Actions; mistakes here are silent security bugs (a lost rotated refresh token signs people out; a cookie on the wrong path reaches session pages), and the behaviour must be checked against local GoTrue -->
 Depends on: T03, T05, T06, T07
 Parallel group: D
-Covers: AT4 (proxy matcher), AT28 (local cookie check), AT29/AT30 (adapter part); prepares AT19, AT34, AT35, AT44
+Covers: R43 and AT29b (adapter classification), AT4 (proxy matcher), AT28 (local cookie check), AT29/AT30 (adapter part); prepares AT19, AT34, AT35, AT44
 
 ## Goal
 After this task:
@@ -29,7 +29,7 @@ Nothing is wired to a route yet.
 `src/lib/auth/server.ts` (`import "server-only"`):
 - `accountClient()`: `const store = await cookies()`; `makeAccountClient({ getAll: () => store.getAll(), setAll: (list) => { try { for (const c of list) store.set(c.name, c.value, c.options) } catch { /* Server Component render: the proxy has already refreshed */ } } })`.
 - `authPort(): Promise<AuthPort | null>` (`null` when unavailable). Adapters never throw (each wrapped → its failure value), never return or log `error` objects, never touch `provider_token`:
-  - `getUser` → `c.auth.getUser()`; `data.user` without `error` → `{ id, email, created_at, user_metadata, app_metadata }`, else `null`.
+  - `getUser` → `c.auth.getUser()`: `data.user` without `error` → `{ kind: "user", user: { id, email, created_at, user_metadata, app_metadata } }`; an `error` → `{ kind: classifyAuthError(error) }` (T04); a throw → `{ kind: "unreachable" }`. Never clear cookies for `unreachable`; auth-js keeps the stored session on retryable errors.
   - `startGoogle(redirectTo)` → `c.auth.signInWithOAuth({ provider: "google", options: { redirectTo, skipBrowserRedirect: true } })` (plus `scopes` only if T01 says so) → `data.url` or `null`.
   - `exchangeCode(code)` → `!(await c.auth.exchangeCodeForSession(code)).error`.
   - `refresh()` → `!(await c.auth.refreshSession()).error`.
@@ -37,7 +37,7 @@ Nothing is wired to a route yet.
   - `signInWithPassword(email, password)` → `!(await c.auth.signInWithPassword({ email, password })).error`.
 - `clearAccountCookies()`: for every `store.getAll()` cookie with `isAccountCookie(name)`, `store.set(name, "", accountCookieOptions({ maxAge: 0 }, secure))`.
 - `readNotice(): Promise<boolean>`: the `NOTICE_COOKIE` value `=== NOTICE_VALUE`. `setNotice(): Promise<void>`: `store.set(NOTICE_COOKIE, NOTICE_VALUE, accountCookieOptions({ maxAge: NOTICE_MAX_AGE_S }, secure))`.
-- `loadAccountView(): Promise<AccountView>` = `loadAccount({ available: accountEnv().available, auth: await authPort(), notice: await readNotice() })`.
+- `loadAccountView(): Promise<AccountView>` = `loadAccount({ available: accountEnv().available, auth: await authPort(), notice: await readNotice(), log: logEvent })`.
 - `googleRedirectTo(): string` = `` `${siteUrl.replace(/\/$/, "")}${GOOGLE_CALLBACK_PATH}` ``.
 
 `src/lib/db/accounts.ts` (`import "server-only"`):
@@ -73,6 +73,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse>;
 4. Local check against GoTrue (cloud: `bash scripts/cloud-supabase.sh`; it writes `SUPABASE_PUBLISHABLE_KEY` after T05):
    - Create a confirmed user with a 12+ char password through the admin API (`curl -X POST $API_URL/auth/v1/admin/users -H "apikey: $SECRET_KEY" -H "Authorization: Bearer $SECRET_KEY" -d '{"email":"t08@example.invalid","password":"…","email_confirm":true}'`).
    - With a throwaway scratch Route Handler **not committed**, or a tiny Node script that imports nothing server-only, confirm that `makeAccountClient` + `signInWithPassword` writes `acct` (possibly `acct.0`…) cookies with the account options. Record the cookie names and sizes.
+   - Couldn't-check classification: with a signed-in client, stop the auth container (`docker stop supabase_auth_<project_id>`) and call `getUser()` → record the error's `name`/`status` and confirm `classifyAuthError` gives `"unreachable"`; restart auth, sign the user out globally, call `getUser()` with the old cookies → record `name`/`status` and confirm `"none"`. Also confirm that a proxy refresh attempt during the outage leaves the `acct*` cookies unchanged (no `Set-Cookie` clearing them). If either mapping is wrong, fix `classifyAuthError`'s rule only if the fix is mechanical (a status or name), else block.
    - Delete the user. Record findings in *Notes*.
 
    The full end-to-end check happens in T10/T11 (L1–L6).

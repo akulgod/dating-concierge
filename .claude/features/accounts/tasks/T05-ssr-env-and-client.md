@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T04
 Parallel group: C (with T03, T06, T07)
-Covers: AT12 (source part), AT27 (cookie lifetime), AT17 (no `provider_token` in src), AT28 (real-library cookie options), AT42 (scan part); plan verdict "httpOnly cookies on the account path"
+Covers: AT29b (auth-call timeout, R43), AT12 (source part), AT27 (cookie lifetime), AT17 (no `provider_token` in src), AT28 (real-library cookie options), AT42 (scan part); plan verdict "httpOnly cookies on the account path"
 
 ## Goal
 After this task, `@supabase/ssr` is installed and pinned, `SUPABASE_PUBLISHABLE_KEY` is documented and wired, and `makeAccountClient` (the only importer of `@supabase/ssr`) builds a server-side client whose every cookie is `acct*`, `path=/account`, httpOnly, SameSite=Lax and Secure in production. Source scans keep the key and library out of browser code.
@@ -35,7 +35,8 @@ export function makeAccountClient(jar: CookieJar): SupabaseClient | null; // nul
 - `cookies.getAll: () => jar.getAll().filter((c) => isAccountCookie(c.name))`;
 - `cookies.setAll: (list) => jar.setAll(list.map((c) => ({ name: c.name, value: c.value, options: accountCookieOptions(c.options, secure) })))`;
 - `cookieOptions: { name: ACCOUNT_COOKIE, path: ACCOUNT_PATH, httpOnly: true, sameSite: "lax", secure }`;
-- `auth: { flowType: "pkce", autoRefreshToken: false, persistSession: true, detectSessionInUrl: false }`.
+- `auth: { flowType: "pkce", autoRefreshToken: false, persistSession: true, detectSessionInUrl: false }`;
+- `global.fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(AUTH_TIMEOUT_MS)]) : AbortSignal.timeout(AUTH_TIMEOUT_MS) })` (couldn't-check state: a hung Supabase becomes a retryable error after 5 s). Export it as `timedFetch` from `supabase.ts` for the test.
 
 Ignore any second `headers` argument to `setAll`. If `cookieOptions.name` doesn't set the storage key in the installed version, pass `auth.storageKey: ACCOUNT_COOKIE` as well (record it).
 
@@ -75,6 +76,7 @@ File `src/lib/auth/supabase.test.ts`. No network: `signInWithOAuth` builds the U
 - "AT27: long browser lifetime": the `acct-code-verifier` write's `maxAge` is at least `399 * 24 * 3600` (the library's ~400-day default, which our options keep). If the installed version uses a shorter verifier lifetime, record the value and instead assert, through a fake `setAll` during `exchangeCodeForSession`-free code paths, that `accountCookieOptions` keeps whatever lifetime is given (T04 covers it). Note which.
 - "every written cookie is an account cookie": every name passed to `setAll` satisfies `isAccountCookie`.
 - "getAll hides other cookies": `supabase.ts` also exports `accountCookiesOf(list: { name: string; value: string }[])` = `list.filter((c) => isAccountCookie(c.name))`, and `makeAccountClient`'s `getAll` uses it. `accountCookiesOf([{ name: "p_123", value: "x" }, { name: "acct", value: "a" }, { name: "acct_notice", value: "google_failed" }, { name: "acct.0", value: "b" }])` → only `acct` and `acct.0`.
+- "couldn't check: auth calls time out": `timedFetch` with a stubbed `globalThis.fetch` that never resolves but rejects when its `signal` aborts, under `vi.useFakeTimers()` → advancing 5000 ms rejects with an abort/timeout error; a caller's own aborted signal also aborts it. Then, with that hanging fetch, `makeAccountClient(jar with an acct cookie holding a syntactically valid session)!.auth.getUser()` resolves with an `error` that `classifyAuthError` maps to `"unreachable"` (if building a fake session is impractical with the installed version, keep only the `timedFetch` cases and note it).
 - "AT45: unavailable on preview": `VERCEL_ENV=preview` → `makeAccountClient(jar)` is `null`; missing key → `null`.
 - "accountEnv reads at call time": change the stubbed env between two calls → the values follow.
 

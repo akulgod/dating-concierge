@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04
 Parallel group: C (with T03, T05, T06)
-Covers: AT9 (flow), AT13, AT13a (flow), AT14 (flow), AT15, AT17 (refresh after exchange), AT29 (flow), AT29a (flow), AT34 (flow), AT35 (flow), AT38 (failure flow), AT42 (flow logging), AT45 (flows)
+Covers: R43 and AT29b (flow), AT9 (flow), AT13, AT13a (flow), AT14 (flow), AT15, AT17 (refresh after exchange), AT29 (flow), AT29a (flow), AT34 (flow), AT35 (flow), AT38 (failure flow), AT42 (flow logging), AT45 (flows)
 
 ## Goal
 After this task, `src/lib/flows/account.ts` holds the DI flows for the account page (`loadAccount`), Google start and callback, sign-out (local/global) and deletion, all unit-tested with fakes. None of them logs anything but fixed names.
@@ -18,17 +18,17 @@ After this task, `src/lib/flows/account.ts` holds the DI flows for the account p
 
 ## Design (copied from plan.md)
 ```ts
-export type AccountUser = { id: string; email: string | null; created_at: string; user_metadata: unknown; app_metadata: unknown };
+export type { AccountUser, UserCheck } from "@/lib/core/account"; // defined in T04
 export type AuthPort = {
-  getUser(): Promise<AccountUser | null>;
+  getUser(): Promise<UserCheck>;
   startGoogle(redirectTo: string): Promise<string | null>;
   exchangeCode(code: string): Promise<boolean>;
   refresh(): Promise<boolean>;
   signOut(scope: "local" | "global"): Promise<boolean>;
   signInWithPassword(email: string, password: string): Promise<boolean>;
 };
-export type AccountView = { kind: "unavailable" } | { kind: "signed_out"; googleFailed: boolean } | { kind: "signed_in"; account: AccountSummary };
-export async function loadAccount(deps: { available: boolean; auth: Pick<AuthPort, "getUser"> | null; notice: boolean }): Promise<AccountView>;
+export type AccountView = { kind: "unavailable" } | { kind: "unreachable" } | { kind: "signed_out"; googleFailed: boolean } | { kind: "signed_in"; account: AccountSummary };
+export async function loadAccount(deps: { available: boolean; auth: Pick<AuthPort, "getUser"> | null; notice: boolean; log(e: LogEvent): void }): Promise<AccountView>;
 export async function handleGoogleStart(deps: { available: boolean; auth: Pick<AuthPort, "startGoogle"> | null; redirectTo: string; supabaseUrl: string; log(e: LogEvent): void }): Promise<{ kind: "redirect"; to: string } | { kind: "unavailable" } | { kind: "failed" }>;
 export async function handleGoogleCallback(deps: { available: boolean; auth: Pick<AuthPort, "exchangeCode" | "refresh" | "signOut"> | null; clearCookies(): Promise<void>; log(e: LogEvent): void }, code: unknown): Promise<{ kind: "signed_in" } | { kind: "failed" } | { kind: "unavailable" }>;
 export async function handleSignOut(deps: { auth: Pick<AuthPort, "signOut"> | null; log(e: LogEvent): void }, scope: "local" | "global"): Promise<{ ok: boolean }>;
@@ -36,8 +36,9 @@ export async function handleDeleteAccount(deps: { auth: Pick<AuthPort, "getUser"
 ```
 - `loadAccount`:
   - `!available` or `auth === null` → `unavailable`.
-  - `u = await getUser()` (a throw → null); `s = u && summariseAccount(u)`.
-  - `s` → `signed_in`. Else `signed_out` with `googleFailed = notice`.
+  - `r = await getUser()` (a throw → `{ kind: "unreachable" }`).
+  - `unreachable` → log `account_check_failed`, return `{ kind: "unreachable" }`.
+  - `user` and `summariseAccount(r.user)` non-null → `signed_in`; otherwise → `signed_out` with `googleFailed = notice`.
 - `handleGoogleStart`:
   - `!available` or no auth → `unavailable` (no call).
   - `url = await startGoogle(redirectTo)` (a throw → null). `url` null or `!isAuthorizeUrl(url, supabaseUrl)` → log `account_google_failed`, `failed`.
@@ -48,7 +49,7 @@ export async function handleDeleteAccount(deps: { auth: Pick<AuthPort, "getUser"
   - Otherwise: `await signOut("local")` (result and throw ignored), `await clearCookies()` (throw ignored), log `account_google_failed`, `failed`.
 - `handleSignOut`: no auth → `{ ok: true }`. `ok = await signOut(scope)` (a throw → false); `!ok` → log `account_sign_out_failed`. Return `{ ok }`.
 - `handleDeleteAccount`:
-  - `u = await getUser()` (a throw → null); null → `signed_out` (no delete).
+  - `r = await getUser()` (a throw → `unreachable`). `none` → `signed_out` (no delete). `unreachable` → log `account_check_failed`, `failed` (no delete, no cookie change). `u = r.user`.
   - `google = providersOf(u.app_metadata).includes("google")`.
   - `ok = await deleteUser(u.id)` (a throw → false). `!ok` → log `account_delete_failed`, `failed`; `clearCookies` **not** called.
   - `ok` → `await clearCookies()` (throw ignored) → `{ kind: "deleted", google }`.
@@ -69,10 +70,11 @@ File `src/lib/flows/account.test.ts`.
 
 `loadAccount`:
 - "AT45: unavailable": `available: false` → `{ kind: "unavailable" }`, `getUser` not called; `auth: null` → the same.
-- "AT9/AT31: signed in": `getUser` → U → `{ kind: "signed_in", account: { email: "ada@example.invalid", name: "Ada", created: "22 November 2026", google: true, password: false } }`. The result contains no `id`.
-- "signed out": `getUser` → null and `notice: false` → `{ kind: "signed_out", googleFailed: false }`; `notice: true` → `googleFailed: true`.
-- "a broken user is signed out": `getUser` → `{ ...U, email: null }` → `signed_out`.
-- "getUser throws → signed out".
+- "AT9/AT31: signed in": `getUser` → `{ kind: "user", user: U }` → `{ kind: "signed_in", account: { email: "ada@example.invalid", name: "Ada", created: "22 November 2026", google: true, password: false } }`. The result contains no `id`.
+- "signed out": `getUser` → `{ kind: "none" }` and `notice: false` → `{ kind: "signed_out", googleFailed: false }`; `notice: true` → `googleFailed: true`.
+- "a broken user is signed out": `getUser` → `{ kind: "user", user: { ...U, email: null } }` → `signed_out`.
+- "couldn't check: unreachable": `getUser` → `{ kind: "unreachable" }` → `{ kind: "unreachable" }`, log `"account_check_failed"` once; `notice: true` doesn't change it.
+- "couldn't check: getUser throws" → `{ kind: "unreachable" }` (not signed out).
 
 `handleGoogleStart`:
 - "AT9: redirects to Supabase authorize": `startGoogle` → the good URL → `{ kind: "redirect", to: <url> }`; `startGoogle` called with `redirectTo` exactly.
@@ -102,10 +104,11 @@ File `src/lib/flows/account.test.ts`.
 - "no auth": `{ ok: true }`.
 
 `handleDeleteAccount`:
-- "AT34: deletes the caller's own user": `getUser` → U; `deleteUser` true → `{ kind: "deleted", google: true }`; `deleteUser` called once with `"u-1"`; `clearCookies` called once, after `deleteUser`.
-- "AT35: password account": `app_metadata: { providers: ["email"] }` → `google: false`.
+- "AT34: deletes the caller's own user": `getUser` → `{ kind: "user", user: U }`; `deleteUser` true → `{ kind: "deleted", google: true }`; `deleteUser` called once with `"u-1"`; `clearCookies` called once, after `deleteUser`.
+- "AT35: password account": `app_metadata: { providers: ["email"] }` in the user → `google: false`.
 - "AT38: deletion fails → nothing removed": `deleteUser` false, and separately rejects → `{ kind: "failed" }`; `clearCookies` not called; log `"account_delete_failed"`.
-- "signed out": `getUser` null → `{ kind: "signed_out" }`; `deleteUser` not called.
+- "signed out": `getUser` → `{ kind: "none" }` → `{ kind: "signed_out" }`; `deleteUser` not called.
+- "couldn't check: delete while unreachable": `getUser` → `{ kind: "unreachable" }` (and separately rejects) → `{ kind: "failed" }`; `deleteUser` and `clearCookies` not called; log `"account_check_failed"`.
 - "cookie clearing error after delete is still deleted": `clearCookies` rejects → `deleted`.
 
 ## Done when

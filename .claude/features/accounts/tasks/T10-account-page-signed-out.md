@@ -5,11 +5,12 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09, T00b
 Parallel group: F (with T12)
-Covers: spec *UI and design* (Google button), AT6, AT16 (no photo shown), AT20, AT21 (UI part), AT24 (copy part), AT45 (UI part); manual L1, L2, L7, L8
+Covers: R43 and AT29b (view), spec *UI and design* (Google button), AT6, AT16 (no photo shown), AT20, AT21 (UI part), AT24 (copy part), AT45 (UI part); manual L1, L2, L7, L8, L11
 
 ## Goal
-After this task, `/account` renders, with a static shell and a Suspense child, one of three views:
+After this task, `/account` renders, with a static shell and a Suspense child, one of four views:
 - the preview/unavailable message;
+- the couldn't-check message, when Supabase Auth can't be reached;
 - the signed-out view: "Continue with Google" plus the email-and-password form, with both failure messages;
 - a read-only signed-in view: email, name or "No name", created date, notes.
 
@@ -27,9 +28,10 @@ The signed-in actions come in T11.
 - **`src/app/account/page.tsx`**:
   - `export const metadata = { title: "Your account · Swipe it out" }`.
   - The default export renders `<main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center"><div className="flex w-full max-w-sm flex-col items-center gap-6"><Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}><AccountScreen /></Suspense></div></main>`.
-  - `AccountScreen` (async, same file) awaits `loadAccountView()` and switches: `unavailable` → `<UnavailableView />`; `signed_out` → `<SignedOutView googleFailed={v.googleFailed} />`; `signed_in` → `<SignedInView account={v.account} />`.
+  - `AccountScreen` (async, same file) awaits `loadAccountView()` and switches: `unavailable` → `<UnavailableView />`; `unreachable` → `<UnreachableView />`; `signed_out` → `<SignedOutView googleFailed={v.googleFailed} />`; `signed_in` → `<SignedInView account={v.account} />`.
   - No `'use cache'`.
 - **`views/unavailable.tsx`**: `<ScreenHeader title="Your account" />`, `<p className="text-body text-ink-muted">Sign-in isn't available on preview builds.</p>`, and a "Back to start" link (`<Link href="/" className="text-body-sm text-ink-muted underline underline-offset-4">`). No form, no button.
+- **`views/unreachable.tsx`** (Server Component): `<ScreenHeader title="Your account" />`, `<p role="alert" className="text-body text-ink">Couldn't load your account right now. Please try again.</p>`, `<PrimaryLink href="/account" prefetch={false}>Try again</PrimaryLink>`, and "Back to start". No sign-in form or Google button, no cookie read or write.
 - **`views/signed-out.tsx`** (Server Component), in order:
   - `<ScreenHeader title="Your account" subtitle="Optional. Save things for next time. We keep your email and name, nothing else, and never link them to your sessions." />`;
   - if `googleFailed`, `<p role="alert" className="text-body text-danger">Sign-in didn't work. Please try again.</p>`;
@@ -58,7 +60,7 @@ The signed-in actions come in T11.
   - No `<img>`, avatar or id.
 
 ## Files
-- Create: `src/app/account/page.tsx`, `src/app/account/views/unavailable.tsx`, `src/app/account/views/signed-out.tsx`, `src/app/account/views/google-button.tsx`, `src/app/account/views/password-form.tsx`, `src/app/account/views/signed-in.tsx`, `src/app/account/account-copy.test.ts`, `public/google/<logo file(s) from the snapshot>`
+- Create: `src/app/account/page.tsx`, `src/app/account/views/unavailable.tsx`, `src/app/account/views/unreachable.tsx`, `src/app/account/views/signed-out.tsx`, `src/app/account/views/google-button.tsx`, `src/app/account/views/password-form.tsx`, `src/app/account/views/signed-in.tsx`, `src/app/account/account-copy.test.ts`, `public/google/<logo file(s) from the snapshot>`
 - Modify: `src/app/s/[code]/views/text-field.tsx`
 
 (More than 5 files: each view is small, and CLAUDE.md asks for one file per screen.)
@@ -76,6 +78,7 @@ File `src/app/account/account-copy.test.ts` (reads the view files as text):
 - "AT20: credentials never in a URL": no file under `src/app/account/` contains `?email`, `&email`, `?password` or `password=`.
 - "password field is type password": `text-field.tsx` exports `PasswordInput` with `type="password"`; `password-form.tsx` uses `PasswordInput` with `key={resetKey}`.
 - "AT16: no photo": `signed-in.tsx` contains no `<img`, `avatar` or `picture`; it contains "Email", "Name", "Account created", "No name" and both note strings exactly.
+- "couldn't check: copy and retry": `unreachable.tsx` contains "Couldn't load your account right now. Please try again.", `href="/account"` and "Try again", and no `<form`, `GoogleButton`, `PasswordForm`, `cookies` or `setNotice`. `page.tsx` handles `"unreachable"`.
 - "AT45: preview copy": `unavailable.tsx` contains "Sign-in isn't available on preview builds." and no `<form` or `Button`.
 - "Google button is a plain POST form": `google-button.tsx` contains `action="/account/google"` and `method="post"`, and no `on[A-Z]` handler.
 - "logo is self-hosted and unmodified": `google-button.tsx` references `/google/` only (no `http`); each file in `public/google/` has the SHA-256 listed in `.claude/features/design-system/reference/assets/google/README.md` (compute with `node:crypto`).
@@ -97,6 +100,11 @@ Manual (local; list in the PR):
   2. Each lands on exactly `http://localhost:3000/account` (no query) showing "Sign-in didn't work. Please try again.", signed out.
   3. The page HTML (View Source) and the dev-server log contain neither `bogus` nor `nope`.
   4. Also: click "Continue with Google" (local Google not configured is fine). Delete the `acct-code-verifier` cookie before Google returns, or paste the callback URL into a private window: generic failure.
+- **L11 Couldn't check (AT29b, R43):**
+  1. Sign in (L1). Note the `acct*` cookie values in DevTools.
+  2. `docker stop supabase_auth_<project_id>`; reload `/account` → "Couldn't load your account right now. Please try again." with "Try again" (within about 5 s); the cookies are unchanged.
+  3. Start auth again; click "Try again" → the signed-in view, the same account.
+  4. Sign out, put the old cookie values back, reload → the signed-out view (an invalid sign-in is not "couldn't check").
 - **L8 Preview (AT45 local):**
   1. Stop the dev server; run `VERCEL_ENV=preview npm run dev`.
   2. `/account` shows "Sign-in isn't available on preview builds." with no button or form.
@@ -106,7 +114,7 @@ Manual (local; list in the PR):
 ## Done when
 - [ ] `npx vitest run src/app/account/account-copy.test.ts` passes; `npm test` green (design scans included)
 - [ ] `npm run check` and `npm run build` pass
-- [ ] L1, L2, L7, L8 run and noted (or marked "needs the user locally" if the cloud session can't run a browser; then give the curl/HTML-level evidence you could gather)
+- [ ] L1, L2, L7, L8, L11 run and noted (or marked "needs the user locally" if the cloud session can't run a browser; then give the curl/HTML-level evidence you could gather)
 - [ ] One commit on the feature branch: `T10: Account page: shell, signed-out and unavailable`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 

@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
 Parallel group: B (with T02)
-Covers: AT4 (cookie path), AT9 (summary), AT19 ("No name" input), AT21 (input rules), AT27 (cookie lifetime kept), AT28 (cookie options), AT31, AT45 (availability)
+Covers: R43 and AT29b (classification), AT4 (cookie path), AT9 (summary), AT19 ("No name" input), AT21 (input rules), AT27 (cookie lifetime kept), AT28 (cookie options), AT31, AT45 (availability)
 
 ## Goal
 After this task, `src/lib/core/account.ts` holds every pure accounts rule (paths, cookie options, availability, input parsing, attempt key, padding, code and URL checks, account summary), unit-tested, and `LogEvent` has the six fixed `account_*` names.
@@ -36,7 +36,12 @@ export type AccountSummary = { email: string; name: string | null; created: stri
 export function summariseAccount(u: { email?: unknown; created_at?: unknown; user_metadata?: unknown; app_metadata?: unknown }): AccountSummary | null;
 export type PasswordFormState = { failed: boolean };
 export type AccountActionState = { kind: "idle" } | { kind: "failed" } | { kind: "deleted"; google: boolean };
+export type AccountUser = { id: string; email: string | null; created_at: string; user_metadata: unknown; app_metadata: unknown };
+export type UserCheck = { kind: "user"; user: AccountUser } | { kind: "none" } | { kind: "unreachable" };
+export function classifyAuthError(e: unknown): "none" | "unreachable";
+export const AUTH_TIMEOUT_MS = 5000;
 ```
+(`AccountUser` lives here so both `UserCheck` and T07's flows import it; T07 re-exports it.)
 Rules:
 - `accountCookieOptions(base, secure)` returns exactly `{ path: "/account", httpOnly: true, sameSite: "lax", secure }`, plus `maxAge` if `base?.maxAge` is a number and `expires` if `base?.expires` is a Date. Every other key is dropped.
 - `isAccountCookie`: `/^acct(?:-code-verifier)?(?:\.\d{1,3})?$/`.
@@ -52,9 +57,10 @@ Rules:
 - `providersOf(m)`: if `m` is an object with an array `providers`, its string entries; else if `m.provider` is a string, `[m.provider]`; else `[]`.
 - `displayName(m)`: the first of `m.full_name`, `m.name` that is a string with trimmed length 1–200, trimmed; else `null`.
 - `formatCreated(iso)`: a string giving a valid Date → `new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d)`; else `null`.
+- `classifyAuthError(e)` (couldn't-check state, user decision 2026-11-22): `"none"` when `e` is an object whose `name` is `"AuthSessionMissingError"`, or whose numeric `status` is 400–499 (invalid, expired or revoked sign-in: `session_not_found`, `bad_jwt`, `refresh_token_not_found`, `user_not_found`, …). Everything else is `"unreachable"`: `AuthRetryableFetchError` (network, abort/timeout, 502–504), any `status` ≥ 500, a missing or non-numeric `status`, a non-object, or a thrown exception. Status `429` (rate limited) is `"unreachable"`: the sign-in isn't invalid.
 - `summariseAccount(u)`: `null` unless `u.email` is a non-empty string and `formatCreated(u.created_at)` isn't null. Else `{ email, name: displayName(u.user_metadata), created, google: providersOf(u.app_metadata).includes("google"), password: providersOf(u.app_metadata).includes("email") }`. The id is never part of the summary.
 
-`src/lib/core/log-event.ts`: add `| "account_google_failed" | "account_password_failed" | "account_password_limited" | "account_attempts_failed" | "account_sign_out_failed" | "account_delete_failed"` to `LogEvent`. Extend the header comment: "never log emails, names, passwords, auth user ids, sign-in codes, tokens or Supabase error text (accounts R36)".
+`src/lib/core/log-event.ts`: add `| "account_google_failed" | "account_password_failed" | "account_password_limited" | "account_attempts_failed" | "account_sign_out_failed" | "account_delete_failed" | "account_check_failed"` to `LogEvent`. Extend the header comment: "never log emails, names, passwords, auth user ids, sign-in codes, tokens or Supabase error text (accounts R36)".
 
 ## Files
 - Create: `src/lib/core/account.ts`, `src/lib/core/account.test.ts`
@@ -86,6 +92,8 @@ File `src/lib/core/account.test.ts`:
 - "AT9: summariseAccount (Google)": `{ email: "a@example.invalid", created_at: "2026-11-22T10:00:00Z", user_metadata: { full_name: "Ada", avatar_url: "https://x" }, app_metadata: { provider: "google", providers: ["google"] }, id: "u1" } as never` → `{ email: "a@example.invalid", name: "Ada", created: "22 November 2026", google: true, password: false }` (no `id`, no avatar key).
 - "summariseAccount (password, no name)": `providers: ["email"]`, `user_metadata: {}` → `name: null`, `google: false`, `password: true`.
 - "summariseAccount (linked)": `providers: ["email","google"]` → both true.
+- "couldn't check: classifyAuthError": `"none"` for `{ name: "AuthSessionMissingError" }`, `{ name: "AuthApiError", status: 401 }`, `{ status: 403, code: "session_not_found" }`, `{ status: 400 }`, `{ status: 404 }`, `{ status: 422 }`. `"unreachable"` for `{ name: "AuthRetryableFetchError", status: 0 }`, `{ name: "AuthRetryableFetchError", status: 503 }`, `{ status: 500 }`, `{ status: 429 }`, `{ name: "AuthUnknownError" }`, `{}`, `null`, `"x"`, `new Error("boom")`.
+- "AUTH_TIMEOUT_MS is 5000".
 - "summariseAccount refuses": no email, `""` email, a bad `created_at` → `null`.
 
 ## Done when

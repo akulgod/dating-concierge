@@ -63,7 +63,7 @@ Exit 0 only if every check passed.
 - *Next 16 gotchas*: add
   - "**Account sign-in is read only under `/account`.** Never import `src/lib/auth` from session code; `accounts-separation.test.ts` enforces it. The proxy matches only `/account`, so tokens refresh there and never during a Server Component render (a lost rotated refresh token signs people out). Call `getUser()`, never `getSession()`/`getClaims()`, on every account request (R24)."
   - "**Tables tied to an account** use `user_id uuid not null references auth.users(id) on delete cascade` and no email/name column, so `auth.admin.deleteUser` removes everything in one statement (accounts R33)."
-  - "**Fixed `logEvent` names for accounts**: `account_google_failed`, `account_password_failed`, `account_password_limited`, `account_attempts_failed`, `account_sign_out_failed`, `account_delete_failed`."
+  - "**Fixed `logEvent` names for accounts**: `account_google_failed`, `account_password_failed`, `account_password_limited`, `account_attempts_failed`, `account_sign_out_failed`, `account_delete_failed`, `account_check_failed`."
 - *Design system*: the accounts refresh (`GoogleSignInButton`, the `danger` Button variant, `assets/google/`), which T00 adds to the snapshot; list the new component(s) in the Components bullet.
 - *Commands*: `npm run auth:check` (needs the three Supabase vars; creates and deletes throwaway users).
 - *Deploy order*: add the accounts order from the plan's *Ops & config* (db push → Before User Created hook → `auth:check` against hosted → providers and URLs → Vercel env (Production only) → merge).
@@ -116,13 +116,13 @@ Exit 0 only if every check passed.
   - Vercel logs across all of the above contain only `[preferences] account_*` names for accounts, and no email, name, id, code or token.
   - A preview deployment's `/account` shows "Sign-in isn't available on preview builds.", and clicking nothing starts a sign-in.
   - A Google account **not** on the test-user list is refused by Google. Record whether Google returned to our callback (then the generic message) or stopped on its own error page. No user is created either way.
-- **L1–L10 (local):** from T10–T12 and above; copy their results.
+- **L1–L11 (local):** from T10–T12 and above; copy their results.
 
 ## Done when
 - [ ] `npm run auth:check` passes locally (output in *Notes*), and the negative run failed as expected
 - [ ] CLAUDE.md and `core-loop/spec.md` updated as above
 - [ ] `npm run check`, `npm test`, `npm run build`, `npm run db:test` pass
-- [ ] *Notes* hold the PR manual-check list (P1–P16, L1–L10) with what has already been run
+- [ ] *Notes* hold the PR manual-check list (P1–P16, L1–L11) with what has already been run
 - [ ] One commit on the feature branch: `T13: Auth check script, CLAUDE.md and manual checks`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 

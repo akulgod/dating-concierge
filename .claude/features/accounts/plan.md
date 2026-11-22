@@ -91,7 +91,7 @@ Supabase Auth runs only on our server.
 - **Proxy:** `src/proxy.ts` (Next 16's middleware) matches exactly `/account`. It refreshes the tokens there, so rotation never happens during a Server Component render. No other route runs it, and no session code imports `src/lib/auth`.
 - **Google sign-in:** a `POST /account/google` Route Handler calls `signInWithOAuth` (PKCE, `skipBrowserRedirect`), which writes the verifier cookie, then 303s to Supabase's authorize URL. `GET /account/google/callback` exchanges the code, immediately refreshes (fresh JWT and user from the database, no Google tokens) and 303s to `/account` with no query. On any failure it sets a 30-second `acct_notice` cookie that makes `/account` show the generic message.
 - **Password sign-in:** a Server Action on `/account` runs `handlePasswordSignIn`. It validates the input, reserves an attempt in `password_attempts` (an atomic Postgres function: at most 10 per HMAC'd email per 15 minutes), calls `signInWithPassword` and pads every failure to at least 1 s, returning one identical `{ failed: true }`.
-- **Account page:** `/account` is a static shell with a Suspense child that calls `getUser()` (R24) and shows one of three views: preview/unavailable, signed out, or signed in (email, name or "No name", created date, notes, Sign out, Sign out on all devices, Delete).
+- **Account page:** `/account` is a static shell with a Suspense child that calls `getUser()` (R24) and shows one of four views: preview/unavailable, signed out, couldn't check (Supabase Auth unreachable: "Couldn't load your account right now. Please try again." with a retry, cookies untouched), or signed in (email, name or "No name", created date, notes, Sign out, Sign out on all devices, Delete).
 - **Deletion:** a Server Action re-checks the user, then calls `auth.admin.deleteUser` with the existing secret-key client, which removes the user, identities and sessions in one statement (future tables reference `auth.users(id) on delete cascade`). It then clears the cookies and returns the confirmation state.
 - **Database:** a migration adds the `before_user_created` hook function (public sign-up closed), photo-stripping triggers on `auth.users` / `auth.identities`, a trigger that drops Google's tokens from `auth.flow_state`, and the attempts table. pgTAP covers all of it.
 - **Landing page:** gains a static "Account" link. Analytics URLs lose their query strings, so a misrouted `?code=` can never reach Vercel.
@@ -214,7 +214,7 @@ No action takes a user id, email or session id from the client. Deletion and sig
 | `PASSWORD_FAIL_MIN_MS` | `1000` | R18, P8 |
 | `EMAIL_MAX` / `PASSWORD_MAX` | `254` / `1024` | R18 |
 
-New `LogEvent` names (fixed, R36): `account_google_failed`, `account_password_failed`, `account_password_limited`, `account_attempts_failed`, `account_sign_out_failed`, `account_delete_failed`.
+New `LogEvent` names (fixed, R36): `account_google_failed`, `account_password_failed`, `account_password_limited`, `account_attempts_failed`, `account_sign_out_failed`, `account_delete_failed`, `account_check_failed`.
 
 ## Core rules (pure, `src/lib/core/account.ts`, T04)
 ```ts
@@ -234,6 +234,9 @@ export type AccountSummary = { email: string; name: string | null; created: stri
 export function summariseAccount(u: { email?: unknown; created_at?: unknown; user_metadata?: unknown; app_metadata?: unknown }): AccountSummary | null;
 export type PasswordFormState = { failed: boolean };
 export type AccountActionState = { kind: "idle" } | { kind: "failed" } | { kind: "deleted"; google: boolean };
+export type UserCheck = { kind: "user"; user: AccountUser } | { kind: "none" } | { kind: "unreachable" };
+export function classifyAuthError(e: unknown): "none" | "unreachable";
+export const AUTH_TIMEOUT_MS = 5000;
 ```
 Rules:
 - `accountCookieOptions(base, secure)` returns exactly `{ path: "/account", httpOnly: true, sameSite: "lax", secure }`, plus `maxAge` if `base?.maxAge` is a number and `expires` if `base?.expires` is a Date. Every other key (`domain`, `partitioned`, `priority`, `sameSite: "none"`, `httpOnly: false`, `path: "/"`) is dropped.
@@ -250,6 +253,7 @@ Rules:
 - `providersOf(m)`: `m.providers` filtered to strings if it's an array; else `[m.provider]` if that's a string; else `[]`.
 - `displayName(m)`: the first of `m.full_name`, `m.name` that is a string whose trimmed length is 1–200, trimmed; else `null`.
 - `formatCreated(iso)`: a string that parses to a valid Date → `new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d)` (e.g. `"22 November 2026"`); else `null` (P11).
+- `classifyAuthError(e)` (couldn't-check state, user decision 2026-11-22): `"none"` when `e` is an object whose `name` is `"AuthSessionMissingError"`, or whose numeric `status` is 400–499 (invalid, expired or revoked sign-in: `session_not_found`, `bad_jwt`, `refresh_token_not_found`, `user_not_found`, …). Everything else is `"unreachable"`: `AuthRetryableFetchError` (network, abort/timeout, 502–504), any `status` ≥ 500, a missing or non-numeric `status`, a non-object, or a thrown exception. Status `429` (rate limited) is `"unreachable"`: the sign-in isn't invalid.
 - `summariseAccount(u)`: `null` unless `u.email` is a non-empty string and `formatCreated(u.created_at)` isn't null. Else `{ email, name: displayName(u.user_metadata), created, google: providers.includes("google"), password: providers.includes("email") }`.
 
 ## Server logic
@@ -268,12 +272,13 @@ Rules:
   ```
   - Also exports `accountCookiesOf(list)` = `list.filter((c) => isAccountCookie(c.name))`.
   - `createServerClient(url, key, { cookies: { getAll: () => accountCookiesOf(jar.getAll()), setAll: (list) => jar.setAll(list.map((c) => ({ name: c.name, value: c.value, options: accountCookieOptions(c.options, secure) }))) }, cookieOptions: { name: ACCOUNT_COOKIE, path: ACCOUNT_PATH, httpOnly: true, sameSite: "lax", secure }, auth: { flowType: "pkce", autoRefreshToken: false, persistSession: true, detectSessionInUrl: false } })`.
+  - `global.fetch`: `(input, init) => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(AUTH_TIMEOUT_MS)]) : AbortSignal.timeout(AUTH_TIMEOUT_MS) })`, so a hung Supabase becomes a retryable error (`unreachable`) after 5 s instead of a stuck page.
   - If the installed `@supabase/ssr` passes a second `headers` argument to `setAll`, ignore it (our headers already say no-store).
 
 ### Server adapters (T08), `src/lib/auth/server.ts` (`server-only`)
 - `accountClient()`: `const store = await cookies()`; `makeAccountClient({ getAll: () => store.getAll(), setAll: (list) => { try { for (const c of list) store.set(c.name, c.value, c.options) } catch { /* Server Component render: the proxy has already refreshed */ } } })`.
 - `authPort(): Promise<AuthPort | null>` (`null` when unavailable). Adapters never throw (each is wrapped in try/catch → the failure value), never return or log `error` objects, and never touch `provider_token`:
-  - `getUser` → `(await c.auth.getUser())`; `data.user` without `error` → `{ id, email, created_at, user_metadata, app_metadata }`, else `null`.
+  - `getUser` → `(await c.auth.getUser())`: `data.user` without `error` → `{ kind: "user", user: { id, email, created_at, user_metadata, app_metadata } }`; an `error` → `{ kind: classifyAuthError(error) }`; a throw → `{ kind: "unreachable" }`. The adapter never touches cookies for `unreachable` (auth-js keeps the session on retryable errors; it removes it only for invalid ones).
   - `startGoogle(redirectTo)` → `c.auth.signInWithOAuth({ provider: "google", options: { redirectTo, skipBrowserRedirect: true } })` (plus `scopes` only if T01's P14 correction says so). Returns `data.url` or `null`.
   - `exchangeCode(code)` → `!(await c.auth.exchangeCodeForSession(code)).error`.
   - `refresh()` → `!(await c.auth.refreshSession()).error`.
@@ -281,7 +286,7 @@ Rules:
   - `signInWithPassword(email, password)` → `!(await c.auth.signInWithPassword({ email, password })).error`.
 - `clearAccountCookies()`: for every `store.getAll()` cookie where `isAccountCookie(name)`: `store.set(name, "", accountCookieOptions({ maxAge: 0 }, secure))`.
 - `readNotice(): Promise<boolean>`: the value of `NOTICE_COOKIE` equals `NOTICE_VALUE`. `setNotice()`: `store.set(NOTICE_COOKIE, NOTICE_VALUE, accountCookieOptions({ maxAge: 30 }, secure))`.
-- `loadAccountView(): Promise<AccountView>` = `loadAccount({ available, auth: port, notice: await readNotice() })` (T07's flow).
+- `loadAccountView(): Promise<AccountView>` = `loadAccount({ available, auth: port, notice: await readNotice(), log: logEvent })` (T07's flow).
 - `googleRedirectTo()` = `` `${siteUrl}${GOOGLE_CALLBACK_PATH}` `` (siteUrl without a trailing slash).
 
 ### Data layer (T08), `src/lib/db/accounts.ts` (`server-only`)
@@ -329,15 +334,15 @@ Every failure returns a fresh `{ ok: false }` with nothing else in it (R18, AT22
 ```ts
 export type AccountUser = { id: string; email: string | null; created_at: string; user_metadata: unknown; app_metadata: unknown };
 export type AuthPort = {
-  getUser(): Promise<AccountUser | null>;
+  getUser(): Promise<UserCheck>; // UserCheck from @/lib/core/account
   startGoogle(redirectTo: string): Promise<string | null>;
   exchangeCode(code: string): Promise<boolean>;
   refresh(): Promise<boolean>;
   signOut(scope: "local" | "global"): Promise<boolean>;
   signInWithPassword(email: string, password: string): Promise<boolean>;
 };
-export type AccountView = { kind: "unavailable" } | { kind: "signed_out"; googleFailed: boolean } | { kind: "signed_in"; account: AccountSummary };
-export async function loadAccount(deps: { available: boolean; auth: Pick<AuthPort, "getUser"> | null; notice: boolean }): Promise<AccountView>;
+export type AccountView = { kind: "unavailable" } | { kind: "unreachable" } | { kind: "signed_out"; googleFailed: boolean } | { kind: "signed_in"; account: AccountSummary };
+export async function loadAccount(deps: { available: boolean; auth: Pick<AuthPort, "getUser"> | null; notice: boolean; log(e: LogEvent): void }): Promise<AccountView>;
 export async function handleGoogleStart(deps: { available: boolean; auth: Pick<AuthPort, "startGoogle"> | null; redirectTo: string; supabaseUrl: string; log(e: LogEvent): void }): Promise<{ kind: "redirect"; to: string } | { kind: "unavailable" } | { kind: "failed" }>;
 export async function handleGoogleCallback(deps: { available: boolean; auth: Pick<AuthPort, "exchangeCode" | "refresh" | "signOut"> | null; clearCookies(): Promise<void>; log(e: LogEvent): void }, code: unknown): Promise<{ kind: "signed_in" } | { kind: "failed" } | { kind: "unavailable" }>;
 export async function handleSignOut(deps: { auth: Pick<AuthPort, "signOut"> | null; log(e: LogEvent): void }, scope: "local" | "global"): Promise<{ ok: boolean }>;
@@ -345,8 +350,9 @@ export async function handleDeleteAccount(deps: { auth: Pick<AuthPort, "getUser"
 ```
 - `loadAccount`:
   - `!available` or `auth === null` → `unavailable`.
-  - `u = await getUser()` (a throw → null); `s = u && summariseAccount(u)`.
-  - `s` → `signed_in`. Else `signed_out` with `googleFailed = notice`.
+  - `r = await getUser()` (a throw → `unreachable`).
+  - `unreachable` → log `account_check_failed`, view `unreachable` (no cookie change).
+  - `user` with `summariseAccount(r.user)` non-null → `signed_in`; otherwise (`none`, or a user without email/date) → `signed_out` with `googleFailed = notice`.
 - `handleGoogleStart`:
   - `!available` or no auth → `unavailable` (no call).
   - `url = await startGoogle(redirectTo)` (a throw → null). If `url` is null or `!isAuthorizeUrl(url, supabaseUrl)` → log `account_google_failed`, `failed`.
@@ -361,7 +367,7 @@ export async function handleDeleteAccount(deps: { auth: Pick<AuthPort, "getUser"
   - `ok = await signOut(scope)` (a throw → false). `!ok` → log `account_sign_out_failed`. Return `{ ok }`.
   - `@supabase/ssr` clears the cookies itself on success, and also when GoTrue reports the session already gone (401/403/404). On a network error it keeps them (we show "Couldn't sign out. Please try again." and stay signed in; user decision 2026-11-22, amended spec).
 - `handleDeleteAccount`:
-  - `u = await getUser()` (a throw → null); null → `signed_out`, with no delete.
+  - `r = await getUser()` (a throw → `unreachable`). `none` → `signed_out`, with no delete. `unreachable` → log `account_check_failed`, `failed` (the deletion-failure message; nothing removed, cookies untouched).
   - `google = providersOf(u.app_metadata).includes("google")`.
   - `ok = await deleteUser(u.id)` (a throw → false). `!ok` → log `account_delete_failed`, `failed`, with no cookie change (R33).
   - `ok` → `await clearCookies()` (throw ignored), `deleted` with `google`.
@@ -395,11 +401,13 @@ export async function handleDeleteAccount(deps: { auth: Pick<AuthPort, "getUser"
 All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, tokens only, existing components.
 - **`page.tsx`**: a static shell, `<main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center"><div className="flex w-full max-w-sm flex-col items-center gap-6"><Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}><AccountScreen /></Suspense></div></main>`. `AccountScreen` (async, in the same file) awaits `loadAccountView()` and switches:
   - `unavailable` → `<UnavailableView />`;
+  - `unreachable` → `<UnreachableView />`;
   - `signed_out` → `<SignedOutView googleFailed={…} />`;
   - `signed_in` → `<SignedInView account={…} />`.
 
   `export const metadata = { title: "Your account · Swipe it out" }`.
 - **`views/unavailable.tsx`** (T10): `ScreenHeader title="Your account"`, `<p className="text-body text-ink-muted">Sign-in isn't available on preview builds.</p>`, and the link "Back to start" (`href="/"`). No form, no button (R40).
+- **`views/unreachable.tsx`** (T10): `ScreenHeader title="Your account"`, `<p role="alert" className="text-body text-ink">Couldn't load your account right now. Please try again.</p>`, `<PrimaryLink href="/account" prefetch={false}>Try again</PrimaryLink>` (re-runs the page, so `getUser()` is retried), and "Back to start". No sign-in options (they'd mislead someone still signed in). Reads and writes no cookie.
 - **`views/signed-out.tsx`** (T10, Server Component):
   - `ScreenHeader title="Your account" subtitle="Optional. Save things for next time. We keep your email and name, nothing else, and never link them to your sessions."`;
   - if `googleFailed`, `<p role="alert" className="text-body text-danger">Sign-in didn't work. Please try again.</p>`;
@@ -427,7 +435,7 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
 - **`src/app/s/[code]/views/ui.tsx`** gains `DangerButton` (T11), built from the `danger` variant T00 adds to the snapshot's `Button.md` (P15).
 - **`src/app/s/[code]/views/text-field.tsx`** gains `PasswordInput` (T10): the same markup and classes as `TextInput`, with `type="password"`.
 - **Landing page** (T12): `src/app/page.tsx` adds, under the `SetupLauncher`, `<Link href="/account" prefetch={false} className="inline-flex min-h-12 items-center text-body-sm text-ink-muted underline underline-offset-4">Account</Link>`. It reads no cookie and imports nothing from `src/lib/auth` (R1, A1). `prefetch={false}` means a landing visit never triggers an `/account` request (P16).
-- States: loading (Suspense fallback), unavailable, signed out (plain, Google failure, password failure, signing in), signed in (default, sign-out failure, confirming, deleting, delete failed, deleted).
+- States: loading (Suspense fallback), unavailable, couldn't check, signed out (plain, Google failure, password failure, signing in), signed in (default, sign-out failure, confirming, deleting, delete failed, deleted).
 
 ## Integrations
 - **Supabase Auth (GoTrue)**, from our server only:
@@ -554,6 +562,7 @@ Manual checks: **L#** = local (dev server plus local Supabase, password accounts
 | AT28 | T04, T05 | unit + manual | cookie options; `supabase.test.ts` real verifier cookie options; L1 DevTools |
 | AT29 | T07, T13 | unit + script + manual | flows sign-out; `auth:check` "logged-out token rejected"; L3 |
 | AT29a | T07, T09, T11 | unit + source + manual | flows "AT29a: sign-out failure keeps cookies" (no `clearCookies` in sign-out); actions return `{ kind: "failed" }` without redirect; copy test; L3a (auth stopped) |
+| AT29b (R43) | T04, T05, T07, T08, T10 | unit + source + manual | `account.test.ts` `classifyAuthError`; `supabase.test.ts` timeout wrapper; flows "unreachable → unreachable view, no cookie change" and "delete while unreachable → failed"; `account-copy.test.ts` unreachable copy; L11 (auth stopped, reload) |
 | AT30 | T13 | script + manual | `auth:check` "global sign-out rejects the other session"; L4; P12 |
 | AT31 | T04, T11 | unit + source | summarise / `displayName`; copy test three rows only |
 | AT32 | n/a | manual | P13 |
@@ -617,4 +626,4 @@ Shared files:
 
 Spec commit e48ff66 also amended AT12 (the Supabase callback hop), AT27 (backed by automated cookie-lifetime and no-time-box checks), AT46 (Google's own error page or our generic failure), R39/A11 (attempt rows purged on every attempt and daily, up to about a day) and added *UI and design* (the snapshot refresh); all are mapped above.
 
-**Residual gap for the product-manager:** if Supabase Auth is down when the holder *reloads* `/account` (rather than right after a failed sign-out), `getUser()` fails and the page shows the signed-out view, although the cookies are untouched and the sign-in resumes once Supabase is back. R42's last sentence could be read to forbid that. Telling "no session" from "couldn't check" would need a new state and copy.
+6. **Couldn't-check state (user decision 2026-11-22, closing the R42 gap):** when `getUser()` fails because Supabase Auth can't be reached (network, 5xx, timeout, 429), `/account` shows "Couldn't load your account right now. Please try again." with a "Try again" retry and leaves the cookies untouched. An invalid, expired or revoked sign-in still shows signed-out. Delete during an outage shows the deletion-failure message. Spec R43 and AT29b.

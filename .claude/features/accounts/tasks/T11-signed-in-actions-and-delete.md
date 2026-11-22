@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T10
 Parallel group: G
-Covers: AT25, AT29a (UI), AT31 (UI), AT33 (back/forward), AT36, AT38 (message); manual L3, L4, L5, L6
+Covers: AT25, AT29a (UI), AT29b (delete while unreachable shows the failure), AT31 (UI), AT33 (back/forward), AT36, AT38 (message); manual L3, L4, L5, L6
 
 ## Goal
 After this task, the signed-in account page has "Sign out", "Sign out on all devices" and "Delete account". Delete opens a confirmation panel (with "Keep my account"), and the page shows the deletion confirmation, deletion failure and sign-out failure states. A page restored from the back/forward cache reloads.
@@ -41,6 +41,7 @@ After this task, the signed-in account page has "Sign out", "Sign out on all dev
   - Wrap each state's content in `<div className="flex w-full flex-col items-center gap-4">`.
 - **`views/signed-in.tsx`**: move the header, `<dl>` and notes into `children` of `<AccountActions google={account.google}>…</AccountActions>`, and render `<ReloadOnRestore />` once, outside it.
 - **`views/reload-on-restore.tsx`** (`"use client"`): `useEffect(() => { const f = (e: PageTransitionEvent) => { if (e.persisted) location.reload(); }; window.addEventListener("pageshow", f); return () => window.removeEventListener("pageshow", f); }, [])`; renders `null`.
+- Delete while Supabase Auth is unreachable shows the deletion-failure message (the flow returns `failed`); no new UI.
 - The sign-out failure (R42, AT29a): the person stays on the signed-in view with the rows, the message shows, and nothing is cleared. A retry works once Supabase is back.
 
 ## Files
