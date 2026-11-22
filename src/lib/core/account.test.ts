@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  accountCookieOptions, isAccountCookie, signInAvailable, isVerifierCookie, canonicalAccountUrl, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
+  accountCookieOptions, isAccountCookie, signInAvailable, isVerifierCookie, shouldClearNotice, canonicalAccountUrl, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
   isPlausibleAuthCode, isAuthorizeUrl, providersOf, displayName, formatCreated, summariseAccount,
   classifyAuthError, AUTH_TIMEOUT_MS,
 } from "./account";
@@ -53,6 +53,18 @@ describe("canonicalAccountUrl", () => {
     expect(canonicalAccountUrl("https://alias.example.invalid/account/google", SITE)).toBe(`${SITE}/account`);
     expect(canonicalAccountUrl("http://app.example.invalid/account/google", SITE)).toBe(`${SITE}/account`);
     expect(canonicalAccountUrl("http://127.0.0.1:3000/account/google", "http://localhost:3000")).toBe("http://localhost:3000/account");
+  });
+});
+
+describe("shouldClearNotice", () => {
+  const h = (...names: string[]) => new Headers(names.map((n) => [n, "1"]));
+  it("a page load with the notice expires it", () => {
+    expect(shouldClearNotice({ method: "GET", headers: h(), cookieNames: ["acct", "acct_notice"] })).toBe("acct_notice");
+  });
+  it("leaves it for prefetches, Server Action POSTs and requests without it", () => {
+    expect(shouldClearNotice({ method: "GET", headers: h("next-router-prefetch"), cookieNames: ["acct_notice"] })).toBeNull();
+    expect(shouldClearNotice({ method: "POST", headers: h(), cookieNames: ["acct_notice"] })).toBeNull();
+    expect(shouldClearNotice({ method: "GET", headers: h(), cookieNames: ["acct"] })).toBeNull();
   });
 });
 

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ACCOUNT_PATH, isVerifierCookie } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
-import { authPort, clearAccountCookies, setNotice } from "@/lib/auth/server";
+import { authPort, clearAccountCookies, clearNotice, setNotice } from "@/lib/auth/server";
 import { handleGoogleCallback } from "@/lib/flows/account";
 
 // Completes Google sign-in. Reads only `code`; always lands on /account with no query (R11).
@@ -31,6 +31,7 @@ export async function GET(request: NextRequest): Promise<Response> {
       code,
     );
     if (r.kind === "failed") await notice();
+    if (r.kind === "signed_in") await clearNotice().catch(() => {});
   } catch {
     await notice();
   }

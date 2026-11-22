@@ -118,6 +118,25 @@ describe("proxy check header (R43: the page never refreshes)", () => {
   });
 });
 
+describe("proxy clears the notice once shown", () => {
+  it("a page load expires acct_notice but still forwards it to the page", async () => {
+    stubAvailable();
+    const res = await proxy(new NextRequest("http://localhost/account", { headers: { cookie: "acct_notice=google_failed" } }));
+    const sc = res.headers.get("set-cookie") ?? "";
+    expect(sc).toMatch(/acct_notice=;/);
+    expect(sc).toMatch(/Max-Age=0/i);
+    expect(sc).toMatch(/Path=\/account/);
+    expect(sc).toMatch(/HttpOnly/i);
+    expect(res.headers.get("x-middleware-request-cookie") ?? "").toContain("acct_notice=google_failed");
+  });
+
+  it("a Server Action POST leaves it", async () => {
+    stubAvailable();
+    const res = await proxy(new NextRequest("http://localhost/account", { method: "POST", headers: { cookie: "acct_notice=google_failed" } }));
+    expect(res.headers.get("set-cookie") ?? "").not.toContain("acct_notice");
+  });
+});
+
 describe("source scans", () => {
   it("the proxy logs nothing, redirects nowhere and stays off the data layer", () => {
     const s = read("./proxy.ts");

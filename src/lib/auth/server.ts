@@ -100,6 +100,11 @@ export async function setNotice(): Promise<void> {
   store.set(NOTICE_COOKIE, NOTICE_VALUE, accountCookieOptions({ maxAge: NOTICE_MAX_AGE_S }, accountEnv().secure));
 }
 
+export async function clearNotice(): Promise<void> {
+  const store = await cookies();
+  if (store.has(NOTICE_COOKIE)) store.set(NOTICE_COOKIE, "", accountCookieOptions({ maxAge: 0 }, accountEnv().secure));
+}
+
 export async function loadAccountView(): Promise<AccountView> {
   const proxyCheck = (await headers()).get(PROXY_CHECK_HEADER);
   return loadAccount({ available: accountEnv().available, auth: await authPort(), proxyCheck, notice: await readNotice(), log: logEvent });

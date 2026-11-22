@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ACCOUNT_PATH, attemptKey, type AccountActionState, type PasswordFormState } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
-import { authPort, clearAccountCookies } from "@/lib/auth/server";
+import { authPort, clearAccountCookies, clearNotice } from "@/lib/auth/server";
 import { beginPasswordAttempt, deleteAuthUser, forgetPasswordAttempt, passwordAttemptSecret } from "@/lib/db/accounts";
 import { handleDeleteAccount, handleSignOut } from "@/lib/flows/account";
 import { handlePasswordSignIn } from "@/lib/flows/password-sign-in";
@@ -25,19 +25,28 @@ export async function signInWithPassword(_prev: PasswordFormState, formData: For
     },
     { email: formData.get("email"), password: formData.get("password") },
   );
-  if (r.ok) redirect(ACCOUNT_PATH);
+  if (r.ok) {
+    await clearNotice();
+    redirect(ACCOUNT_PATH);
+  }
   return { failed: true };
 }
 
 export async function signOut(_prev: AccountActionState, _fd: FormData): Promise<AccountActionState> {
   const r = await handleSignOut({ auth: await authPort(), log: logEvent }, "local");
-  if (r.ok) redirect(ACCOUNT_PATH);
+  if (r.ok) {
+    await clearNotice();
+    redirect(ACCOUNT_PATH);
+  }
   return { kind: "failed" };
 }
 
 export async function signOutEverywhere(_prev: AccountActionState, _fd: FormData): Promise<AccountActionState> {
   const r = await handleSignOut({ auth: await authPort(), log: logEvent }, "global");
-  if (r.ok) redirect(ACCOUNT_PATH);
+  if (r.ok) {
+    await clearNotice();
+    redirect(ACCOUNT_PATH);
+  }
   return { kind: "failed" };
 }
 

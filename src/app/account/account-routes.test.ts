@@ -41,7 +41,7 @@ describe("account routes, actions and headers", () => {
   it("AT29a/R42: a failed sign-out doesn't redirect", () => {
     for (const name of ["signOut", "signOutEverywhere"]) {
       const body = fnBody(actions, name);
-      expect(body).toContain("if (r.ok) redirect(ACCOUNT_PATH);");
+      expect(body).toMatch(/if \(r\.ok\) \{\s*await clearNotice\(\);\s*redirect\(ACCOUNT_PATH\);\s*\}/);
       expect(body.split("redirect(").length - 1).toBe(1);
       expect(body).toContain('return { kind: "failed" };');
       expect(body).not.toContain("clearAccountCookies");
@@ -52,6 +52,16 @@ describe("account routes, actions and headers", () => {
     const i = start.indexOf("canonicalAccountUrl(request.url, env.siteUrl)");
     expect(i).toBeGreaterThan(-1);
     expect(i).toBeLessThan(start.indexOf("handleGoogleStart({"));
+  });
+
+  it("the notice is cleared by a successful sign-in, sign-out and Google callback", () => {
+    for (const name of ["signInWithPassword", "signOut", "signOutEverywhere"]) {
+      const body = fnBody(actions, name);
+      const ok = body.slice(body.indexOf("if (r.ok) {"));
+      expect(ok.indexOf("await clearNotice();"), name).toBeGreaterThan(-1);
+      expect(ok.indexOf("await clearNotice();"), name).toBeLessThan(ok.indexOf("redirect(ACCOUNT_PATH)"));
+    }
+    expect(callback).toContain('if (r.kind === "signed_in") await clearNotice()');
   });
 
   it("start is POST-only", () => {
@@ -76,7 +86,7 @@ describe("account routes, actions and headers", () => {
   it("AT23: actions never log or echo credentials", () => {
     expect(actions).not.toContain("console.");
     expect(actions.split('formData.get("email")').length - 1).toBe(1);
-    const call = actions.slice(actions.indexOf("handlePasswordSignIn("), actions.indexOf("if (r.ok) redirect"));
+    const call = actions.slice(actions.indexOf("handlePasswordSignIn("), actions.indexOf("if (r.ok) {"));
     expect(call).toContain('formData.get("email")');
     const returns = (actions.match(/return \{[^}]*\}/g) ?? []).map((s) => s.replace(/\s+/g, " "));
     expect(returns.length).toBeGreaterThan(0);

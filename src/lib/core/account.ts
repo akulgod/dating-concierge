@@ -28,6 +28,13 @@ export function accountCookieOptions(base: { maxAge?: number; expires?: Date } |
   return out;
 }
 
+// The page load that shows the notice expires it (not a prefetch, and not a Server Action POST, whose
+// own cookie writes would race it). Returns the cookie name to expire, or null.
+export function shouldClearNotice(req: { method: string; headers: { has(name: string): boolean }; cookieNames: string[] }): string | null {
+  if (req.method !== "GET" || req.headers.has("next-router-prefetch")) return null;
+  return req.cookieNames.includes(NOTICE_COOKIE) ? NOTICE_COOKIE : null;
+}
+
 export function isAccountCookie(name: string): boolean {
   return /^acct(?:-code-verifier|-flows-code-verifier|-flow-[A-Za-z0-9_-]{8,64}-code-verifier)?(?:\.\d{1,3})?$/.test(name);
 }
