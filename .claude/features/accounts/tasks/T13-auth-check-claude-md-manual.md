@@ -34,7 +34,7 @@ Checks, in order:
 4. "AT7 phone is closed": `POST /otp {phone: "+15555550100"}` → not 2xx.
 5. "AT7 other providers are closed": `GET /authorize?provider=github` with `redirect: "manual"` → status ≥ 400, or a redirect whose Location carries `error=`. Either way, not an `https://github.com/` Location.
 6. "AT8 owner-created user signs in":
-   - admin `POST /admin/users {email, password, email_confirm: true}` (plus the H2a/H2b marker per T01) → 2xx;
+   - admin `POST /admin/users {email, password, email_confirm: true}` → 2xx (variant H1: admin create never calls the hook, T01 F1);
    - `POST /token?grant_type=password {email, password}` → 200 with `access_token`.
 7. "AT26 password reset: old fails, new works": admin `PUT /admin/users/{id} {password: new}`; the old password → 400; the new → 200.
 8. "AT29 local sign-out ends the session": tokens S1 = sign-in; `POST /logout?scope=local` with S1 → 2xx; `GET /user` with S1's access token → 401/403.
@@ -44,10 +44,14 @@ Checks, in order:
 
 Exit 0 only if every check passed.
 
-**Only if T01 chose H2b and the user then picks the repo script (asked by the main session):** also create `scripts/auth-add-tester.mjs` (`npm run auth:add-tester -- <email>`).
-- It generates a 16-char random password (letters and digits) and creates the user through the admin API with `email_confirm: true` and `app_metadata: { created_by: "owner" }`.
-- It prints the password once to the owner's terminal and nothing else about the user. The owner sends it privately (A12).
-- Add a check 6b to `auth-check.mjs`: a user created **without** the marker is refused.
+Also check "AT7 invite is refused": admin `POST /invite {email: <new>}` → 403 with message "Sign-ups are closed." (the hook's rejection arrives as `error_code: "unknown"`, T01 F2), and no user is created. Expect the same 403 shape in checks 1 and 3.
+
+**Owner notes** (put these in CLAUDE.md under the accounts *Stack* paragraph, and in the PR's deploy steps):
+- Create testers with dashboard **Add user**, with **Auto Confirm User on**. GoTrue links a Google sign-in only to a confirmed user; on an unconfirmed one it drops the other identities and the password (T01 F9).
+- **Invite user** is refused by the sign-up hook ("Sign-ups are closed."); don't use it.
+- The hook's rejection reaches clients as HTTP 403, `error_code: "unknown"`, "Sign-ups are closed.".
+- Local GoTrue applies no IP rate limits (`GOTRUE_RATE_LIMIT_HEADER` unset, T01 F8). Locally only our per-email limit is active; hosted limits are read in P1.
+- Minimum password length 12 also applies to Add user (T01 F3).
 
 **CLAUDE.md** (apply the spec's *Proposed CLAUDE.md changes* verbatim, then the plan's additions):
 - *Roles*, principles 1, 5 and 6 (both edits), *Stack* line and the `SUPABASE_PUBLISHABLE_KEY` paragraph, *Out of scope* line, live-API list: exactly as the spec proposes.
@@ -87,10 +91,10 @@ Exit 0 only if every check passed.
 
 **Manual checks for the PR** (production after merge unless marked; D14):
 - **P1 (AT7, AT44):** right after Ops step 2, the owner runs `NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… SUPABASE_SECRET_KEY=… npm run auth:check` against hosted → all PASS. Record the hosted Rate Limits page values (R39).
-- **P2 (AT8):** dashboard → Add user (email, password, Auto Confirm) → sign in on production with it → the account page shows the email, "No name" and today. (If T01 chose H2b: whatever the user decided then.) A listed Google tester's first "Continue with Google" creates an account.
+- **P2 (AT8):** dashboard → Add user (email, password, Auto Confirm) → sign in on production with it → the account page shows the email, "No name" and today. (Auto Confirm User must be on, see *Owner notes*.) A listed Google tester's first "Continue with Google" creates an account.
 - **P3 (AT9):** a listed tester (signed out): "Continue with Google" → consent → back on `/account` signed in with their Google email, name and today's date.
 - **P4 (AT10):** the same Google account in a second browser → the same created date; the dashboard shows one user.
-- **P5 (AT11):** in DevTools, the redirect to `accounts.google.com` has `scope` = `openid email profile` (order may vary), and no `access_type=offline`.
+- **P5 (AT11):** in DevTools, the redirect to `accounts.google.com` has a `scope` containing exactly `openid`, `email` and `profile` (any order; GoTrue sends `email profile` and our `scopes: "openid"` adds the third, T01 F5), and no `access_type=offline`. If `openid` is missing or another scope appears, stop: back to the senior developer.
 - **P6 (AT12):**
   - DevTools during a full Google sign-in: top-level navigations go only to our origin, `<ref>.supabase.co/auth/v1/authorize`, `accounts.google.com`, `<ref>.supabase.co/auth/v1/callback` and back.
   - No script is loaded from `supabase.co`.

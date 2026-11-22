@@ -3,7 +3,7 @@
 Feature: accounts
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T01 (apply its *Plan corrections* and chosen hook variant)
+Depends on: T01 (done: variant H1; its corrections are applied below)
 Parallel group: B (with T04)
 Covers: AT2 (DB part), AT27 (config part), AT7 (DB + config part), AT16 (DB part), AT17 (DB part), AT24 (config part), AT38 (cascade part), AT39, AT40 (DB part), AT41, AT43
 
@@ -23,11 +23,13 @@ Migration `accounts_auth_lockdown` (`npx supabase migration new accounts_auth_lo
 create function public.hook_before_user_created(event jsonb) returns jsonb
   language sql stable security invoker set search_path = ''
   as $$ select case
-    when coalesce((event->'user'->>'is_anonymous')::boolean, false) then <reject>
-    when event->'user'->'app_metadata'->>'provider' = 'google' then '{}'::jsonb
-    -- H2a / H2b branch from T01 goes here, returning '{}'::jsonb
-    else <reject> end $$;
--- <reject> = '{"error":{"http_code":403,"message":"Sign-ups are closed."}}'::jsonb
+    when coalesce((event->'user'->>'is_anonymous')::boolean, false)
+      then '{"error":{"http_code":403,"message":"Sign-ups are closed."}}'::jsonb
+    when event->'user'->'app_metadata'->>'provider' = 'google'
+      then '{}'::jsonb
+    else '{"error":{"http_code":403,"message":"Sign-ups are closed."}}'::jsonb
+  end $$;
+-- Variant H1 (T01): exactly this body, no other allow branch. Admin create (dashboard Add user) never calls the hook; Invite does and is refused.
 revoke execute on function public.hook_before_user_created(jsonb) from public, anon, authenticated;
 grant execute on function public.hook_before_user_created(jsonb) to supabase_auth_admin;
 grant usage on schema public to supabase_auth_admin;
@@ -79,7 +81,7 @@ Start the migration with a header comment: accounts spec R6, R13, R14; plan P4�
 5. If the schema-wide grant test (below) finds an existing `public` function or table executable/readable by `anon` or `authenticated`, add the matching `revoke` to this migration (mechanical) and note it under *Notes*.
 
 ## Tests
-File `supabase/tests/accounts.test.sql` (`begin; … rollback;`; fixture user ids `aaaaaaaa-0000-0000-0000-0000000000NN`; emails `tNN@example.invalid`). Build each `auth.users` fixture with the NOT NULL columns from T01's notes (typically `instance_id '00000000-0000-0000-0000-000000000000'`, `aud 'authenticated'`, `role 'authenticated'`, `email`, `raw_app_meta_data`, `raw_user_meta_data`, `created_at`, `updated_at`).
+File `supabase/tests/accounts.test.sql` (`begin; … rollback;`; fixture user ids `aaaaaaaa-0000-0000-0000-0000000000NN`; emails `tNN@example.invalid`). Build each `auth.users` fixture with the NOT NULL columns from T01's notes (`id`, `is_anonymous false`, `is_sso_user false`, plus `instance_id '00000000-0000-0000-0000-000000000000'`, `aud 'authenticated'`, `role 'authenticated'`, `email`, `raw_app_meta_data`, `raw_user_meta_data`, `created_at`, `updated_at`). `auth.identities` needs `id`, `provider_id`, `user_id`, `identity_data` (NOT NULL), `provider`. `auth.flow_state` needs `id`, `provider_type`, `authentication_method`, `email_optional`.
 
 Hook (AT7):
 - "hook rejects email sign-up": `hook_before_user_created('{"user":{"app_metadata":{"provider":"email","providers":["email"]}}}')` = `'{"error":{"http_code":403,"message":"Sign-ups are closed."}}'::jsonb`.
@@ -88,14 +90,15 @@ Hook (AT7):
 - "hook rejects another provider": `github`, and `sso:abc` → the reject object.
 - "hook rejects a payload without app_metadata": `'{"user":{}}'` and `'{}'` → the reject object.
 - "hook allows Google": `{"user":{"app_metadata":{"provider":"google","providers":["google"]}}}` → `'{}'::jsonb`.
-- H2a/H2b only: "hook allows owner creation" (T01's exact payload shape) → `{}`; and "public sign-up can't fake it": the same payload with the marker only in `user_metadata` → the reject object.
-- "anon/authenticated cannot execute the hook": `has_function_privilege('anon', 'public.hook_before_user_created(jsonb)', 'execute')` is false; same for `authenticated`; true for `supabase_auth_admin`.
+- "a marker can't open sign-up": `{"user":{"app_metadata":{"provider":"email","created_by":"owner"},"user_metadata":{"created_by":"owner"}}}` → the reject object (H1 has no marker branch).
+- "T01's real sign-up payload is rejected": the payload shape from T01 F1 (`{"user":{"aud":"authenticated","email":"t@example.invalid","identities":[],"app_metadata":{"provider":"email","providers":["email"]},"is_anonymous":false,"user_metadata":{}},"metadata":{"name":"before-user-created"}}`) → the reject object.
+- "anon/authenticated cannot execute the hook": `has_function_privilege('anon', 'public.hook_before_user_created(jsonb)', 'execute')` is false; same for `authenticated`; true for `supabase_auth_admin` (`has_function_privilege` works without switching role). The trigger functions need no grant to `supabase_auth_admin` (EXECUTE is checked only at `create trigger`, T01 F7).
 
 Photo stripping (AT16):
 - "insert strips avatar_url and picture": insert a user with `raw_user_meta_data = '{"name":"N","full_name":"N F","avatar_url":"https://x/a","picture":"https://x/p","email":"t01@example.invalid"}'` → the stored row has neither key and keeps `name`, `full_name`, `email`.
 - "update strips again": `update auth.users set raw_user_meta_data = raw_user_meta_data || '{"picture":"https://x/p2"}'` → no `picture`.
 - "null metadata stays null": insert with `raw_user_meta_data` null → still null.
-- "fires for GoTrue's role": `set local role supabase_auth_admin;` insert another user with `avatar_url` → stripped; `reset role`.
+- "triggers are enabled for normal operation" (T01 F7: `supabase test db` runs as `postgres`, which can't `set role supabase_auth_admin`; firing under GoTrue's role was proven in T01): for each of `strip_user_photo` on `auth.users`, `strip_identity_photo` on `auth.identities` and `drop_flow_provider_tokens` on `auth.flow_state`, `select tgenabled from pg_trigger where tgrelid = '<table>'::regclass and tgname = '<name>' and not tgisinternal` = `'O'`, and `tgtype & 2 = 2` (BEFORE), `tgtype & 1 = 1` (ROW), `tgtype & 4 = 4` (INSERT), `tgtype & 16 = 16` (UPDATE). All writes in this file run as `postgres`.
 - "identity insert and update strip": insert an `auth.identities` row for the fixture user (`provider 'google'`, `provider_id 'g-1'`, `identity_data '{"sub":"g-1","picture":"https://x/p","avatar_url":"https://x/a","name":"N"}'`) → neither key; an update adding `picture` → stripped.
 
 Flow state (AT17):

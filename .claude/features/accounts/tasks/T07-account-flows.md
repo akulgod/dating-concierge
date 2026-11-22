@@ -74,6 +74,7 @@ File `src/lib/flows/account.test.ts`.
 - "signed out": `getUser` → `{ kind: "none" }` and `notice: false` → `{ kind: "signed_out", googleFailed: false }`; `notice: true` → `googleFailed: true`.
 - "a broken user is signed out": `getUser` → `{ kind: "user", user: { ...U, email: null } }` → `signed_out`.
 - "couldn't check: unreachable": `getUser` → `{ kind: "unreachable" }` → `{ kind: "unreachable" }`, log `"account_check_failed"` once; `notice: true` doesn't change it.
+- "a revoked sign-in is signed out, not couldn't-check": `getUser` → `{ kind: "none" }` (what T08's adapter returns for 403 `session_not_found` / `user_not_found`, T01 F4) → `signed_out`, and `account_check_failed` isn't logged.
 - "couldn't check: getUser throws" → `{ kind: "unreachable" }` (not signed out).
 
 `handleGoogleStart`:
