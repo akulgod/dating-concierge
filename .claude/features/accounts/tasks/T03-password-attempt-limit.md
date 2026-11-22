@@ -1,7 +1,7 @@
 # T03: Password-attempt limit table and cleanup
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02 (both regenerate `src/lib/database.types.ts`)
 Parallel group: C (with T05, T06, T07)

@@ -136,6 +136,25 @@ export type Database = {
           },
         ];
       };
+      password_attempts: {
+        Row: {
+          attempted_at: string;
+          id: number;
+          key_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          id?: never;
+          key_hash: string;
+        };
+        Update: {
+          attempted_at?: string;
+          id?: never;
+          key_hash?: string;
+        };
+        Relationships: [];
+      };
       picks: {
         Row: {
           categories: string[];
@@ -316,6 +335,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      begin_password_attempt: { Args: { p_key: string }; Returns: number };
       decide_pool_built: { Args: { p_cards: Json; p_session_id: string }; Returns: boolean };
       decide_pool_fallback: { Args: { p_session_id: string }; Returns: boolean };
       erase_expired_pick_texts: { Args: Record<PropertyKey, never>; Returns: number };
@@ -329,9 +349,11 @@ export type Database = {
         };
         Returns: boolean;
       };
+      forget_password_attempt: { Args: { p_id: number }; Returns: undefined };
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
+      purge_old_password_attempts: { Args: Record<PropertyKey, never>; Returns: number };
     };
     Enums: {
       [_ in never]: never;
