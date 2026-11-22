@@ -329,6 +329,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      hook_before_user_created: { Args: { event: Json }; Returns: Json };
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
     };

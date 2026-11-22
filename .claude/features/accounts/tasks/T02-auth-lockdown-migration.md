@@ -1,7 +1,7 @@
 # T02: Auth lockdown migration, config and pgTAP
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01 (done: variant H1; its corrections are applied below)
 Parallel group: B (with T04)
@@ -139,3 +139,8 @@ File `src/app/auth-config.test.ts` (reads `supabase/config.toml` as text; a smal
 - `password_attempts` (T03), the `auth:check` script (T13), any app code, any hosted `db push` (owner, at deploy).
 
 ## Notes / blocked reason
+Done 2026-11-22. Migration `20261122113054_accounts_auth_lockdown.sql`, config changes as designed (Google provider enabled with `env(...)` values; the stack restarts healthy, `/settings` shows `google: true`, and a live `POST /signup` returns 403 "Sign-ups are closed.").
+- `accounts.test.sql` has 37 assertions (plan count adjusted from my estimate). pgTAP runs as `postgres`, so photo/token triggers are asserted by writes plus `tgenabled`/`tgtype` checks (T01 F7).
+- The schema-wide grant tests found nothing to revoke; no extra revokes added.
+- `src/lib/database.types.ts` regenerated: one added line (the hook function type).
+- Not run: the "fails without the change" check on the config test beyond its first run (4 of 7 failed before the config edit); the pgTAP file fails before the migration since the hook function doesn't exist.
