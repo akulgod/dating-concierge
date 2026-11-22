@@ -3,7 +3,7 @@
 Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: accounts
 Build order: new (GitHub issue #7; prerequisite for #14 My interests, and later #6 saved plans, #8 saved profiles, #10 account stats)
-Depends on: core-loop (participant cookie model, `db:cleanup` workflow), design-system (tokens, components), plan-setup (landing page with `SetupLauncher`). No dependency on real-places, but shares its D28 launch gate (see *Beta gate: Terms, Privacy and legal points*).
+Depends on: core-loop (participant cookie model, `db:cleanup` workflow), design-system (tokens, components; **a design snapshot refresh is needed before building**: a Google sign-in button and a danger Button variant, see *UI and design*), plan-setup (landing page with `SetupLauncher`). No dependency on real-places, but shares its D28 launch gate (see *Beta gate: Terms, Privacy and legal points*).
 
 ## Summary
 An optional account, built on **Supabase Auth** and used only from our server through **`@supabase/ssr`** (D2). There are two ways to sign in:
@@ -108,7 +108,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
   - the browser returns to our server's callback, which completes the sign-in.
 
   The browser never runs Supabase code, never receives a Supabase key, and makes no Supabase data request.
-- **R10** A Google account must be created only when the callback completes successfully. A cancelled, denied or failed sign-in must create no account and store nothing in our tables.
+- **R10** If Google consent is denied or cancelled, or Google refuses the account, no account may be created and nothing stored in our tables. Supabase Auth creates the Google user at its own callback, before our server finishes the sign-in. So if our completion step fails after Google approved, Supabase may keep a never-signed-in account (email and name, no sign-in), and the person's next successful Google sign-in reaches that same account. We make no compensating delete (user decision, 2026-11-22). Nothing in our own tables is written for it.
 - **R11** The one-time sign-in code and any error text from Google or Supabase must never be shown, logged, sent to analytics or kept in the URL of a page. The callback must always redirect to the account page with no query parameters, showing either the signed-in page or the generic failure (R12).
 - **R12** Every failed Google sign-in must show one and the same generic message (proposed copy) and leave the person signed out. This covers: consent denied or cancelled, expired or reused code, missing or mismatched PKCE verifier, Supabase or Google unavailable, rate limited, and a Google account not on the test-user list. Sessions are unaffected.
 - **R13** The Google profile photo must never be stored. Any profile picture or avatar field Google provides must be removed from the stored profile data at the first sign-in and at every later sign-in, before the sign-in completes, and must never be shown (Assumption A3).
@@ -131,6 +131,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 **Signing out** (both kinds of account)
 - **R25** A signed-in account holder can sign out of this browser. The sign-in cookies are cleared and the sign-in ends on the server at once. Old cookie values presented afterwards must be treated as signed out.
 - **R26** A signed-in account holder can sign out of all devices. Every sign-in of the account, Google or password, ends at once, including the current one. Other browsers are signed out on their next request.
+- **R42** If sign-out (here or on all devices) fails, for example because Supabase Auth is unavailable, the person must stay signed in, see "Couldn't sign out. Please try again." (proposed copy), and no sign-in cookies are cleared. The page must never show a signed-out state while the sign-in still works on the server.
 
 **Account page**
 - **R27** Account pages must always show current state: they are never cached by the browser, a CDN or the server.
@@ -153,7 +154,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 **Limits and environments**
 - **R39** Supabase Auth's built-in rate limits are the protection against brute force and mass sign-up (D10). In this repo's local config they are 30 sign-ins and sign-ups per 5 minutes per IP and 150 token refreshes per 5 minutes per IP; the plan records the hosted values. Hitting a limit shows the generic failure (R12, R18).
   - The plan must check that these limits count each person's IP and not our server's IP, since password sign-in, code exchange and refresh are called from our server.
-  - If the limits are missing or count only our server's IP, the plan adds our own limit of 10 failed password sign-ins per email per 15 minutes (Assumption A11). It does not store IPs.
+  - If the limits are missing or count only our server's IP, the plan adds our own limit of 10 failed password sign-ins per email per 15 minutes (Assumption A11). It does not store IPs. Expired attempt rows (a keyed hash of the email only) are purged on every password attempt and by the daily cleanup, so a row can remain up to about a day after its 15-minute window (user decision, 2026-11-22).
 - **R40** Sign-in works in production and local development only (D14). On Vercel preview deployments the account area must say sign-in isn't available there (proposed copy). It shows neither sign-in option and starts no sign-in.
 - **R41** During beta, only Google accounts on the OAuth app's test-user list can sign in with Google (D13). Any other Google account is refused by Google, sees the generic failure (R12), and no account is created.
 
@@ -170,6 +171,8 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 | Sign-ins (session and refresh-token records) | Supabase Auth, at sign-in and refresh | Server only | Until sign-out, sign-out everywhere or account deletion |
 | Sign-in cookies (access token, which carries the email and name; refresh token) | Set by our server | Holder's browser only (httpOnly, account area only) | Cleared at sign-out or deletion; otherwise up to the browser's cookie lifetime (A4) |
 | PKCE code verifier cookie (Google only) | Set by our server at sign-in start | Holder's browser only | Used once at the callback |
+| Never-signed-in Google account (email, name, Google identity; photo stripped) left when our completion step fails after Google approved (R10) | Google, via Supabase Auth's own callback | Owner in the Supabase dashboard; the person, once a later Google sign-in reaches it | As account: kept until the person signs in and deletes it, or the owner removes it by hand; no automatic or compensating delete |
+| Failed password attempt rows (only if the plan adds our own limit, R39): a keyed hash of the email and attempt times | Our server, on failed password sign-ins | Server only | Window 15 minutes; expired rows purged on every password attempt and by the daily cleanup, so up to about a day |
 | Typed email and password on the sign-in form | The tester, per attempt | Our server in memory, passed to Supabase Auth | Not stored or logged by us (R19) |
 | Supabase Auth's own records: IP address and user agent per sign-in, auth audit log (event, user ID, email), platform auth logs | Supabase Auth, automatically | Owner in the Supabase dashboard | Supabase's defaults; accepted as is (D11). Sign-in records go with the account at deletion; we don't purge the audit log or platform logs. Retention is on the pre-beta legal review list |
 | Google profile photo | Google | Nobody | Never stored (R13) |
@@ -180,6 +183,7 @@ Not collected by our app: phone, location, contacts, photos, any Google permissi
 ## Privacy & safety review
 1. **No personal data:** changes. Accounts add a justified exception (issue #7, needed by #14): an email and name, from Google or set by the owner, plus Supabase's password hash for password accounts.
    - The photo is stripped (R13), provider tokens are dropped (R14), and our tables hold only the auth user ID (R38).
+   - A Google sign-in that Google approved but our server failed to complete can leave a never-signed-in account (email and name) in Supabase Auth, with no compensating delete (R10). The person's next Google sign-in reaches it and they can delete it then; otherwise it stays until the owner removes it.
    - Supabase Auth also keeps sign-in IP addresses (approximate location), user agents and an audit log with the email. This is accepted as is and recorded as an exception to principle 1's "no location" (D11).
    - Proposed wording is below.
 2. **Nobody sees anyone else's individual swipes:** complies. Accounts are not linked to sessions (R3), so an account can't reveal anyone's swipes, including one's own past ones.
@@ -273,8 +277,9 @@ Abuse scenarios considered:
 - **AT9** (R7, R9, R10, R28) Given a signed-out visitor, When they choose "Continue with Google" and approve on Google's consent page, Then they return to the account page signed in, an account exists, and the page shows their Google email, name and today's date as the created date.
 - **AT10** (R7) Given an existing Google holder signed out on a second browser, When they continue with the same Google account, Then they reach the same account (same created date) and no second account is created.
 - **AT11** (R8) Given the redirect to Google, When its URL is inspected, Then the requested scopes are exactly `openid`, `email` and `profile`.
-- **AT12** (R9) Given a full Google sign-in, When the browser's network requests and loaded scripts are inspected, Then the browser only navigates to our origin, Supabase Auth's authorize endpoint and Google's sign-in pages; no Supabase JS is loaded; and no Supabase key appears in any page, script or request the browser makes.
+- **AT12** (R9) Given a full Google sign-in, When the browser's network requests and loaded scripts are inspected, Then the browser only navigates to our origin, Supabase Auth's authorize endpoint, Supabase Auth's own callback (`/auth/v1/callback`) and Google's sign-in pages; no Supabase JS is loaded; and no Supabase key appears in any page, script or request the browser makes.
 - **AT13** (R10, R12) Given a visitor who cancels or denies on Google's consent page, When they return, Then they see the generic failure message on the account page, are signed out, and no account exists.
+- **AT13a** (R10, R12) Given Google approved and Supabase Auth's callback created the user, When our completion step fails (simulated failed code exchange), Then the person sees the generic failure and is signed out, nothing is written to our tables, and no delete is attempted. When they then sign in with Google successfully, Then they reach that same account (same created date) and no second account exists.
 - **AT14** (R11) Given a successful Google sign-in and a failed one with an error from Google, When the browser's final URL, page HTML, server logs and analytics payloads are inspected, Then the final URL is the account page with no query string, and the code and error text appear nowhere.
 - **AT15** (R12) Given each failure (reused code, expired code, missing verifier cookie, verifier from another browser, Supabase Auth unreachable, rate limited), When the callback runs, Then the same generic message shows and the person is signed out.
 - **AT16** (R13) Given a Google account with a profile photo, When it signs in for the first time and again later, Then after each sign-in the stored user and identity profile data contain no picture or avatar field, and no page shows a photo.
@@ -292,9 +297,10 @@ Abuse scenarios considered:
 - **AT26** (R16) Given a tester whose password the owner reset in the dashboard, When they sign in with the old password, Then it fails with the generic message; and with the new one, Then it succeeds.
 
 **Staying signed in and signing out**
-- **AT27** (R22) Given a holder of each kind who signed in, When they return 60 days later on the same browser without signing out, Then they are still signed in (the token is refreshed).
+- **AT27** (R22) Given a holder of each kind who signed in, When they return 60 days later on the same browser without signing out, Then they are still signed in (the token is refreshed). (Long-running manual check. Backed by automated checks that the sign-in cookies have the ~400-day browser lifetime and that Supabase Auth has no session time-box or inactivity timeout configured.)
 - **AT28** (R23) Given a signed-in browser (each kind), When the cookies are inspected, Then every sign-in cookie is httpOnly, Secure (production), SameSite=Lax and scoped to the account area, and `document.cookie` shows none of them.
 - **AT29** (R25) Given a signed-in holder, When they choose "Sign out" and the old cookie values are then replayed, Then the account page shows them signed out.
+- **AT29a** (R42) Given a signed-in holder, When they choose "Sign out" or "Sign out on all devices" and Supabase Auth fails (simulated), Then they see "Couldn't sign out. Please try again.", their sign-in cookies are unchanged, and the account page still shows them signed in; When they retry after Supabase recovers, Then sign-out succeeds.
 - **AT30** (R26, R24) Given a holder signed in on browser A with Google and on browser B with a password (the same account, R15), When they choose "Sign out on all devices" on A, Then A is signed out, and B's next account page load shows it signed out, even though B's access token hasn't expired.
 
 **Account page**
@@ -319,7 +325,7 @@ Abuse scenarios considered:
 **Limits and environments**
 - **AT44** (R39) Given Supabase Auth's sign-in limit is reached for one person's IP, When that person tries again (Google or password), Then the generic failure shows, and a second person on another IP can still sign in. The plan records the hosted limit values. If the plan adds our own per-email limit: Given 10 failed password sign-ins for one email within 15 minutes, When the 11th is tried, even with the right password, Then it fails with the generic message; and 15 minutes after the first failure it works again.
 - **AT45** (R40) Given a Vercel preview deployment, When a visitor opens the account area, Then they see "Sign-in isn't available on preview builds.", no sign-in option is shown, and no request goes to Supabase Auth or Google.
-- **AT46** (R41, R12) Given the OAuth app in Testing mode, When a Google account that is not on the test-user list tries to sign in, Then Google refuses it, the account page shows the generic failure, and no account exists. When a listed tester signs in, Then it succeeds. (Manual check on production after merge (D14), together with AT8, AT9, AT10, AT11, AT13, AT16, AT18, AT19, AT27, AT34 and AT35 run against the real services.)
+- **AT46** (R41, R12) Given the OAuth app in Testing mode, When a Google account that is not on the test-user list tries to sign in, Then either Google shows its own "access blocked" page (and never returns to our callback), or our account page shows the generic failure; either way, no account is created. When a listed tester signs in, Then it succeeds. (Manual check on production after merge (D14), together with AT8, AT9, AT10, AT11, AT13, AT16, AT18, AT19, AT27, AT34 and AT35 run against the real services.)
 
 ### Traceability
 | Requirement | Acceptance tests |
@@ -333,9 +339,9 @@ Abuse scenarios considered:
 | R7  | AT9, AT10 |
 | R8  | AT11 |
 | R9  | AT9, AT12 |
-| R10 | AT9, AT13 |
+| R10 | AT9, AT13, AT13a |
 | R11 | AT14 |
-| R12 | AT13, AT15, AT44, AT46 |
+| R12 | AT13, AT13a, AT15, AT44, AT46 |
 | R13 | AT16 |
 | R14 | AT17 |
 | R15 | AT18, AT30 |
@@ -365,6 +371,14 @@ Abuse scenarios considered:
 | R39 | AT44 |
 | R40 | AT45 |
 | R41 | AT46 |
+| R42 | AT29a |
+
+## UI and design
+- **Design snapshot refresh before building** (user decision, 2026-11-22). Two components the current snapshot in `.claude/features/design-system/reference/` doesn't have:
+  - a **Google sign-in button** that follows Google's sign-in branding rules, with the G logo self-hosted (never loaded from Google, principle 6);
+  - a **danger variant of the Button** for "Delete account" (account page and confirmation screen).
+- Per CLAUDE.md, the refreshed snapshot is committed in the PR that uses it, and any new colour comes from a token.
+- Everything else uses existing components (`PrimaryButton`, `SecondaryButton`, `ScreenHeader`, `TextInput`).
 
 ## Proposed copy
 - Account area, signed out:
@@ -377,6 +391,7 @@ Abuse scenarios considered:
   - Link back: "Back to start".
 - Generic Google sign-in failure: "Sign-in didn't work. Please try again."
 - Generic password sign-in failure: "That email and password didn't work."
+- Sign-out failure (here or on all devices): "Couldn't sign out. Please try again."
 - Preview builds: "Sign-in isn't available on preview builds."
 - Account page:
   - Title: "Your account".
@@ -407,7 +422,7 @@ Abuse scenarios considered:
 
   The recommended route, for the plan to verify on hosted Supabase, is the `before_user_created` Auth Hook (`[auth.hook.before_user_created]`, a Postgres function). It rejects any new user whose provider is `email` when the request is a public sign-up, and lets through Google users and users the owner adds in the dashboard (admin API). The plan must also check whether the hosted dashboard has a per-provider sign-up switch, which would replace the hook. If neither works, see Open question 1.
 - **A10:** No custom email sender (SMTP) is configured, and the email-confirmation setting stays off (this repo's config: `enable_confirmations = false`). Supabase Auth can't switch off its recovery, magic-link and OTP endpoints separately from password sign-in. Per Supabase's docs, its built-in mailer delivers only to the project's team-member addresses and is heavily rate limited, so testers can never receive a Supabase email. The plan verifies this. The owner's own address could receive one if those endpoints were called directly; that is accepted.
-- **A11:** If Supabase's rate limits turn out to count our server's IP rather than each person's, our fallback limit is 10 failed password sign-ins per email per 15 minutes. It is keyed by a hash of the email (not stored in clear) and kept only for 15 minutes.
+- **A11:** If Supabase's rate limits turn out to count our server's IP rather than each person's, our fallback limit is 10 failed password sign-ins per email per 15 minutes. It is keyed by a hash of the email (not stored in clear). Expired rows are purged on every password attempt and by the daily cleanup, so a row can remain up to about a day.
 - **A12:** The owner picks tester passwords of at least 12 random characters and sends them through a private channel. The plan sets Supabase's minimum password length to 12 where the setting applies to dashboard-created users.
 
 ## Open questions
@@ -423,3 +438,11 @@ Abuse scenarios considered:
 - 2026-11-22 user decision D16–D17: email-and-password sign-in alongside Google for tester onboarding, accounts created by the owner only in the Supabase dashboard, public email sign-up disabled, no email sending (no confirmation, forgot password or magic links), one generic password error, password never logged. PM choice: no "Change password" in this slice (A7). Requirements renumbered R1–R41, acceptance tests AT1–AT46. New open questions 1–2.
 - 2026-11-22 user decision D18: "Change password" is never offered; only the owner resets passwords. Consequence recorded: the owner knows every password-account tester's password and can sign in as them; #14 must account for it, and it is on the before-leaving-beta list. Open question 2 removed; open question 1 marked conditional.
 - 2026-11-22 spec approved by the user.
+- 2026-11-22 planning amendments (user decisions; spec stays approved):
+  - R10 amended: Supabase creates the Google user at its own callback, so a failed completion after Google approval can leave a never-signed-in account that the next sign-in reaches; no compensating delete. AT13a, data table row and privacy note added.
+  - R42 added: a failed sign-out keeps the person signed in and shows "Couldn't sign out. Please try again." (AT29a).
+  - AT12: Supabase's `/auth/v1/callback` added to the allowed browser destinations.
+  - AT46: Google's own "access blocked" page or our generic failure; no account either way.
+  - AT27 marked as a long-running manual check, backed by the ~400-day cookie lifetime and no Supabase session timeout.
+  - Password-attempt rows: purged on every attempt and by the daily cleanup, so up to about a day (R39, A11, data table).
+  - UI and design section added: design snapshot refresh (Google sign-in button with self-hosted G logo, danger Button variant) before building; noted in Depends on.
