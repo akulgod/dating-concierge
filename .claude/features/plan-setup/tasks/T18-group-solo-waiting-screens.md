@@ -1,7 +1,7 @@
 # T18: Group and solo start, done and places-waiting screens
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T13, T16. The copy below is the spec's (*Proposed copy*, PR 2 group copy, D28).
 Covers: AT68 (start, done, places waiting, solo pool wait), AT21, AT22, AT25 (UI), AT27, AT41, AT45 (UI), AT52, AT23b (pairs unchanged on these screens)
@@ -106,3 +106,5 @@ Manual (for the PR; three browsers plus one private window):
 - The swipe screen, results, join and full (T19).
 
 ## Notes / blocked reason
+- Also updated `places-copy.test.ts` "AT17: depends only on…" (the `WaitingPoolView` signature string), which the task didn't list; the prop change forces it.
+- Pairs: `GroupProgress` is rendered only when `group`; the page computes `full`/`kind` before the switch (guarded for `not_found`, which has no session).

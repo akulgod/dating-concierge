@@ -1,7 +1,7 @@
 # T16: Create accepts a group size (server)
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T09
 Covers: AT8 (group size cases), AT57 (N = 6 part), AT59 (unchanged), summary line with N
@@ -64,3 +64,4 @@ The setup answers carry a group size of 1 to 6. It's validated on create, stored
 - The Who's coming screen and making the field required (T17).
 
 ## Notes / blocked reason
+Done. Deviations: added `StoredSetup` type (`{ occasion, time }`) in `setup.ts` so `SessionRow.setup`, `summaryLine` and `prefillFrom` keep the stored shape while `SetupAnswers` gains `groupSize`; `src/lib/db/sessions.ts` changed to that type. `src/lib/core/setup-flow.test.ts` touched (type-only: `groupSize: null` in prefill fixtures). `setup-copy.test.ts` AT56 now matches the three fields separately.

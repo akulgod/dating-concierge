@@ -40,7 +40,7 @@ export function matchPlacesInterestsWithEnv(
 // The ranking call is never logged (real-places D18): no LLM_CALL_LOG, no recorder.
 export function rankPlacesWithEnv(
   candidates: readonly RankCandidate[],
-  people: readonly [RankPerson, RankPerson],
+  people: readonly RankPerson[],
 ): Promise<number[] | null> {
   return rankPlaces(candidates, people, { apiKey: process.env.OPENAI_API_KEY, fetch: globalThis.fetch });
 }

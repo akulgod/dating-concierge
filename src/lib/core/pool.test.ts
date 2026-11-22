@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Candidate } from "./place-search";
 import {
-  enforceFairness, labelPeople, preferenceOrder, rotationOrder, selectPool, shufflePool, toPoolCards, validRankRefs,
+  enforceFairness, fairTarget, labelOrder, labelPeople, preferenceOrder, rotationOrder, selectPool, shufflePool, toPoolCards, validRankRefs,
 } from "./pool";
-import type { Role } from "./view";
 
-function cand(ref: number, searchIndex: number, rankInSearch: number, servedBy: Role[], over: Partial<Candidate> = {}): Candidate {
+function cand(ref: number, searchIndex: number, rankInSearch: number, servedBy: string[], over: Partial<Candidate> = {}): Candidate {
   return {
     ref,
     place: { id: `p${ref}`, name: `Place ${ref}`, types: [], location: { lat: 0, lng: 0 }, businessStatus: null, rating: 4.2, ratingCount: 10, priceLevel: null },
@@ -47,7 +46,7 @@ describe("pool", () => {
     expect(preferenceOrder(c, [])).toEqual(rotationOrder(c));
   });
 
-  function skewed(guestServed: Role[][]) {
+  function skewed(guestServed: string[][]) {
     const creators = range(1, 10).map((r) => cand(r, 0, r - 1, ["creator"]));
     const guests = guestServed.map((s, i) => cand(11 + i, 1, i, s));
     return [...creators, ...guests];
@@ -135,5 +134,63 @@ describe("pool", () => {
       c.place = { ...c.place, id };
       expect(() => toPoolCards([c])).toThrow("invalid place id");
     }
+  });
+});
+
+describe("pool fairness for N people", () => {
+  const keys = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+  /** 8 top cards serving only p1/p2, then 2 later cards for each remaining person. */
+  function pattern(ks: string[]) {
+    const top = range(1, 8).map((r) => cand(r, 0, r - 1, [ks[0], ks[1]]));
+    let ref = 9;
+    const later = ks.slice(2).flatMap((k) => [0, 1].map(() => { const c = cand(ref, 1, ref - 9, [k]); ref++; return c; }));
+    return [...top, ...later];
+  }
+
+  it("fairTarget", () => {
+    expect([2, 3, 4, 5, 6].map(fairTarget)).toEqual([3, 2, 2, 1, 1]);
+  });
+
+  it("AT50: N = 4 each served by >= 2", () => {
+    const ks = keys(4);
+    const pool = enforceFairness(pattern(ks), ks, 2);
+    expect(pool).toHaveLength(8);
+    for (const k of ks) expect(pool.filter((c) => c.servedBy.includes(k)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("AT50: N = 5 each served by >= 1", () => {
+    const ks = keys(5);
+    const pool = enforceFairness(pattern(ks), ks, 1);
+    expect(pool).toHaveLength(8);
+    for (const k of ks) expect(pool.filter((c) => c.servedBy.includes(k)).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("fairness can't be met when candidates are missing", () => {
+    const ks = keys(4);
+    const order = [...range(1, 8).map((r) => cand(r, 0, r - 1, ["p1", "p2"])), cand(9, 1, 0, ["p3"]), cand(10, 1, 1, ["p3"]), cand(11, 1, 2, ["p4"])];
+    const pool = enforceFairness(order, ks, 2);
+    const n = (k: string) => pool.filter((c) => c.servedBy.includes(k)).length;
+    expect(n("p4")).toBe(1);
+    expect(n("p3")).toBe(2);
+    expect(n("p1")).toBeGreaterThanOrEqual(2);
+    expect(n("p2")).toBeGreaterThanOrEqual(2);
+  });
+
+  it("labelOrder", () => {
+    for (let i = 0; i < 20; i++) {
+      const sid = `label${i}`;
+      const expected = labelPeople(sid)[0] === "creator" ? ["x", "y"] : ["y", "x"];
+      expect(labelOrder(["x", "y"], sid)).toEqual(expected);
+    }
+    const four = keys(4);
+    const out = labelOrder(four, "s");
+    expect([...out].sort()).toEqual(four);
+    expect(labelOrder(four, "s")).toEqual(out);
+  });
+
+  it("selectPool solo skips fairness", () => {
+    const c = range(1, 10).map((r) => cand(r, 0, r - 1, ["solo"]));
+    const expected = shufflePool(preferenceOrder(c, []).slice(0, 8), "sid");
+    expect(selectPool(c, [], "sid", ["solo"])).toEqual(expected);
   });
 });

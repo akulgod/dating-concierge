@@ -1,22 +1,52 @@
 import { NUDGE_PICKED_MESSAGE } from "@/lib/core/nudge";
+import { everyonePicked, type Progress } from "@/lib/core/session-state";
+import { GroupProgress } from "./group-progress";
 import { NudgeButton } from "./nudge-button";
 import { RefreshPoller } from "./refresh-poller";
 import { ShareControls } from "./share-controls";
 import { ScreenHeader } from "./ui";
 
 // Shown to whoever has picked while the shared cards aren't ready. It knows
-// only whether the guest joined; nothing about the other person's progress.
-export function WaitingPoolView({ code, guestJoined, area }: { code: string; guestJoined: boolean; area: string | null }) {
-  if (!guestJoined) {
+// only whether the group is full (and, for groups, the progress); nothing about
+// anyone's individual progress.
+export function WaitingPoolView({ code, full, group, progress, area }: { code: string; full: boolean; group: boolean; progress: Progress | null; area: string | null }) {
+  if (!full) {
     return (
       <div className="flex w-full flex-col items-center gap-6" data-view="waiting_pool">
         <ScreenHeader
           emoji="✅"
-          title="Nice, you've picked. Now send this to the person you're deciding with."
-          subtitle="Your cards appear once they've picked too. Come back to this link on this browser."
+          title={
+            group
+              ? "Nice, you've picked. Now send this to the people you're deciding with."
+              : "Nice, you've picked. Now send this to the person you're deciding with."
+          }
+          subtitle={
+            group
+              ? "Your cards appear once everyone has picked. Come back to this link on this browser."
+              : "Your cards appear once they've picked too. Come back to this link on this browser."
+          }
         />
         {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
+        {group && progress && <GroupProgress progress={progress} />}
         <ShareControls code={code} showStart={false} />
+        <RefreshPoller />
+      </div>
+    );
+  }
+  if (group) {
+    // Everyone has picked and the pool is just building: no status line, nothing to nudge.
+    const allPicked = everyonePicked(progress);
+    return (
+      <div className="flex w-full flex-col items-center gap-6" data-view="waiting_pool">
+        <ScreenHeader
+          emoji="✅"
+          title="Nice, you've picked."
+          subtitle={allPicked ? undefined : "Not everyone has picked yet."}
+        />
+        <p className="text-body text-ink-muted">Your cards appear once everyone has picked. Come back to this link on this browser.</p>
+        {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
+        {progress && <GroupProgress progress={progress} />}
+        {!allPicked && <NudgeButton code={code} label="Nudge them" message={NUDGE_PICKED_MESSAGE} variant="primary" />}
         <RefreshPoller />
       </div>
     );

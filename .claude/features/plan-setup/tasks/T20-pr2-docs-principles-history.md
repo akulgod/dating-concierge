@@ -1,7 +1,7 @@
 # T20: PR 2 docs: principles 2–4, Roles, architecture, history
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19
 Covers: AT54, AT55, AT61, AT63 (manual), AT66 (PR 2 part)

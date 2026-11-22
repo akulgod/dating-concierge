@@ -85,7 +85,7 @@ describe("place card on the swipe screen", () => {
     expect(page).toContain("refs.slice(0, 2)");
     expect(page).toContain('photo: "card"');
     expect(page).toContain(
-      "<SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />",
+      "<SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} progress={state.progress ?? undefined} />",
     );
   });
 

@@ -1,7 +1,7 @@
 # T09: Schema: group size, capacity trigger, join order
 
 Feature: plan-setup (PR 2; branch `feat/plan-setup-groups` from `main` after PR 1 merged)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08 (PR 1 merged)
 Covers: AT12 (group size), AT14 and AT15 (DB), AT17 (DB), AT47 (erase for 4), AT53
@@ -88,3 +88,4 @@ Manual (for the PR):
 - Writing `group_size` at create (T16), and view rules (T12).
 
 ## Notes / blocked reason
+Migration is `20261122090000_plan_setup_groups.sql`. `plan_setup_groups.test.sql` plans 21 assertions (the task list expands to 21). `getParticipantsAndCaller` sorts in TypeScript (creator, created_at, id); `caller` is found in the sorted rows. M13 (real concurrency) not run here.

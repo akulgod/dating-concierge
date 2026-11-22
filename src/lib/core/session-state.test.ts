@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   deriveSessionState,
+  everyonePicked,
   needsLikes,
   type SessionStateInput,
   type StateParticipant,
@@ -25,7 +26,7 @@ const G = (f: Date | null = null, r2: Date | null = null) => mk("guest", f, r2);
 
 function state(o: Partial<SessionStateInput> = {}): SessionStateInput {
   return {
-    session: { expiresAt, sharedDeck: null },
+    session: { expiresAt, groupSize: 2, sharedDeck: null },
     participants: [C()],
     callerId: "c",
     pickDecks: new Map(),
@@ -124,10 +125,10 @@ describe("deriveSessionState", () => {
   });
 
   it("AT26: the done screen state doesn't depend on the other person", () => {
-    const expected = { view: "waiting", round: 2, cards: [], remaining: [], finishedLast: false, results: null };
+    const expected = { view: "waiting", round: 2, cards: [], remaining: [], finishedLast: false, results: null, progress: null };
     const strip = (r: ReturnType<typeof deriveSessionState>) => {
-      const { decks: _decks, ...rest } = r;
-      void _decks;
+      const { decks: _decks, full: _f, kind: _k, otherId: _o, ...rest } = r;
+      void [_decks, _f, _k, _o];
       return rest;
     };
     const withC = (extra: [string, readonly string[] | null][]) => new Map([["c", A] as const, ...extra]);
@@ -221,7 +222,7 @@ describe("deriveSessionState", () => {
 
   it("AT38: legacy 25-card shared deck", () => {
     const deck = Array.from({ length: 25 }, (_, i) => `d${i}`);
-    const session = { expiresAt, sharedDeck: deck };
+    const session = { expiresAt, groupSize: 2, sharedDeck: deck };
     expect(deriveSessionState(state({ session })).view).toBe("share");
     const sw = deriveSessionState(
       state({ session, skipShare: true, callerSwipedIds: deck.slice(0, 10) }),
@@ -239,7 +240,7 @@ describe("deriveSessionState", () => {
   it("legacy ignores pickDecks", () => {
     const deck = ["x1", "x2", "x3"];
     const r = deriveSessionState(
-      state({ session: { expiresAt, sharedDeck: deck }, skipShare: true, pickDecks: new Map([["c", A]]) }),
+      state({ session: { expiresAt, groupSize: 2, sharedDeck: deck }, skipShare: true, pickDecks: new Map([["c", A]]) }),
     );
     expect(r.cards).toEqual(deck);
   });
@@ -261,6 +262,10 @@ describe("deriveSessionState", () => {
       "decks",
       "finishedLast",
       "results",
+      "progress",
+      "full",
+      "kind",
+      "otherId",
     ]);
   });
 
@@ -288,7 +293,7 @@ describe("deriveSessionState", () => {
   describe("real-places pool", () => {
     const P = Array.from({ length: 8 }, (_, i) => `p${i}`);
     const pool = (o: Partial<SessionStateInput> = {}) =>
-      state({ session: { expiresAt, sharedDeck: P, poolPending: false }, participants: [C(), G()], ...o });
+      state({ session: { expiresAt, groupSize: 2, sharedDeck: P, poolPending: false }, participants: [C(), G()], ...o });
 
     it("AT18: a built pool is a shared deck", () => {
       const c = deriveSessionState(pool());
@@ -315,7 +320,7 @@ describe("deriveSessionState", () => {
     it("AT31: fallback → per-person decks and round 2", () => {
       const r = deriveSessionState(
         state({
-          session: { expiresAt, sharedDeck: null, poolPending: false },
+          session: { expiresAt, groupSize: 2, sharedDeck: null, poolPending: false },
           participants: [C(t(1)), G(t(2))],
           pickDecks: both,
           likes: noMatchLikes,
@@ -327,14 +332,14 @@ describe("deriveSessionState", () => {
 
     it("AT45: pre-deploy shared-deck session unchanged", () => {
       const legacy = Array.from({ length: 25 }, (_, i) => `l${i}`);
-      const r = deriveSessionState(state({ session: { expiresAt, sharedDeck: legacy } }));
+      const r = deriveSessionState(state({ session: { expiresAt, groupSize: 2, sharedDeck: legacy } }));
       expect(r.view).toBe("share");
     });
 
     it("pending hides decks", () => {
       const r = deriveSessionState(
         state({
-          session: { expiresAt, sharedDeck: null, poolPending: true },
+          session: { expiresAt, groupSize: 2, sharedDeck: null, poolPending: true },
           participants: [C(), G()],
           pickDecks: both,
         }),
@@ -342,5 +347,327 @@ describe("deriveSessionState", () => {
       expect(r.view).toBe("waiting_pool");
       expect(r.cards).toEqual([]);
     });
+  });
+
+  describe("groups and solo (plan-setup)", () => {
+    const P = (id: string, f: Date | null = null, r2: Date | null = null): StateParticipant => ({
+      id,
+      role: id === "c" ? "creator" : "guest",
+      finishedAt: f,
+      round2FinishedAt: r2,
+    });
+    const sized = (groupSize: number, extra: { sharedDeck?: string[] | null; poolPending?: boolean } = {}) => ({
+      session: { expiresAt, groupSize, sharedDeck: null, ...extra },
+    });
+    const decksOf = (entries: [string, readonly string[] | null][]) =>
+      new Map<string, readonly string[] | null>(entries);
+    const likesOf = (entries: [string, readonly string[]][]) => new Map<string, readonly string[]>(entries);
+    // Only pass likes when the real loader would (session-view loads them only on needsLikes).
+    const derive = (o: Partial<SessionStateInput>) => {
+      const s = state(o);
+      return deriveSessionState({ ...s, likes: needsLikes(s) ? s.likes : null });
+    };
+    const nums = (...n: number[]) => n.map(String);
+    const A3 = nums(1, 2, 3, 4, 5);
+    const B3 = nums(4, 5, 6, 7, 8);
+    const C3 = nums(8, 9, 10, 11, 12);
+    const three = decksOf([["c", A3], ["g1", B3], ["g2", C3]]);
+    // x is in all three decks; liked by all three it's a round-1 match.
+    const withX = decksOf([["c", ["x", "1"]], ["g1", ["x", "2"]], ["g2", ["x", "3"]]]);
+    const allLikeX = likesOf([["c", ["x"]], ["g1", ["x"]], ["g2", ["x"]]]);
+
+    it("AT37: round-1 match for 4", () => {
+      const pickDecks = decksOf([
+        ["c", ["x", "c1"]],
+        ["g1", ["x", "g1a"]],
+        ["g2", ["x", "g2a"]],
+        ["g3", ["y", "g3a"]],
+      ]);
+      const participants = [P("c", t(1)), P("g1", t(2)), P("g2", t(3)), P("g3", t(4))];
+      const likes = likesOf([["c", ["x"]], ["g1", ["x"]], ["g2", ["x"]], ["g3", []]]);
+      for (const callerId of ["c", "g1", "g2", "g3"]) {
+        const r = derive({ ...sized(4), participants, pickDecks, likes, callerId });
+        expect(r.view).toBe("results");
+        expect(r.results?.matches).toContain("x");
+        expect(r.cards).toEqual([]);
+      }
+    });
+
+    it("AT38: round-2 cards for 3", () => {
+      const participants = [P("c", t(1)), P("g1", t(2)), P("g2", t(3))];
+      const likes = likesOf([["c", ["1"]], ["g1", ["6"]], ["g2", ["8"]]]);
+      const r = derive({ ...sized(3), participants, pickDecks: three, likes });
+      expect(r.view).toBe("swipe");
+      expect(r.round).toBe(2);
+      expect(r.cards).toEqual(nums(6, 7, 8, 9, 10, 11, 12));
+    });
+
+    it("AT39: empty round 2 means done", () => {
+      const X = ["a", "b", "c"];
+      const pickDecks = decksOf([["c", X], ["g1", X], ["g2", X]]);
+      const likes = likesOf([["c", ["a"]], ["g1", ["b"]], ["g2", []]]);
+      const partly = [P("c", t(1)), P("g1", t(2)), P("g2")];
+      for (const callerId of ["c", "g1"]) {
+        expect(derive({ ...sized(3), participants: partly, pickDecks, likes, callerId }).view).toBe("waiting");
+      }
+      const all = [P("c", t(1)), P("g1", t(2)), P("g2", t(3))];
+      for (const callerId of ["c", "g1", "g2"]) {
+        const r = derive({ ...sized(3), participants: all, pickDecks, likes, callerId });
+        expect(r.view).toBe("results");
+        expect(r.results?.matches).toEqual([]);
+      }
+    });
+
+    it("AT51 (curated or pool, N = 5)", () => {
+      const deck = Array.from({ length: 8 }, (_, i) => `p${i}`);
+      const ids = ["c", "g1", "g2", "g3", "g4"];
+      const participants = ids.map((id, i) => P(id, t(i + 1)));
+      const likes = likesOf(ids.map((id, i) => [id, i < 4 ? ["p3"] : ["p5"]]));
+      const r = derive({ ...sized(5, { sharedDeck: deck }), participants, likes });
+      expect(r.view).toBe("results");
+      expect(r.results?.matches).toContain("p3");
+      expect(r.results?.matches).not.toContain("p5");
+    });
+
+    describe("AT26: solo", () => {
+      const solo = sized(1);
+      it("no picks → picks", () => {
+        expect(derive({ ...solo, participants: [P("c")] }).view).toBe("picks");
+      });
+      it("deck built → swipe", () => {
+        const r = derive({ ...solo, participants: [P("c")], pickDecks: decksOf([["c", A]]) });
+        expect(r.view).toBe("swipe");
+        expect(r.cards).toEqual(A);
+      });
+      it("finished with 2 likes → results in deck order", () => {
+        const r = derive({
+          ...solo,
+          participants: [P("c", t(1))],
+          pickDecks: decksOf([["c", A]]),
+          likes: likesOf([["c", ["a4", "a2"]]]),
+          callerSwipedIds: A,
+        });
+        expect(r.view).toBe("results");
+        expect(r.results).toEqual({ matches: ["a2", "a4"], nearMisses: [] });
+        expect(r.finishedLast).toBe(false);
+        expect(r.progress).toBeNull();
+      });
+      it("finished with 0 likes → results with empty lists", () => {
+        const r = derive({
+          ...solo,
+          participants: [P("c", t(1))],
+          pickDecks: decksOf([["c", A]]),
+          likes: likesOf([["c", []]]),
+          callerSwipedIds: A,
+        });
+        expect(r.view).toBe("results");
+        expect(r.results).toEqual({ matches: [], nearMisses: [] });
+        expect(r.finishedLast).toBe(false);
+      });
+    });
+
+    it("AT21: progress while not full", () => {
+      const r = derive({
+        ...sized(4),
+        participants: [P("c", t(1)), P("g1"), P("g2")],
+        pickDecks: decksOf([["c", A], ["g1", B]]),
+      });
+      expect(r.view).toBe("waiting");
+      expect(r.progress).toEqual({ size: 4, here: 3, count: 1, kind: "finished" });
+    });
+
+    it("AT27: progress when full", () => {
+      const r = derive({
+        ...sized(4),
+        participants: [P("c", t(1)), P("g1"), P("g2", t(2)), P("g3")],
+        pickDecks: decksOf([["c", A], ["g1", B], ["g2", B], ["g3", A]]),
+      });
+      expect(r.view).toBe("waiting");
+      expect(r.progress).toEqual({ size: 4, here: 4, count: 2, kind: "finished" });
+    });
+
+    it("AT24: round-2 count restarts", () => {
+      const likes = likesOf([["c", ["1"]], ["g1", ["6"]], ["g2", ["8"]]]);
+      const before = derive({
+        ...sized(3),
+        participants: [P("c", t(1)), P("g1", t(2)), P("g2", t(3))],
+        pickDecks: three,
+        likes,
+      });
+      expect(before.view).toBe("swipe");
+      expect(before.progress).toEqual({ size: 3, here: 3, count: 0, kind: "finished" });
+      const after = derive({
+        ...sized(3),
+        participants: [P("c", t(1), t(5)), P("g1", t(2)), P("g2", t(3))],
+        pickDecks: three,
+        likes,
+      });
+      expect(after.view).toBe("waiting");
+      expect(after.progress).toEqual({ size: 3, here: 3, count: 1, kind: "finished" });
+    });
+
+    it("AT41: no round info", () => {
+      const r = derive({
+        ...sized(3),
+        participants: [P("c", t(1), t(5)), P("g1", t(2)), P("g2", t(3))],
+        pickDecks: three,
+        likes: likesOf([["c", []], ["g1", []], ["g2", []]]),
+      });
+      expect(r.view).toBe("waiting");
+      expect(Object.keys(r)).toEqual(["view", "round", "cards", "remaining", "decks", "finishedLast", "results", "progress", "full", "kind", "otherId"]);
+      expect(Object.keys(r.progress!)).toEqual(["size", "here", "count", "kind"]);
+      expect(r.round).toBe(2);
+    });
+
+    it("AT45/AT52: picked count", () => {
+      const r = derive({
+        ...sized(4, { poolPending: true }),
+        participants: [P("c"), P("g1"), P("g2")],
+        callerId: "g1",
+        pickDecks: decksOf([["c", null], ["g1", null], ["g2", null]]),
+      });
+      expect(r.view).toBe("waiting_pool");
+      expect(r.progress).toEqual({ size: 4, here: 3, count: 3, kind: "picked" });
+      const fewer = derive({
+        ...sized(4, { poolPending: true }),
+        participants: [P("c"), P("g1"), P("g2")],
+        pickDecks: decksOf([["c", null]]),
+      });
+      expect(fewer.progress).toEqual({ size: 4, here: 3, count: 1, kind: "picked" });
+    });
+
+    it("AT46: solo pool pending", () => {
+      const r = derive({ ...sized(1, { poolPending: true }), participants: [P("c")], pickDecks: decksOf([["c", null]]) });
+      expect(r.view).toBe("waiting_pool");
+      expect(r.progress).toBeNull();
+    });
+
+    it("AT23b: no progress for pairs or solo", () => {
+      const pairCases: Partial<SessionStateInput>[] = [
+        {},
+        { skipShare: true },
+        { participants: [C(), G()] },
+        { pickDecks: new Map([["c", A]]) },
+        { participants: [C(), G()], pickDecks: new Map([["c", null]]) },
+        { participants: [C(t(1)), G()], pickDecks: both },
+        { participants: [C(t(1)), G(t(2))], pickDecks: both, likes: noMatchLikes },
+        { participants: [C(t(1), t(3)), G(t(2))], pickDecks: both, likes: noMatchLikes },
+        { participants: [C(t(1), t(3)), G(t(2), t(4))], pickDecks: both, likes: noMatchLikes },
+        { participants: [C(t(1)), G(t(2))], pickDecks: both, likes: matchLikes },
+        { session: { expiresAt, groupSize: 2, sharedDeck: null, poolPending: true }, participants: [C(), G()], pickDecks: new Map([["c", null]]) },
+      ];
+      const seen = new Set<string>();
+      for (const c of pairCases) {
+        for (const callerId of ["c", "g", null]) {
+          const r = derive({ ...c, callerId });
+          seen.add(r.view);
+          expect(r.progress).toBeNull();
+        }
+      }
+      for (const v of ["swipe", "waiting", "waiting_pool", "results"]) expect(seen).toContain(v);
+      for (const c of [
+        { participants: [P("c")] },
+        { participants: [P("c")], pickDecks: decksOf([["c", A]]) },
+        { participants: [P("c", t(1))], pickDecks: decksOf([["c", A]]), likes: likesOf([["c", []]]) },
+      ]) {
+        expect(derive({ ...sized(1), ...c }).progress).toBeNull();
+      }
+    });
+
+    it("progress only on swipe, waiting and waiting_pool", () => {
+      const share = derive({ ...sized(4), participants: [P("c"), P("g1")] });
+      expect(share.view).toBe("share");
+      expect(share.progress).toBeNull();
+      const picks = derive({ ...sized(4), participants: [P("c"), P("g1")], callerId: "g1" });
+      expect(picks.view).toBe("picks");
+      expect(picks.progress).toBeNull();
+      const results = derive({
+        ...sized(3),
+        participants: [P("c", t(1)), P("g1", t(2)), P("g2", t(3))],
+        pickDecks: withX,
+        likes: allLikeX,
+      });
+      expect(results.view).toBe("results");
+      expect(results.progress).toBeNull();
+    });
+
+    it("needsLikes for groups", () => {
+      const pickDecks = decksOf([["c", A], ["g1", A], ["g2", A], ["g3", A]]);
+      const base = state({ ...sized(4), pickDecks });
+      expect(needsLikes({ ...base, participants: [P("c", t(1)), P("g1", t(2)), P("g2", t(3))] })).toBe(false);
+      expect(
+        needsLikes({ ...base, participants: [P("c", t(1)), P("g1", t(2)), P("g2", t(3)), P("g3")] }),
+      ).toBe(false);
+      const all = [P("c", t(1)), P("g1", t(2)), P("g2", t(3)), P("g3", t(4))];
+      expect(needsLikes({ ...base, participants: all })).toBe(true);
+      expect(needsLikes({ ...base, participants: all, callerId: "zz" })).toBe(false);
+    });
+
+    it("likes passed while not all have finished are ignored", () => {
+      const r = deriveSessionState(
+        state({
+          ...sized(3),
+          participants: [P("c", t(1)), P("g1", t(2)), P("g2")],
+          pickDecks: withX,
+          likes: allLikeX,
+        }),
+      );
+      expect(r.view).toBe("waiting");
+      expect(r.results).toBeNull();
+    });
+
+    it("AT36 via state", () => {
+      const participants = [P("c", t(1)), P("g1", t(3)), P("g2", t(2))];
+      const last = ["c", "g1", "g2"].map(
+        (callerId) => derive({ ...sized(3), participants, pickDecks: withX, likes: allLikeX, callerId }).finishedLast,
+      );
+      expect(last).toEqual([false, true, false]);
+    });
+
+    it("decks are keyed by participant id", () => {
+      const r = derive({ ...sized(3), participants: [P("c"), P("g1"), P("g2")], pickDecks: decksOf([["c", A3], ["g1", null]]) });
+      expect([...r.decks.entries()]).toEqual([["c", A3], ["g1", null], ["g2", null]]);
+    });
+  });
+});
+
+describe("everyonePicked", () => {
+  it("is true only when the picked count reaches the group size", () => {
+    expect(everyonePicked({ size: 4, here: 4, count: 4, kind: "picked" })).toBe(true);
+    expect(everyonePicked({ size: 4, here: 4, count: 3, kind: "picked" })).toBe(false);
+    expect(everyonePicked({ size: 4, here: 4, count: 4, kind: "finished" })).toBe(false);
+    expect(everyonePicked(null)).toBe(false);
+  });
+});
+
+describe("deriveSessionState: full, kind, otherId", () => {
+  const p = (id: string, role: "creator" | "guest" = "guest"): StateParticipant => ({ id, role, finishedAt: null, round2FinishedAt: null });
+  const grp = (size: number, ids: string[], callerId: string | null) =>
+    deriveSessionState(
+      state({
+        session: { expiresAt, groupSize: size, sharedDeck: null },
+        participants: ids.map((id, i) => p(id, i === 0 ? "creator" : "guest")),
+        callerId,
+      }),
+    );
+
+  it("pair: full once both are in, otherId is the other person", () => {
+    const s = grp(2, ["c", "g"], "c");
+    expect(s).toMatchObject({ full: true, kind: "pair", otherId: "g" });
+    expect(grp(2, ["c"], "c")).toMatchObject({ full: false, kind: "pair", otherId: null });
+  });
+  it("pair: a non-participant gets no otherId", () => {
+    expect(grp(2, ["c", "g"], "x").otherId).toBeNull();
+    expect(grp(2, ["c", "g"], null).otherId).toBeNull();
+  });
+  it("group: full only at N, never an otherId", () => {
+    expect(grp(4, ["c", "a", "b"], "c")).toMatchObject({ full: false, kind: "group", otherId: null });
+    expect(grp(4, ["c", "a", "b", "d"], "c")).toMatchObject({ full: true, kind: "group", otherId: null });
+  });
+  it("solo: full with one person, no otherId", () => {
+    expect(grp(1, ["c"], "c")).toMatchObject({ full: true, kind: "solo", otherId: null });
+  });
+  it("no session: not full, pair, no otherId", () => {
+    expect(deriveSessionState(state({ session: null, participants: [], callerId: null }))).toMatchObject({ full: false, kind: "pair", otherId: null });
   });
 });

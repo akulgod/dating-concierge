@@ -22,9 +22,9 @@ describe("places copy", () => {
     expect(pool).toContain("<RefreshPoller");
   });
 
-  it("AT17: depends only on code, guestJoined, area", () => {
+  it("AT17: depends only on code, full, group, progress, area", () => {
     expect(pool).toContain(
-      "export function WaitingPoolView({ code, guestJoined, area }: { code: string; guestJoined: boolean; area: string | null })",
+      "export function WaitingPoolView({ code, full, group, progress, area }: { code: string; full: boolean; group: boolean; progress: Progress | null; area: string | null })",
     );
     // "Ideas around" legitimately contains "round", so it is removed before scanning.
     const body = pool.split("\n").filter((l) => !l.startsWith("import ")).map((l) => l.replace("Ideas around", ""));

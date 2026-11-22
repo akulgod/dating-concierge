@@ -21,12 +21,19 @@ export const NOT_SURE = { emoji: "🤷", label: "Not sure yet" } as const;
 export const PICK_OWN = { emoji: "✏️", label: "Pick my own" } as const;
 
 export type TimeWindow = { block: TimeBlockId | "custom"; start: number; end: number };
-export type SetupAnswers = { occasion: OccasionId; time: TimeWindow | null };
+/** The stored part of the setup (SessionRow.setup); the group size is stored apart. */
+export type StoredSetup = { occasion: OccasionId; time: TimeWindow | null };
+export type SetupAnswers = StoredSetup & { groupSize: number };
 export type WhenAnswer =
   | { kind: "none" }
   | { kind: "block"; id: TimeBlockId }
   | { kind: "custom"; start: number; end: number };
-export type SetupPrefill = { occasion: OccasionId | null; when: WhenAnswer | null; area: string };
+export type SetupPrefill = {
+  occasion: OccasionId | null;
+  when: WhenAnswer | null;
+  area: string;
+  groupSize: number | null;
+};
 
 export function windowMinutes(start: number, end: number): number {
   return (end - start + 1440) % 1440;
@@ -58,7 +65,7 @@ export function occasionInfo(id: OccasionId): { emoji: string; label: string } {
   return { emoji: o.emoji, label: o.label };
 }
 
-export function summaryLine(setup: SetupAnswers, groupSize: number): string {
+export function summaryLine(setup: StoredSetup, groupSize: number): string {
   const { emoji, label } = occasionInfo(setup.occasion);
   const size = groupSize === 1 ? "Just you" : `${groupSize} people`;
   let line = `${emoji} ${label} · ${size}`;
@@ -75,8 +82,8 @@ export function parseSetup(raw: {
   timeEnd: unknown;
   groupSize: unknown;
 }): SetupAnswers | null {
-  // PR 1: group size is not accepted yet (R44).
-  if (raw.groupSize !== null) return null;
+  if (typeof raw.groupSize !== "string" || !/^[1-6]$/.test(raw.groupSize)) return null;
+  const groupSize = Number(raw.groupSize);
   const occ = OCCASIONS.find((o) => typeof raw.occasion === "string" && o.id === raw.occasion);
   if (!occ) return null;
   const when = raw.when;
@@ -87,23 +94,27 @@ export function parseSetup(raw: {
     const start = Number(raw.timeStart);
     const end = Number(raw.timeEnd);
     if (!isValidWindow(start, end)) return null;
-    return { occasion: occ.id, time: { block: "custom", start, end } };
+    return { occasion: occ.id, time: { block: "custom", start, end }, groupSize };
   }
   if (raw.timeStart !== null || raw.timeEnd !== null) return null;
-  if (when === "none") return { occasion: occ.id, time: null };
+  if (when === "none") return { occasion: occ.id, time: null, groupSize };
   const block = TIME_BLOCKS.find((b) => b.id === when);
   if (!block) return null;
-  return { occasion: occ.id, time: { block: block.id, start: block.start, end: block.end } };
+  return { occasion: occ.id, time: { block: block.id, start: block.start, end: block.end }, groupSize };
 }
 
-export function prefillFrom(row: { setup: SetupAnswers | null; areaText: string | null }): SetupPrefill {
+export function prefillFrom(row: {
+  setup: StoredSetup | null;
+  areaText: string | null;
+  groupSize: number;
+}): SetupPrefill {
   const area = row.areaText ?? "";
-  if (!row.setup) return { occasion: null, when: null, area };
+  if (!row.setup) return { occasion: null, when: null, area, groupSize: null };
   const t = row.setup.time;
   const when: WhenAnswer = !t
     ? { kind: "none" }
     : t.block === "custom"
       ? { kind: "custom", start: t.start, end: t.end }
       : { kind: "block", id: t.block };
-  return { occasion: row.setup.occasion, when, area };
+  return { occasion: row.setup.occasion, when, area, groupSize: row.groupSize };
 }

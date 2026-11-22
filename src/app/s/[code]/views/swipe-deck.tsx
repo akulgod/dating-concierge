@@ -15,7 +15,9 @@ import type { DeckActivity } from "@/lib/db/swipes";
 import { saveWithRetry } from "@/lib/flows/save-swipe";
 import { recordSwipe } from "../actions";
 import { ActionButton } from "./action-button";
+import type { Progress } from "@/lib/core/session-state";
 import { ActivityCard } from "./activity-card";
+import { GroupProgress } from "./group-progress";
 import { MatchPopup } from "./match-popup";
 import { PlaceCard } from "./place-card";
 import { SecondaryButton } from "./ui";
@@ -60,14 +62,17 @@ export function SwipeDeck({
   total,
   startIndex,
   places,
+  initialProgress,
 }: {
   code: string;
   cards: DeckActivity[];
   total: number;
   startIndex: number;
   places?: PlaceDeck;
+  initialProgress?: Progress;
 }) {
   const router = useRouter();
+  const [progress, setProgress] = useState(initialProgress);
   const [index, setIndex] = useState(0); // into `cards`
   const cardIds = useMemo(() => cards.map((c) => c.id), [cards]);
   const pv = usePlaceViews(code, places, cardIds, index);
@@ -149,6 +154,7 @@ export function SwipeDeck({
         console.error("swipe rejected:", result.reason);
       } else {
         lastFinished.current = result.finished;
+        if (result.progress) setProgress(result.progress);
       }
     }
     running.current = false;
@@ -270,6 +276,7 @@ export function SwipeDeck({
           onDismiss={dismiss}
         />
       )}
+      {progress && <GroupProgress progress={progress} />}
       <p className="text-caption text-ink-muted">
         {Math.min(startIndex + index + 1, total)} of {total}
       </p>

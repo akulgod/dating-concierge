@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlacesFailure } from "@/lib/core/log-event";
 import { KIND_INFO, PLACES_CHIPS, type Bounds, type PlacesChipId, type RawPlace, type TextSearchRequest } from "@/lib/core/places";
-import { labelPeople, type PoolCardInsert } from "@/lib/core/pool";
+import { labelOrder, labelPeople, type PoolCardInsert } from "@/lib/core/pool";
 import { logEvent } from "@/lib/core/log-event";
 import type { RankCandidate, RankPerson } from "@/lib/llm/rank";
 import {
@@ -27,8 +27,10 @@ const SID = "5c1e8f0a-1111-4222-8333-444455556666";
 const B: Bounds = { south: 18.53, west: 73.88, north: 18.55, east: 73.91 };
 const inputs = (over: Partial<{ cq: string | null; gq: string | null }> = {}): PoolBuildInputs => ({
   bounds: B,
-  creator: { role: "creator", chips: ["eat", "parks", "museums"], freeText: "ramen please, near my office", query: over.cq === undefined ? "ramen" : over.cq },
-  guest: { role: "guest", chips: ["eat", "drinks", "games"], freeText: "rooftop bar with Sam", query: over.gq === undefined ? "rooftop bar" : over.gq },
+  people: [
+    { key: "creator", chips: ["eat", "parks", "museums"], freeText: "ramen please, near my office", query: over.cq === undefined ? "ramen" : over.cq },
+    { key: "guest", chips: ["eat", "drinks", "games"], freeText: "rooftop bar with Sam", query: over.gq === undefined ? "rooftop bar" : over.gq },
+  ],
 });
 
 function places(n: number, prefix: string, type = "restaurant"): RawPlace[] {
@@ -53,7 +55,7 @@ type Over = Partial<BuildPoolDeps> & { in?: PoolBuildInputs | null };
 function fake(over: Over = {}) {
   const calls: string[] = [];
   const searches: TextSearchRequest[] = [];
-  const ranks: { candidates: RankCandidate[]; people: [RankPerson, RankPerson] }[] = [];
+  const ranks: { candidates: RankCandidate[]; people: RankPerson[] }[] = [];
   const saved: PoolCardInsert[][] = [];
   let claims = 0;
   const letters = "abcdefg";
@@ -166,8 +168,9 @@ describe("buildPool", () => {
     const { candidates, people } = f.ranks[0];
     const [firstRole] = labelPeople(SID);
     const inp = inputs();
-    const first = firstRole === "creator" ? inp.creator : inp.guest;
-    const second = firstRole === "creator" ? inp.guest : inp.creator;
+    const [creatorP, guestP] = inp.people;
+    const first = firstRole === "creator" ? creatorP : guestP;
+    const second = firstRole === "creator" ? guestP : creatorP;
     expect(people[0]).toEqual({ label: "person 1", chips: first.chips.map(chipLabelOf), text: first.freeText });
     expect(people[1]).toEqual({ label: "person 2", chips: second.chips.map(chipLabelOf), text: second.freeText });
     for (const c of candidates) {
@@ -292,6 +295,96 @@ describe("buildPool", () => {
     await buildPool(f.deps, SID);
     expect(f.count("search")).toBeLessThanOrEqual(3);
     expect(f.count("rank")).toBe(1);
+  });
+});
+
+const person = (key: string, chips: string[], q: string | null, text: string | null = `text of ${key}`) => ({
+  key,
+  chips,
+  freeText: text,
+  query: q,
+});
+
+describe("buildPool for N people", () => {
+  it("AT45: not ready", async () => {
+    const f = fake({ in: null });
+    expect(await buildPool(f.deps, SID)).toBe("not_ready");
+    expect(f.calls).toEqual(["loadInputs"]);
+  });
+
+  it("AT46: solo builds", async () => {
+    const f = fake({ in: { bounds: B, people: [person("solo", ["eat", "coffee", "parks"], null)] } });
+    expect(await buildPool(f.deps, SID)).toBe("built");
+    expect(f.count("rank")).toBe(1);
+    expect(f.ranks[0].people.map((p) => p.label)).toEqual(["person 1"]);
+    expect(f.saved[0]).toHaveLength(8);
+  });
+
+  const six = () => ({
+    bounds: B,
+    people: ["a", "b", "c", "d", "e", "f"].map((k, i) =>
+      person(`p-${k}`, ["eat", "drinks", "parks", "museums", "games", "coffee"].slice(i % 3, (i % 3) + 3), `query ${k}`),
+    ),
+  });
+
+  it("AT48: six people", async () => {
+    const inp = six();
+    const f = fake({ in: inp });
+    expect(await buildPool(f.deps, SID)).toBe("built");
+    expect(f.count("search")).toBeLessThanOrEqual(3);
+    const terms = Object.values(KIND_INFO).map((k) => k.term);
+    for (const s of f.searches) expect([...terms, ...inp.people.map((p) => p.query)]).toContain(s.textQuery);
+    expect(f.count("rank")).toBe(1);
+    const keys = inp.people.map((p) => p.key);
+    expect(f.ranks[0].people.map((p) => p.label)).toEqual(keys.map((_, i) => `person ${i + 1}`));
+    expect(f.ranks[0].people.map((p) => p.text)).toEqual(
+      labelOrder(keys, SID).map((k) => inp.people.find((p) => p.key === k)!.freeText),
+    );
+  });
+
+  it("AT63: one ranking call and at most 3 searches for six", async () => {
+    const f = fake({ in: six() });
+    await buildPool(f.deps, SID);
+    expect(f.count("search")).toBeLessThanOrEqual(3);
+    expect(f.count("rank")).toBe(1);
+    expect(f.count("saveBuilt")).toBe(1);
+    expect(logged()).toEqual([]);
+  });
+
+  it("AT50 via build: every person is served by at least 2 places", async () => {
+    const inp = {
+      bounds: B,
+      people: [
+        person("w", ["eat"], null),
+        person("x", ["eat"], null),
+        person("y", ["parks"], null),
+        person("z", ["drinks"], null),
+      ],
+    };
+    const f = fake({
+      in: inp,
+      async search(req) {
+        f.searches.push(req);
+        return { ok: true, value: places(20, `s${f.searches.length}`, typeFor(req)) };
+      },
+      async rank() { return [1, 2, 3, 4, 5, 6, 7, 8]; },
+    });
+    expect(await buildPool(f.deps, SID)).toBe("built");
+    const ids = f.saved[0].map((c) => c.placeId);
+    const kinds = new Set(f.saved[0].map((c) => c.kind));
+    expect(ids).toHaveLength(8);
+    // the top 8 are all from the first search; fairness must pull in the other kinds
+    expect(kinds.size).toBeGreaterThan(1);
+  });
+
+  it("the pair labels are unchanged", async () => {
+    for (let i = 0; i < 20; i++) {
+      const sid = `5c1e8f0a-1111-4222-8333-4444555566${String(i).padStart(2, "0")}`;
+      const f = fake();
+      await buildPool(f.deps, sid);
+      const expected = labelPeople(sid).map((r) => (r === "creator" ? "ramen please, near my office" : "rooftop bar with Sam"));
+      expect(f.ranks[0].people.map((p) => p.text)).toEqual(expected);
+    }
   });
 });
 

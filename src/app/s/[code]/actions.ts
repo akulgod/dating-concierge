@@ -34,7 +34,7 @@ export async function joinSession(code: unknown): Promise<never> {
   const state = await loadSessionView(parsed.data, { skipShare: false });
   if (state.view === "join") {
     const { token, tokenHash } = newParticipantToken();
-    // A unique(session_id, role) violation means someone joined first: the page shows 'full'.
+    // The capacity trigger (session full) means someone took the last spot: the page shows 'full'.
     if ((await insertGuest(state.session.id, tokenHash)) === "ok") {
       await setParticipantCookie(state.session, token);
     }
@@ -50,6 +50,8 @@ const swipeDeps: RecordSwipeDeps = {
         view: "not_found",
         callerId: null,
         otherId: null,
+        groupSize: 2,
+        progress: null,
         round: 1,
         cards: [],
         roundFinishedAt: null,
@@ -60,7 +62,9 @@ const swipeDeps: RecordSwipeDeps = {
     return {
       view: s.view,
       callerId: caller?.id ?? null,
-      otherId: caller ? (s.participants.find((p) => p.id !== caller.id)?.id ?? null) : null,
+      otherId: s.otherId,
+      groupSize: s.session.groupSize,
+      progress: s.progress,
       round: s.round,
       cards: s.cards,
       roundFinishedAt: caller ? (s.round === 1 ? caller.finishedAt : caller.round2FinishedAt) : null,
