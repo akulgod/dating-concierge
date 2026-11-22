@@ -1,7 +1,7 @@
 # T13: Auth check script, CLAUDE.md and manual checks
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T11, T12 (and T00, T00b)
 Parallel group: H (last)
@@ -123,14 +123,50 @@ Also check "AT7 invite is refused": admin `POST /invite {email: <new>}` → 403 
 - **L1–L11 (local):** from T10–T12 and above; copy their results.
 
 ## Done when
-- [ ] `npm run auth:check` passes locally (output in *Notes*), and the negative run failed as expected
-- [ ] CLAUDE.md and `core-loop/spec.md` updated as above
-- [ ] `npm run check`, `npm test`, `npm run build`, `npm run db:test` pass
-- [ ] *Notes* hold the PR manual-check list (P1–P16, L1–L11) with what has already been run
-- [ ] One commit on the feature branch: `T13: Auth check script, CLAUDE.md and manual checks`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npm run auth:check` passes locally (output in *Notes*), and the negative run failed as expected
+- [x] CLAUDE.md and `core-loop/spec.md` updated as above
+- [x] `npm run check`, `npm test`, `npm run build`, `npm run db:test` pass
+- [x] *Notes* hold the PR manual-check list (P1–P16, L1–L11) with what has already been run
+- [x] One commit on the feature branch: `T13: Auth check script, CLAUDE.md and manual checks`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Running anything against the hosted project (the owner does P1 at deploy), the PR itself (`/ship`), setting spec/plan status.
 
 ## Notes / blocked reason
+
+**Built.** `scripts/auth-check.mjs` and the `auth:check` script (package.json). CLAUDE.md edited as the spec and this task propose (Roles, principles 1/5/6/7, Stack line and key paragraph, owner notes, Accounts bullets, routes line, Components, three gotchas plus an accounts deploy-order gotcha, Commands, `db:cleanup`, Out of scope, Current status). `core-loop/spec.md` history line added.
+
+Deviations and notes:
+- `.env.local` had no `SUPABASE_PUBLISHABLE_KEY`, so the local runs passed the three vars in the shell (from `npx supabase status -o env`); `.env.local` was not touched. `scripts/cloud-supabase.sh` / T05 evidently don't add it to a pre-existing `.env.local`; add `SUPABASE_PUBLISHABLE_KEY` there for `npm run auth:check` without exports.
+- The script has 12 PASS/FAIL lines: the 11 listed checks plus "AT7 invite is refused" (the extra check in the Design).
+- Design system: the code component names are `DangerButton` (ui.tsx) and `GoogleButton` (`src/app/account/views/google-button.tsx`, the snapshot's `GoogleSignInButton`); CLAUDE.md says so.
+
+**Local `auth:check` run (hook enabled):**
+```
+PASS AT7 email sign-up is closed
+PASS AT7 anonymous sign-in is closed
+PASS AT7 OTP sign-up is closed
+PASS AT7 phone is closed
+PASS AT7 other providers are closed
+PASS AT7 invite is refused
+PASS AT8 owner-created user signs in
+PASS AT26 password reset: old fails, new works
+PASS AT29 local sign-out ends the session
+PASS AT30 global sign-out ends every session
+PASS AT41 data API denies the publishable key
+PASS AT35 deleted user can't sign in or use a token
+All checks passed.
+```
+**Negative run** (`[auth.hook.before_user_created] enabled = false`, auth restarted): `FAIL AT7 email sign-up is closed (status 200)`, `FAIL AT7 OTP sign-up is closed (status 200)`, `FAIL AT7 invite is refused (user was created)`; "3 check(s) failed", exit 1. Cleanup deleted the created users (no `FAIL cleanup`). Config restored (git shows no diff to `supabase/config.toml`), stack restarted, run PASSes again.
+
+**Gates:** `npm run check` ok; `npm test` 78 files / 1266 tests pass; `npm run build` ok; `npm run db:test` all successful (337 tests). L10 (`grep` of `.next/static` for supabase strings) printed nothing: PASS.
+
+**PR manual checks.** Production after merge unless marked. P1 to P16 and P7a are exactly as written in the task file's *Manual checks for the PR* list (P1 includes recording the hosted Rate Limits page values, R39); nothing in P1 to P16 has been run (needs hosted project, Google, a browser). Owner notes for the deploy steps: Add user with Auto Confirm User on; never Invite user; hook rejection = HTTP 403 `error_code: "unknown"`; minimum password 12 (also for Add user); local has no IP rate limits.
+
+Local checks L1 to L11 (definitions in T10, T11, T12 and the plan):
+- L1, L2, L7 (full), L11 (T10): not run, need local Supabase plus a browser; the user runs them. L7 partial (bogus callback -> 303 to `/account` with no query) done in T10.
+- L8 (preview off): run at curl level in T10 (message shown, no form or button, POST /account/google -> 303 /account, no 55321 requests).
+- L3, L3a, L4, L5, L6 (T11): not run; user.
+- L9 (T12): not run; user.
+- L10 (this task): run, PASS (no match in `.next/static`).
