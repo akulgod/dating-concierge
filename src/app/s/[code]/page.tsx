@@ -50,7 +50,7 @@ async function SessionScreen({
 
   // R8: the setup summary shows to participants on six views only.
   const summary =
-    state.view !== "not_found" && state.session.setup ? summaryLine(state.session.setup, 2) : null;
+    state.view !== "not_found" && state.session.setup ? summaryLine(state.session.setup, state.session.groupSize) : null;
   const withSummary = (el: ReactNode) => (
     <>
       {summary && <SummaryLine text={summary} />}
@@ -58,23 +58,29 @@ async function SessionScreen({
     </>
   );
 
+  const full = state.view !== "not_found" && state.full;
+  const kind = state.view !== "not_found" ? state.kind : "pair";
+
   switch (state.view) {
     case "not_found":
       return <NotFoundView />;
     case "expired":
       return <ExpiredView />;
     case "full":
-      return <FullView />;
+      return <FullView pair={state.session.groupSize === 2} />;
     case "join":
-      return <JoinView code={code} occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} />;
+      return <JoinView code={code} occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} group={state.session.groupSize >= 3} />;
     case "share":
-      return withSummary(<ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} />);
+      return withSummary(<ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} group={kind === "group"} />);
     case "picks":
       return withSummary(<PicksView code={code} chipSet={state.chipSet} area={state.area} />);
     case "waiting_picks":
       return withSummary(<WaitingPicksView />);
     case "waiting_pool":
-      return withSummary(<WaitingPoolView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} area={state.area} />);
+      if (kind === "solo") return withSummary(<WaitingPicksView />);
+      return withSummary(
+        <WaitingPoolView code={code} full={full} group={kind === "group"} progress={state.progress} area={state.area} />,
+      );
     case "swipe": {
       const startIndex = state.cards.length - state.remaining.length;
       if (state.pool) {
@@ -89,19 +95,24 @@ async function SessionScreen({
             startIndex={startIndex}
             round={state.round}
             places={{ bases: refs.map(placeCardBase), initial }}
+            progress={state.progress ?? undefined}
           />
         );
       }
       const cards = await getDeckActivities(state.remaining);
-      return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />;
+      return <SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} progress={state.progress ?? undefined} />;
     }
     case "waiting":
-      return withSummary(<WaitingView code={code} guestJoined={state.participants.some((p) => p.role === "guest")} />);
+      return withSummary(<WaitingView code={code} full={full} group={kind === "group"} progress={state.progress} />);
     case "results": {
       // Only the overlap comes back from loadSessionView; per-person likes never leave it.
       const { matches, nearMisses } = state.results ?? { matches: [], nearMisses: [] };
       // The raw stored area text, not state.area: it pre-fills even after a pool fallback.
-      const prefill = prefillFrom({ setup: state.session.setup, areaText: state.session.areaText });
+      const prefill = prefillFrom({
+        setup: state.session.setup,
+        areaText: state.session.areaText,
+        groupSize: state.session.groupSize,
+      });
       if (state.pool) {
         const sid = state.session.id;
         const [mRefs, nRefs] = await Promise.all([getPoolCards(sid, matches), getPoolCards(sid, nearMisses)]);
@@ -112,6 +123,7 @@ async function SessionScreen({
         return (
           <ResultsView
             code={code}
+            kind={kind}
             matches={[]}
             nearMisses={[]}
             places={{ matches: mViews, nearMisses: nViews }}
@@ -129,6 +141,7 @@ async function SessionScreen({
       return (
         <ResultsView
           code={code}
+          kind={kind}
           matches={matchCards}
           nearMisses={nearMissCards}
           places={null}

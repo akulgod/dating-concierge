@@ -11,7 +11,7 @@ const swipeScreen = [deck, view, popup];
 describe("swipe screen privacy (live-match)", () => {
   it("AT12: the swipe screen gets only the caller's own cards", () => {
     expect(page).toContain(
-      "<SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} />",
+      "<SwipeView code={code} cards={cards} total={state.cards.length} startIndex={startIndex} round={state.round} progress={state.progress ?? undefined} />",
     );
   });
 

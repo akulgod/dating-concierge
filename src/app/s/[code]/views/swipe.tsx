@@ -1,3 +1,4 @@
+import type { Progress } from "@/lib/core/session-state";
 import type { DeckActivity } from "@/lib/db/swipes";
 import { FinishSwiping } from "./finish-swiping";
 import { SwipeDeck } from "./swipe-deck";
@@ -12,6 +13,7 @@ export function SwipeView({
   startIndex,
   round,
   places,
+  progress,
 }: {
   code: string;
   cards: DeckActivity[];
@@ -19,6 +21,7 @@ export function SwipeView({
   startIndex: number;
   round: 1 | 2;
   places?: PlaceDeck;
+  progress?: Progress;
 }) {
   const note =
     round === 2 ? <p className="text-body text-ink-muted">No match yet. Here are a few more ideas.</p> : null;
@@ -41,6 +44,7 @@ export function SwipeView({
         total={total}
         startIndex={startIndex}
         places={places}
+        initialProgress={progress}
       />
     </>
   );

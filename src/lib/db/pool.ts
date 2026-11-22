@@ -10,7 +10,7 @@ import { db } from "./client";
 export async function getPoolBuildInputs(sessionId: string): Promise<PoolBuildInputs | null> {
   const s = await db()
     .from("sessions")
-    .select("pool_status, area_south, area_west, area_north, area_east")
+    .select("pool_status, group_size, area_south, area_west, area_north, area_east")
     .eq("id", sessionId)
     .maybeSingle();
   if (s.error) throw new Error("getPoolBuildInputs failed");
@@ -20,29 +20,30 @@ export async function getPoolBuildInputs(sessionId: string): Promise<PoolBuildIn
     row.area_south === null || row.area_west === null || row.area_north === null || row.area_east === null
   ) return null;
 
-  const p = await db().from("participants").select("id, role").eq("session_id", sessionId);
+  const p = await db().from("participants").select("id, role, created_at").eq("session_id", sessionId);
   if (p.error) throw new Error("getPoolBuildInputs failed");
-  const creatorP = p.data.find((x) => x.role === "creator");
-  const guestP = p.data.find((x) => x.role === "guest");
-  if (!creatorP || !guestP) return null;
+  const participants = [...p.data].sort(
+    (a, b) =>
+      Number(b.role === "creator") - Number(a.role === "creator") ||
+      a.created_at.localeCompare(b.created_at) ||
+      a.id.localeCompare(b.id),
+  );
+  if (participants.length !== row.group_size) return null;
 
   const k = await db()
     .from("picks")
     .select("participant_id, categories, free_text, place_query, matched_ids")
-    .in("participant_id", [creatorP.id, guestP.id]);
+    .in("participant_id", participants.map((x) => x.id));
   if (k.error) throw new Error("getPoolBuildInputs failed");
-  const person = (role: "creator" | "guest", participantId: string): PoolPerson | null => {
-    const pick = k.data.find((x) => x.participant_id === participantId);
+  const people: PoolPerson[] = [];
+  for (const part of participants) {
+    const pick = k.data.find((x) => x.participant_id === part.id);
     if (!pick || pick.matched_ids === null) return null;
-    return { role, chips: pick.categories, freeText: pick.free_text, query: pick.place_query };
-  };
-  const creator = person("creator", creatorP.id);
-  const guest = person("guest", guestP.id);
-  if (!creator || !guest) return null;
+    people.push({ key: part.id, chips: pick.categories, freeText: pick.free_text, query: pick.place_query });
+  }
   return {
     bounds: { south: row.area_south, west: row.area_west, north: row.area_north, east: row.area_east },
-    creator,
-    guest,
+    people,
   };
 }
 

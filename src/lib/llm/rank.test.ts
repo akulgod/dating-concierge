@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlaceKind } from "@/lib/core/places";
 import { LLM_MODEL, OPENAI_CHAT_COMPLETIONS_URL } from "./interpret";
-import { rankPlaces, type RankCandidate, type RankPerson } from "./rank";
+import { RANK_PROMPT, buildRankRequest, rankPrompt, rankPlaces, type RankCandidate, type RankPerson } from "./rank";
 
 const KEY = "test-key";
 type Call = { url: string; init: RequestInit };
@@ -151,5 +151,29 @@ describe("AT42: never logged", () => {
     expect(body.length).toBeGreaterThan(50);
     expect(body).not.toContain("LLM_CALL_LOG");
     expect(body).not.toContain("llmCallRecorder");
+  });
+});
+
+describe("rank prompts for N people", () => {
+  it("pairs: request unchanged", () => {
+    expect(rankPrompt(2)).toBe(RANK_PROMPT);
+    const req = buildRankRequest(candidates, people) as { messages: { content: string }[] };
+    expect(req.messages[0].content).toBe(RANK_PROMPT);
+  });
+
+  it("AT49: four people", () => {
+    const four: RankPerson[] = [1, 2, 3, 4].map((i) => ({ label: `person ${i}`, chips: ["Eat"], text: i === 1 ? "hi" : null }));
+    const req = buildRankRequest(candidates, four) as { messages: { content: string }[] };
+    expect(JSON.parse(req.messages[1].content).people.map((p: RankPerson) => p.label)).toEqual([
+      "person 1", "person 2", "person 3", "person 4",
+    ]);
+    expect(req.messages[0].content).toBe(rankPrompt(4));
+    expect(req.messages[0].content).toContain("a group of 4 people");
+    const raw = JSON.stringify(req);
+    for (const bad of ["query", "place_id", "ChIJ", "areaText", "p-uuid-1"]) expect(raw).not.toContain(bad);
+  });
+
+  it("solo prompt", () => {
+    expect(rankPrompt(1).startsWith("You pick 8 places for one person")).toBe(true);
   });
 });

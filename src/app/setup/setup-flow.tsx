@@ -7,6 +7,7 @@ import { useAreaSuggesterHost } from "../use-area-suggestions";
 import { CreateForm } from "../create-form";
 import { PrimaryButton, SecondaryButton } from "../s/[code]/views/ui";
 import { ChoiceScreen } from "./choice-screen";
+import { WhoStep } from "./who-step";
 import { WhenStep } from "./when-step";
 
 export function SetupLauncher({
@@ -49,6 +50,15 @@ export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromC
           options={OCCASIONS.map((o) => ({ key: o.id, emoji: o.emoji, label: o.label }))}
           selectedKey={s.occasion}
           onChoose={(id) => dispatch({ type: "occasion", id: id as (typeof OCCASIONS)[number]["id"] })}
+        />
+      );
+    case "who":
+      return (
+        <WhoStep
+          stepLabel={stepLabel}
+          value={s.who}
+          onChoose={(tile, size) => dispatch({ type: "who", tile, size })}
+          onBack={back}
         />
       );
     case "when":

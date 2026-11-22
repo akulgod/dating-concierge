@@ -1,7 +1,7 @@
 # T11: Core: place searches and fairness for N people
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08 (PR 1 merged)
 Covers: AT48 (plan part), AT50, AT69, and AT32/R36 for the pool (pair outputs unchanged)

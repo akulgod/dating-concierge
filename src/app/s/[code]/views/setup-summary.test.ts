@@ -40,7 +40,7 @@ describe("plan-setup summary line and join occasion", () => {
   });
 
   it("AT11: summary text from the core", () => {
-    expect(page).toContain("summaryLine(state.session.setup, 2)");
+    expect(page).toContain("summaryLine(state.session.setup, state.session.groupSize)");
   });
 
   it("R12: join gets only the occasion", () => {

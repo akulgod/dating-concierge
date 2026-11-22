@@ -5,7 +5,7 @@ import {
 } from "./setup";
 
 const raw = (o: Partial<Record<"occasion" | "when" | "timeStart" | "timeEnd" | "groupSize", unknown>> = {}) => ({
-  occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: null, ...o,
+  occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2", ...o,
 });
 
 describe("setup rules", () => {
@@ -55,10 +55,10 @@ describe("setup rules", () => {
     expect(summaryLine({ occasion: "night_out", time: null }, 2)).toBe("🍻 Night out with friends · 2 people");
   });
   it("parseSetup: valid", () => {
-    expect(parseSetup(raw())).toEqual({ occasion: "birthday", time: { block: "night", start: 1140, end: 60 } });
-    expect(parseSetup(raw({ when: "none" }))).toEqual({ occasion: "birthday", time: null });
+    expect(parseSetup(raw())).toEqual({ occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, groupSize: 2 });
+    expect(parseSetup(raw({ when: "none" }))).toEqual({ occasion: "birthday", time: null, groupSize: 2 });
     expect(parseSetup(raw({ when: "custom", timeStart: "1260", timeEnd: "120" }))).toEqual({
-      occasion: "birthday", time: { block: "custom", start: 1260, end: 120 },
+      occasion: "birthday", time: { block: "custom", start: 1260, end: 120 }, groupSize: 2,
     });
   });
   it("AT8: parseSetup rejects", () => {
@@ -72,16 +72,31 @@ describe("setup rules", () => {
     expect(parseSetup(c("1140", null))).toBeNull();
     expect(parseSetup(raw({ when: "brunch", timeStart: "660" }))).toBeNull();
   });
-  it("AT67: PR 1 rejects any group size", () => {
-    for (const groupSize of ["2", "", "4", "abc"]) expect(parseSetup(raw({ groupSize }))).toBeNull();
+  it("group size required", () => {
+    expect(parseSetup(raw({ groupSize: null }))).toBeNull();
+  });
+  it("group size: 1 to 6", () => {
+    for (const n of [1, 2, 3, 4, 5, 6]) expect(parseSetup(raw({ groupSize: String(n) }))?.groupSize).toBe(n);
+  });
+  it("AT8: bad group sizes", () => {
+    for (const groupSize of ["0", "7", "2.5", "", " 3", "abc", new Blob(["3"])]) expect(parseSetup(raw({ groupSize }))).toBeNull();
+  });
+  it("summary with N", () => {
+    const night = { block: "night", start: 1140, end: 60 } as const;
+    expect(summaryLine({ occasion: "birthday", time: night }, 4)).toBe("🎂 Birthday · 4 people · 7 PM – 1 AM");
+    expect(summaryLine({ occasion: "solo", time: null }, 1)).toBe("🧭 Solo adventure · Just you");
+  });
+  it("AT59: pre-fill group size", () => {
+    expect(prefillFrom({ setup: null, areaText: null, groupSize: 2 }).groupSize).toBeNull();
+    expect(prefillFrom({ setup: { occasion: "date", time: null }, areaText: null, groupSize: 4 }).groupSize).toBe(4);
   });
   it("AT59: pre-fill", () => {
-    expect(prefillFrom({ setup: null, areaText: "Pune" })).toEqual({ occasion: null, when: null, area: "Pune" });
-    expect(prefillFrom({ setup: null, areaText: null }).area).toBe("");
-    expect(prefillFrom({ setup: { occasion: "date", time: null }, areaText: "x" }).when).toEqual({ kind: "none" });
-    expect(prefillFrom({ setup: { occasion: "date", time: { block: "custom", start: 1260, end: 120 } }, areaText: null }).when)
+    expect(prefillFrom({ setup: null, areaText: "Pune", groupSize: 2 })).toEqual({ occasion: null, when: null, area: "Pune", groupSize: null });
+    expect(prefillFrom({ setup: null, areaText: null, groupSize: 2 }).area).toBe("");
+    expect(prefillFrom({ setup: { occasion: "date", time: null }, areaText: "x", groupSize: 2 }).when).toEqual({ kind: "none" });
+    expect(prefillFrom({ setup: { occasion: "date", time: { block: "custom", start: 1260, end: 120 } }, areaText: null, groupSize: 2 }).when)
       .toEqual({ kind: "custom", start: 1260, end: 120 });
-    expect(prefillFrom({ setup: { occasion: "date", time: { block: "night", start: 1140, end: 60 } }, areaText: null }).when)
+    expect(prefillFrom({ setup: { occasion: "date", time: { block: "night", start: 1140, end: 60 } }, areaText: null, groupSize: 2 }).when)
       .toEqual({ kind: "block", id: "night" });
   });
 });

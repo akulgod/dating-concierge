@@ -17,6 +17,7 @@ export async function insertSession(row: {
     code,
     chip_set: "places",
     occasion: setup.occasion,
+    group_size: setup.groupSize,
     ...(setup.time
       ? { time_block: setup.time.block, time_start: setup.time.start, time_end: setup.time.end }
       : {}),

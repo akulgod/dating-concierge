@@ -1,7 +1,7 @@
 # T10: Core: match threshold, group results and rounds
 
 Feature: plan-setup (PR 2)
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08 (PR 1 merged)
 Covers: AT28, AT29, AT31, AT32, AT33 (core), AT34 (core), AT35 (core), AT36 (core), AT37 (core), AT38 (core), AT40, AT51 (core)

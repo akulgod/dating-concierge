@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { seededRandom } from "./random";
 import { computeResults } from "./results";
-import { hasRound1Match, isLastFinisher, round2Cards, unionDecks, type FinishTimes } from "./rounds";
+import {
+  hasRound1Match,
+  hasRound1MatchIn,
+  isLastFinisher,
+  isLastFinisherAmong,
+  round2Cards,
+  round2CardsFor,
+  unionAll,
+  unionDecks,
+  type FinishTimes,
+} from "./rounds";
 
 describe("round2Cards: other deck minus own, in other's order", () => {
   it("drops cards the owner already had and keeps the other's order", () => {
@@ -104,5 +115,106 @@ describe("isLastFinisher", () => {
     expect(isLastFinisher(ft(t1, t3), ft(t1, t3), false, false, false)).toBe(true);
     expect(isLastFinisher(ft(t2), ft(t2), true, false, false)).toBe(true);
     expect(isLastFinisher(ft(t2), ft(t2), false, true, true)).toBe(true);
+  });
+});
+
+// Verbatim copies of the pre-group pair rules, the references for the property test.
+function legacyRound2Cards(ownDeck: readonly string[], otherDeck: readonly string[]): string[] {
+  const own = new Set(ownDeck);
+  return otherDeck.filter((id) => !own.has(id));
+}
+function legacyHasRound1Match(
+  creatorDeck: readonly string[],
+  guestDeck: readonly string[],
+  creatorLiked: Iterable<string>,
+  guestLiked: Iterable<string>,
+): boolean {
+  const inGuestDeck = new Set(guestDeck);
+  const a = new Set(creatorLiked);
+  const b = new Set(guestLiked);
+  return creatorDeck.some((id) => inGuestDeck.has(id) && a.has(id) && b.has(id));
+}
+function legacyUnionDecks(a: readonly string[], b: readonly string[]): string[] {
+  const seen = new Set(a);
+  return [...a, ...b.filter((id) => !seen.has(id))];
+}
+function legacyIsLastFinisher(
+  caller: FinishTimes,
+  other: FinishTimes,
+  round1Match: boolean,
+  callerRound2Empty: boolean,
+  otherRound2Empty: boolean,
+): boolean {
+  const round2Start = Math.max(caller.finishedAt.getTime(), other.finishedAt.getTime());
+  const final = (p: FinishTimes, empty: boolean) => {
+    if (round1Match) return p.finishedAt.getTime();
+    if (p.round2FinishedAt !== null) return p.round2FinishedAt.getTime();
+    return empty ? round2Start : p.finishedAt.getTime();
+  };
+  const callerFinal = final(caller, callerRound2Empty);
+  const otherFinal = final(other, otherRound2Empty);
+  if (callerFinal !== otherFinal) return callerFinal > otherFinal;
+  return caller.finishedAt.getTime() >= other.finishedAt.getTime();
+}
+
+const nums = (...n: number[]) => n.map(String);
+const A = nums(1, 2, 3, 4, 5);
+const B = nums(4, 5, 6, 7, 8);
+const C = nums(8, 9, 10, 11, 12);
+
+describe("group rounds", () => {
+  it("AT38: round 2 for three", () => {
+    expect(round2CardsFor(0, [A, B, C])).toEqual(nums(6, 7, 8, 9, 10, 11, 12));
+    expect(round2CardsFor(1, [A, B, C])).toEqual(nums(1, 2, 3, 9, 10, 11, 12));
+    expect(round2CardsFor(2, [A, B, C])).toEqual(nums(1, 2, 3, 4, 5, 6, 7));
+    expect(unionAll([A, B, C])).toEqual(nums(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+  });
+  it("AT39 core: an empty round 2", () => {
+    const X = ["a", "b", "c"];
+    for (let i = 0; i < 3; i++) expect(round2CardsFor(i, [X, X, X])).toEqual([]);
+  });
+  it("AT37: a card in 3 of 4 decks liked by all 3 matches in round 1", () => {
+    const decks = [["x"], ["x"], ["x"], ["y"]];
+    expect(hasRound1MatchIn(decks, [["x"], ["x"], ["x"], []], 4)).toBe(true);
+    expect(hasRound1MatchIn(decks, [["x"], ["x"], [], []], 4)).toBe(false);
+  });
+  it("round 1 ignores round-2 likes", () => {
+    const decks = [["x"], ["x"], ["y"]];
+    expect(hasRound1MatchIn(decks, [["x"], ["x"], ["x"]], 3)).toBe(false);
+  });
+  it("AT36: last finisher among three", () => {
+    const t = (n: number) => new Date(n * 1000);
+    const p = (f: number, r: number | null): FinishTimes => ({ finishedAt: t(f), round2FinishedAt: r === null ? null : t(r) });
+    const noEmpty = [false, false, false];
+    const matched = [p(1, null), p(2, null), p(3, null)];
+    expect([0, 1, 2].map((i) => isLastFinisherAmong(i, matched, true, noEmpty))).toEqual([false, false, true]);
+    const r2 = [p(1, 5), p(2, 9), p(3, 7)];
+    expect([0, 1, 2].map((i) => isLastFinisherAmong(i, r2, false, noEmpty))).toEqual([false, true, false]);
+    const emptyOne = [p(1, 5), p(2, null), p(3, 7)];
+    expect(isLastFinisherAmong(1, emptyOne, false, [false, true, false])).toBe(false);
+  });
+  it("AT40: pairs equal legacy (property)", () => {
+    const rng = seededRandom("at40");
+    const pool = Array.from({ length: 12 }, (_, i) => `i${i}`);
+    const pick = (k: number) => [...pool].sort(() => rng() - 0.5).slice(0, k);
+    const time = () => new Date(1000 * Math.floor(rng() * 5));
+    const ft = (): FinishTimes => ({ finishedAt: time(), round2FinishedAt: rng() < 0.5 ? null : time() });
+    for (let i = 0; i < 500; i++) {
+      const a = pick(Math.floor(rng() * 8));
+      const b = pick(Math.floor(rng() * 8));
+      const la = pick(Math.floor(rng() * 12));
+      const lb = pick(Math.floor(rng() * 12));
+      expect(round2CardsFor(0, [a, b])).toEqual(legacyRound2Cards(a, b));
+      expect(round2CardsFor(1, [a, b])).toEqual(legacyRound2Cards(b, a));
+      expect(hasRound1MatchIn([a, b], [la, lb], 2)).toBe(legacyHasRound1Match(a, b, la, lb));
+      expect(unionAll([a, b])).toEqual(legacyUnionDecks(a, b));
+      const c = ft();
+      const o = ft();
+      const m = rng() < 0.5;
+      const ce = rng() < 0.5;
+      const oe = rng() < 0.5;
+      expect(isLastFinisherAmong(0, [c, o], m, [ce, oe])).toBe(legacyIsLastFinisher(c, o, m, ce, oe));
+      expect(isLastFinisherAmong(1, [c, o], m, [ce, oe])).toBe(legacyIsLastFinisher(o, c, m, oe, ce));
+    }
   });
 });

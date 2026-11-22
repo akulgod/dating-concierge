@@ -30,9 +30,9 @@ export function ExpiredView() {
   );
 }
 
-export function FullView() {
+export function FullView({ pair }: { pair: boolean }) {
   return (
-    <DeadEnd emoji="👯" title="This session already has two people.">
+    <DeadEnd emoji="👯" title={pair ? "This session already has two people." : "This session is full."}>
       Want to decide something with someone else? Start your own.
     </DeadEnd>
   );

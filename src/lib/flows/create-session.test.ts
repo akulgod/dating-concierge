@@ -10,8 +10,8 @@ import {
 const B: Bounds = { south: 18.5, west: 73.8, north: 18.6, east: 73.9 };
 const NOW = new Date("2026-11-16T12:00:00Z");
 const DAY = 86_400_000;
-const SETUP = { occasion: "birthday", time: { block: "night", start: 1140, end: 60 } } as const;
-const SETUP_FIELDS = { occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: null };
+const SETUP = { occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, groupSize: 2 } as const;
+const SETUP_FIELDS = { occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2" };
 const okArea = {
   ok: true as const,
   value: { id: "ChIJkp", types: ["sublocality_level_1", "sublocality", "political"], viewport: B },
@@ -420,7 +420,7 @@ describe("setup", () => {
     const d = setup();
     expect((await run(d, "Pune", undefined, { when: "none" })).ok).toBe(true);
     expect(d.insertSession).toHaveBeenCalledWith(
-      expect.objectContaining({ setup: { occasion: "birthday", time: null } }),
+      expect.objectContaining({ setup: { occasion: "birthday", time: null, groupSize: 2 } }),
     );
   });
 
@@ -428,7 +428,7 @@ describe("setup", () => {
     const d = setup();
     await run(d, "Pune", undefined, { when: "custom", timeStart: "1260", timeEnd: "120" });
     expect(d.insertSession).toHaveBeenCalledWith(
-      expect.objectContaining({ setup: { occasion: "birthday", time: { block: "custom", start: 1260, end: 120 } } }),
+      expect.objectContaining({ setup: { occasion: "birthday", time: { block: "custom", start: 1260, end: 120 }, groupSize: 2 } }),
     );
   });
 
@@ -442,12 +442,33 @@ describe("setup", () => {
     }
   });
 
-  it("AT67: any group size is rejected in PR 1", async () => {
-    for (const groupSize of ["2", "", "4"]) {
+  it("stores the group size", async () => {
+    const d = setup();
+    expect((await run(d, "Pune", undefined, { groupSize: "6" })).ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith(
+      expect.objectContaining({ setup: expect.objectContaining({ groupSize: 6 }) }),
+    );
+  });
+
+  it("AT8: bad group sizes create nothing", async () => {
+    for (const groupSize of ["0", "7", "2.5"]) {
       const d = setup();
       expect(await run(d, "Pune", undefined, { groupSize })).toEqual({ ok: false, error: "failed" });
       untouched(d);
     }
+  });
+
+  it("AT57: edited area and N = 6", async () => {
+    const at = new Date(NOW.getTime() - DAY);
+    const d = setup({ getAreaForCopy: vi.fn(async () => ({ text: "Pune", placeId: "ChIJpune", bounds: B, boundsAt: at })) });
+    expect((await run(d, "Mumbai", "AbcdEfgh12", { groupSize: "6" })).ok).toBe(true);
+    expect(d.resolveArea).toHaveBeenCalledTimes(1);
+    expect(d.resolveArea).toHaveBeenCalledWith("Mumbai");
+    expect(d.insertSession).toHaveBeenCalledWith({
+      code: "AbcdEfgh1234",
+      area: { text: "Mumbai", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
+      setup: { ...SETUP, groupSize: 6 },
+    });
   });
 
   it("AT56: Swipe again with the unchanged area copies it", async () => {

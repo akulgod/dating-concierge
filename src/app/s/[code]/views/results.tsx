@@ -1,4 +1,5 @@
 import { SetupLauncher } from "@/app/setup/setup-flow";
+import type { GroupKind } from "@/lib/core/group";
 import { SummaryLine } from "./summary-line";
 import type { SetupPrefill } from "@/lib/core/setup";
 import type { DeckActivity } from "@/lib/db/swipes";
@@ -99,6 +100,7 @@ function PlaceRows({ items, photos }: { items: PlaceView[]; photos: boolean }) {
 
 export function ResultsView({
   code,
+  kind,
   matches,
   nearMisses,
   places,
@@ -108,6 +110,7 @@ export function ResultsView({
   summary,
 }: {
   code: string;
+  kind: GroupKind;
   matches: DeckActivity[];
   nearMisses: DeckActivity[];
   places: { matches: PlaceView[]; nearMisses: PlaceView[] } | null;
@@ -124,13 +127,13 @@ export function ResultsView({
     return (
       <SetupLauncher label="Start a new one" variant="secondary" fromCode={code} prefill={prefill}>
         {summaryEl}
-        <ScreenHeader emoji="🎉" title="You both said yes to:" />
+        <ScreenHeader emoji="🎉" title={kind === "solo" ? "Your picks" : kind === "group" ? "Your group said yes to:" : "You both said yes to:"} />
         {areaLine}
         {places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
         {nudge && (
           <NudgeButton
             code={code}
-            label="Tell them the results are in"
+            label={kind === "group" ? "Tell everyone the results are in" : "Tell them the results are in"}
             message={NUDGE_RESULTS_MESSAGE}
             variant="secondary"
           />
@@ -143,11 +146,13 @@ export function ResultsView({
       {summaryEl}
       <ScreenHeader
         emoji="🤏"
-        title="No perfect match this time."
+        title={kind === "solo" ? "Nothing grabbed you this time." : "No perfect match this time."}
         subtitle={
-          hasNearMisses
-            ? "You were close on these:"
-            : "You didn't overlap on anything this time. Fresh deck?"
+          kind === "solo"
+            ? undefined
+            : hasNearMisses
+              ? "You were close on these:"
+              : "You didn't overlap on anything this time. Fresh deck?"
         }
       />
       {areaLine}
@@ -155,14 +160,14 @@ export function ResultsView({
         <>
           {places ? <PlaceRows items={places.nearMisses} photos={false} /> : <ActivityRows items={nearMisses} />}
           <p className="text-body-sm text-ink-muted">
-            One of you liked each of these.
+            {kind === "group" ? "Some of you liked each of these." : "One of you liked each of these."}
           </p>
         </>
       )}
       {nudge && (
         <NudgeButton
           code={code}
-          label="Tell them the results are in"
+          label={kind === "group" ? "Tell everyone the results are in" : "Tell them the results are in"}
           message={NUDGE_RESULTS_MESSAGE}
           variant="secondary"
         />

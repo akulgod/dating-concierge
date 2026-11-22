@@ -225,6 +225,7 @@ export type Database = {
           created_at: string;
           deck: string[] | null;
           expires_at: string;
+          group_size: number;
           id: string;
           occasion: string | null;
           pool_claimed_at: string | null;
@@ -247,6 +248,7 @@ export type Database = {
           created_at?: string;
           deck?: string[] | null;
           expires_at?: string;
+          group_size?: number;
           id?: string;
           occasion?: string | null;
           pool_claimed_at?: string | null;
@@ -268,6 +270,7 @@ export type Database = {
           created_at?: string;
           deck?: string[] | null;
           expires_at?: string;
+          group_size?: number;
           id?: string;
           occasion?: string | null;
           pool_claimed_at?: string | null;
