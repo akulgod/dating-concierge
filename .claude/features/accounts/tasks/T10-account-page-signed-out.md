@@ -1,7 +1,7 @@
 # T10: Account page: shell, signed-out and unavailable
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T09, T00b
 Parallel group: F (with T12)
@@ -122,3 +122,7 @@ Manual (local; list in the PR):
 - Sign-out, delete and their states (T11); the landing link (T12).
 
 ## Notes / blocked reason
+
+- Build: `/account` is `◐` (partial prerender, static shell + Suspense).
+- Deviations: added `views/back-link.tsx` (shared `BackToStart`), so the copy test checks `<BackToStart />` in `signed-out.tsx` and the text in `back-link.tsx`. Strings with apostrophes are `{"..."}` expressions so the copy test can match them exactly (and lint's no-unescaped-entities passes). `password-form.tsx` has an eslint-disable for `react-hooks/set-state-in-effect` on the prescribed reset effect. `google-button.tsx` has an eslint-disable for `no-img-element` (as the other self-hosted logos). Logo: `public/google/g-logo.png`, SHA-256 verified by the test.
+- Manual: L8 run at curl level (preview: message shown, no form/button, POST /account/google -> 303 /account, no 55321 requests). L1, L2, L7 (full), L11 need local Supabase plus a browser: needs the user locally. Local `.env.local` placeholder makes the account unavailable, so the signed-out HTML was not rendered here. L7 partial: bogus callback -> 303 to `/account` with no query; Next's own dev request log line prints the request URL (`?code=bogus-123`), which is the dev server's logger, not our code.
