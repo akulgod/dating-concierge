@@ -6,6 +6,20 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import nextConfig from "../next.config";
 import { config, proxy } from "./proxy";
 
+function stubAvailable() {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:55321");
+  vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+  vi.stubEnv("VERCEL_ENV", "");
+}
+const forwarded = (res: Response) => res.headers.get("x-middleware-request-x-acct-check");
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const USER = { id: "u-1", aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2026-11-22T10:00:00Z" };
+function session(accessToken: string, refreshToken: string, expiresAt: number) {
+  return { access_token: accessToken, refresh_token: refreshToken, token_type: "bearer", expires_in: 3600, expires_at: expiresAt, user: USER };
+}
+// A stored session whose access token has expired, so getUser() must refresh first.
+const EXPIRED = "base64-" + Buffer.from(JSON.stringify(session("old-access", "old-refresh", Math.floor(Date.now() / 1000) - 60))).toString("base64url");
+
 const src = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const read = (p: string) => readFileSync(src(p), "utf8");
 const matches = (url: string) => unstable_doesMiddlewareMatch({ config, nextConfig, url });
@@ -63,6 +77,44 @@ describe("proxy", () => {
     expect(res.headers.get("x-middleware-next")).toBe("1");
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("proxy check header (R43: the page never refreshes)", () => {
+  it("signed out: ok, and a client-sent value is overwritten", async () => {
+    stubAvailable();
+    const res = await proxy(new NextRequest("http://localhost/account", { headers: { "x-acct-check": "unreachable" } }));
+    expect(forwarded(res)).toBe("ok");
+  });
+
+  it("a refresh that can't reach Supabase: unreachable, cookies untouched, client value overwritten", async () => {
+    stubAvailable();
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+    // auth-js warns about the failed initial refresh (Next's console patch throws in Vitest).
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // auth-js retries a network failure with backoff for up to 30 s; run that on a fake clock.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    try {
+      const pending = proxy(new NextRequest("http://localhost/account", { headers: { cookie: `acct=${EXPIRED}`, "x-acct-check": "ok" } }));
+      await vi.advanceTimersByTimeAsync(31_000);
+      const res = await pending;
+      expect(fetchSpy).toHaveBeenCalled();
+      expect(String(fetchSpy.mock.calls[0][0])).toContain("grant_type=refresh_token");
+      expect(forwarded(res)).toBe("unreachable");
+      expect(res.headers.get("set-cookie") ?? "").not.toMatch(/(^|, )acct=/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a successful refresh: ok, rotated cookie written and forwarded", async () => {
+    stubAvailable();
+    const fresh = session("new-access", "new-refresh", Math.floor(Date.now() / 1000) + 3600);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => (String(input).includes("grant_type=refresh_token") ? json(fresh) : json(USER)));
+    const res = await proxy(new NextRequest("http://localhost/account", { headers: { cookie: `acct=${EXPIRED}` } }));
+    expect(forwarded(res)).toBe("ok");
+    expect(res.headers.get("set-cookie") ?? "").toMatch(/(^|, )acct=base64-/);
+    expect(res.headers.get("x-middleware-request-cookie") ?? "").not.toContain(EXPIRED);
   });
 });
 

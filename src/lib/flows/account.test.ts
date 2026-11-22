@@ -34,12 +34,12 @@ const user = (u = U): UserCheck => ({ kind: "user", user: u });
 describe("loadAccount", () => {
   it("AT45: unavailable", async () => {
     const getUser = vi.fn();
-    expect(await loadAccount({ available: false, auth: { getUser }, notice: false, log })).toEqual({ kind: "unavailable" });
+    expect(await loadAccount({ available: false, proxyCheck: "ok", auth: { getUser }, notice: false, log })).toEqual({ kind: "unavailable" });
     expect(getUser).not.toHaveBeenCalled();
-    expect(await loadAccount({ available: true, auth: null, notice: false, log })).toEqual({ kind: "unavailable" });
+    expect(await loadAccount({ available: true, proxyCheck: "ok", auth: null, notice: false, log })).toEqual({ kind: "unavailable" });
   });
   it("AT9/AT31: signed in", async () => {
-    const r = await loadAccount({ available: true, auth: { getUser: async () => user() }, notice: false, log });
+    const r = await loadAccount({ available: true, proxyCheck: "ok", auth: { getUser: async () => user() }, notice: false, log });
     expect(r).toEqual({
       kind: "signed_in",
       account: { email: "ada@example.invalid", name: "Ada", created: "22 November 2026", google: true, password: false },
@@ -48,26 +48,36 @@ describe("loadAccount", () => {
   });
   it("signed out", async () => {
     const auth = { getUser: async (): Promise<UserCheck> => ({ kind: "none" }) };
-    expect(await loadAccount({ available: true, auth, notice: false, log })).toEqual({ kind: "signed_out", googleFailed: false });
-    expect(await loadAccount({ available: true, auth, notice: true, log })).toEqual({ kind: "signed_out", googleFailed: true });
+    expect(await loadAccount({ available: true, proxyCheck: "ok", auth, notice: false, log })).toEqual({ kind: "signed_out", googleFailed: false });
+    expect(await loadAccount({ available: true, proxyCheck: "ok", auth, notice: true, log })).toEqual({ kind: "signed_out", googleFailed: true });
   });
   it("a broken user is signed out", async () => {
-    const r = await loadAccount({ available: true, auth: { getUser: async () => user({ ...U, email: null } as unknown as typeof U) }, notice: false, log });
+    const r = await loadAccount({ available: true, proxyCheck: "ok", auth: { getUser: async () => user({ ...U, email: null } as unknown as typeof U) }, notice: false, log });
     expect(r.kind).toBe("signed_out");
   });
   it("couldn't check: unreachable", async () => {
-    const r = await loadAccount({ available: true, auth: { getUser: async () => ({ kind: "unreachable" }) }, notice: true, log });
+    const r = await loadAccount({ available: true, proxyCheck: "ok", auth: { getUser: async () => ({ kind: "unreachable" }) }, notice: true, log });
     expect(r).toEqual({ kind: "unreachable" });
     expect(log.mock.calls).toEqual([["account_check_failed"]]);
   });
   it("a revoked sign-in is signed out, not couldn't-check", async () => {
-    const r = await loadAccount({ available: true, auth: { getUser: async () => ({ kind: "none" }) }, notice: false, log });
+    const r = await loadAccount({ available: true, proxyCheck: "ok", auth: { getUser: async () => ({ kind: "none" }) }, notice: false, log });
     expect(r.kind).toBe("signed_out");
     expect(log).not.toHaveBeenCalled();
   });
   it("couldn't check: getUser throws", async () => {
-    const r = await loadAccount({ available: true, auth: { getUser: async () => { throw new Error("x"); } }, notice: false, log });
+    const r = await loadAccount({ available: true, proxyCheck: "ok", auth: { getUser: async () => { throw new Error("x"); } }, notice: false, log });
     expect(r).toEqual({ kind: "unreachable" });
+  });
+});
+
+describe("loadAccount never refreshes during render", () => {
+  it.each([["unreachable"], [null], [""], ["OK"]])("R43: proxy check %j shows couldn't-check without asking Supabase", async (proxyCheck) => {
+    const getUser = vi.fn(async (): Promise<UserCheck> => user());
+    const r = await loadAccount({ available: true, proxyCheck, auth: { getUser }, notice: true, log });
+    expect(r).toEqual({ kind: "unreachable" });
+    expect(getUser).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([["account_check_failed"]]);
   });
 });
 

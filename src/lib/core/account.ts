@@ -14,6 +14,10 @@ export const PASSWORD_FAIL_MIN_MS = 1000;
 export const EMAIL_MAX = 254;
 export const PASSWORD_MAX = 1024;
 export const AUTH_TIMEOUT_MS = 5000;
+// Set by the proxy on the request it forwards to /account (any client value is overwritten): "ok"
+// once its sign-in check (and any token refresh) reached Supabase, otherwise "unreachable".
+export const PROXY_CHECK_HEADER = "x-acct-check";
+export type ProxyCheck = "ok" | "unreachable";
 
 export type AccountCookieOptions = { path: "/account"; httpOnly: true; sameSite: "lax"; secure: boolean; maxAge?: number; expires?: Date };
 

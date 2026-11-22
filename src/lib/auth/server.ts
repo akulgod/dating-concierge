@@ -1,11 +1,12 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   GOOGLE_CALLBACK_PATH,
   NOTICE_COOKIE,
   NOTICE_MAX_AGE_S,
   NOTICE_VALUE,
+  PROXY_CHECK_HEADER,
   accountCookieOptions,
   classifyAuthError,
   isAccountCookie,
@@ -100,7 +101,8 @@ export async function setNotice(): Promise<void> {
 }
 
 export async function loadAccountView(): Promise<AccountView> {
-  return loadAccount({ available: accountEnv().available, auth: await authPort(), notice: await readNotice(), log: logEvent });
+  const proxyCheck = (await headers()).get(PROXY_CHECK_HEADER);
+  return loadAccount({ available: accountEnv().available, auth: await authPort(), proxyCheck, notice: await readNotice(), log: logEvent });
 }
 
 export function googleRedirectTo(): string {

@@ -41,14 +41,18 @@ async function attempt(f: () => Promise<boolean>): Promise<boolean> {
   }
 }
 
+// `proxyCheck` is the proxy's PROXY_CHECK_HEADER. The page can't write cookies, so it must never
+// refresh tokens itself: unless the proxy's check (and refresh) reached Supabase, it shows the
+// couldn't-check view without asking Supabase again (R43).
 export async function loadAccount(deps: {
   available: boolean;
   auth: Pick<AuthPort, "getUser"> | null;
+  proxyCheck: string | null;
   notice: boolean;
   log(e: LogEvent): void;
 }): Promise<AccountView> {
   if (!deps.available || deps.auth === null) return { kind: "unavailable" };
-  const r = await check(deps.auth);
+  const r: UserCheck = deps.proxyCheck === "ok" ? await check(deps.auth) : { kind: "unreachable" };
   if (r.kind === "unreachable") {
     deps.log("account_check_failed");
     return { kind: "unreachable" };
