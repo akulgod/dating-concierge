@@ -1,7 +1,7 @@
 # T06: Password sign-in flow
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T04
 Parallel group: C (with T03, T05, T07)
