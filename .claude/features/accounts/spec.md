@@ -21,6 +21,11 @@ An optional account, created and signed into with **Google sign-in only** (D1), 
 - **D8** No data export in this slice; revisit with #14.
 - **D9** The legal points must be resolved before leaving beta, with a legal review then. No legal conclusions here.
 - **D10** No sign-up cap of our own; Supabase Auth's built-in rate limits apply (R30).
+- **D11** What Supabase Auth records on its own (sign-in IP address and user agent, the auth audit log with user ID and email, platform auth logs) is accepted as is and recorded as an exception to principle 1. We add no purge or cleanup code for it. Retention follows Supabase's defaults, and that retention goes on the before-leaving-beta legal review list.
+- **D12** New server-only env var `SUPABASE_PUBLISHABLE_KEY` (approved): set in Vercel Production, `.env.local`, `.env.example` and as a CI placeholder. Never `NEXT_PUBLIC_*`, never sent to the browser.
+- **D13** The Google OAuth app stays in Google's "Testing" mode during beta: only test users added by hand in Google Cloud (up to 100) can sign in. Publishing to all Google users needs a privacy policy link, so it waits for the Privacy Policy and belongs to the before-leaving-beta gate.
+- **D14** Sign-in is off on Vercel preview deployments; production and local only. The real Google sign-in is checked on production after merge.
+- **D15** Google's consent page naming the Supabase project address (`<project>.supabase.co`) instead of "Swipe it out" is accepted for beta, and revisited before leaving beta (Supabase custom domain).
 
 ## Problem & users
 - **Visitor (anonymous, on the landing page):** today there is no way to be recognised across sessions. Issue #14 wants a reusable interests profile, which needs a persistent identity that survives the 7-day session expiry.
@@ -110,7 +115,8 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 
 **Limits and environments**
 - **R30** Sign-in attempts are limited by Supabase Auth's built-in per-IP rate limits (in this repo's local config: 30 sign-ins and sign-ups per 5 minutes per IP, 150 token refreshes per 5 minutes per IP; hosted values as set in the Supabase dashboard, recorded in the plan). Hitting a limit shows the generic failure (R11). The system adds no sign-up cap of its own (D10).
-- **R31** Google sign-in works in production and local development only. On Vercel preview deployments the account area must say sign-in isn't available there (proposed copy) and start no sign-in (Assumption A6).
+- **R31** Google sign-in works in production and local development only (D14). On Vercel preview deployments the account area must say sign-in isn't available there (proposed copy) and start no sign-in.
+- **R32** During beta, only Google accounts on the OAuth app's test-user list can sign in (D13). Any other Google account is refused by Google and must see the generic failure (R11), with no account created.
 
 ## Data & visibility
 | Data | Collected from | Who can see it | Retention / deletion |
@@ -123,14 +129,14 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 | Sign-ins (session and refresh-token records) | Supabase Auth, at sign-in and refresh | Server only | Until sign-out, sign-out everywhere or account deletion |
 | Sign-in cookies (access token, which carries the email and name; refresh token) | Set by our server | Holder's browser only (httpOnly, account area only) | Cleared at sign-out or deletion; otherwise up to the browser's cookie lifetime (A4) |
 | PKCE code verifier cookie | Set by our server at sign-in start | Holder's browser only | Used once at the callback |
-| Supabase Auth's own records: IP address and user agent per sign-in, auth audit log (event, user ID, email), platform auth logs | Supabase Auth, automatically | Project owner in the Supabase dashboard | Not controlled by this feature yet (Open question 1) |
+| Supabase Auth's own records: IP address and user agent per sign-in, auth audit log (event, user ID, email), platform auth logs | Supabase Auth, automatically | Project owner in the Supabase dashboard | Supabase's defaults; accepted as is (D11). Sign-in records go with the account at deletion; the audit log and platform logs are not purged by us. Retention is on the pre-beta legal review list |
 | Google profile photo | Google | Nobody | Never stored (R12) |
 | Google provider tokens | Google | Nobody | Never stored (R13) |
 
 Not collected by our app: phone, password, location, contacts, any Google permission beyond identity, email and name, and any link between account and session.
 
 ## Privacy & safety review
-1. **No personal data:** changes. Accounts add a justified exception (issue #7, needed by #14): the email and name from Google. The photo is stripped (R12), provider tokens are dropped (R13), and our tables hold only the auth user ID (R14). Supabase Auth also keeps IP addresses, user agents and an audit log on its own (Open question 1). Proposed wording below.
+1. **No personal data:** changes. Accounts add a justified exception (issue #7, needed by #14): the email and name from Google. The photo is stripped (R12), provider tokens are dropped (R13), and our tables hold only the auth user ID (R14). Supabase Auth also keeps sign-in IP addresses (approximate location), user agents and an audit log with the email on its own. This is accepted as is and recorded as an exception to principle 1's "no location" (D11). Proposed wording below.
 2. **Nobody sees anyone else's individual swipes:** complies. Accounts are not linked to sessions (R3), so an account can't reveal anyone's swipes, including one's own past ones.
 3. **Results only after everyone finishes:** complies; no session behaviour changes (R2).
 4. **Unguessable links, fixed session size:** complies. No account is needed to join (R2), and accounts don't change capacity or what a visitor sees.
@@ -140,8 +146,8 @@ Not collected by our app: phone, password, location, contacts, any Google permis
 
 **Environment variables and keys** (checked against `src/lib/db/client.ts`, `.env.example` and `@supabase/auth-js`)
 - The browser needs **no** Supabase key and **no** new `NEXT_PUBLIC_*` variable, because sign-in starts and ends on our server (R8).
-- The server-side `@supabase/ssr` client needs the project URL and a key. The URL is the existing `NEXT_PUBLIC_SUPABASE_URL`, which only server code reads today. No client module may reference it, or Next would inline it into the browser bundle (Assumption A7).
-- For the key, the recommendation is the project's **publishable key** as a new **server-only** variable, `SUPABASE_PUBLISHABLE_KEY` (not `NEXT_PUBLIC_*`), set in Vercel Production, `.env.local` and a CI placeholder. A new env var needs the user's OK (Open question 2). The secret key must not be used in the sign-in client, because it bypasses RLS for any data call that client might make.
+- The server-side `@supabase/ssr` client needs the project URL and a key. The URL is the existing `NEXT_PUBLIC_SUPABASE_URL`, which only server code reads today. No client module may reference it, or Next would inline it into the browser bundle (Assumption A6).
+- The key is the project's **publishable key** in a new **server-only** variable, `SUPABASE_PUBLISHABLE_KEY` (D12, approved). It is set in Vercel Production, `.env.local`, `.env.example` and as a CI placeholder; never `NEXT_PUBLIC_*`, never sent to the browser. It isn't needed in Vercel Preview, because sign-in is off there (D14). The secret key must not be used in the sign-in client, because it bypasses RLS for any data call that client might make.
 - Google's OAuth client ID and secret live in the Supabase dashboard (hosted) and, for local sign-in, in the local Supabase config's environment. They are never app env vars. Cloud sessions can't run a real Google sign-in, so tests use fakes and the real flow is a manual check.
 
 **Proposed CLAUDE.md changes** (to apply in the build PR, after approval)
@@ -150,7 +156,8 @@ Not collected by our app: phone, password, location, contacts, any Google permis
   >
   > Sessions need no account. A participant is a random token in an httpOnly cookie, and the database stores only its hash.
 - *Principle 1*, add after the existing exceptions:
-  > - Exception (accounts): an optional account is created only by Google sign-in. Supabase Auth stores the person's email and name from Google (user and identity records). It never stores the Google profile photo (stripped on every sign-in) or Google's tokens. Our own tables reference only the auth user ID and never copy the email or name. Email and name are shown only to the holder on the account page; never sent to OpenAI, Google Places or analytics; never logged or put in a URL; never linked to a session unless a later spec explicitly justifies it. Supabase Auth also records sign-in IP addresses, user agents and an audit log (accounts spec, Open question 1).
+  > - Exception (accounts): an optional account is created only by Google sign-in. Supabase Auth stores the person's email and name from Google (user and identity records). It never stores the Google profile photo (stripped on every sign-in) or Google's tokens. Our own tables reference only the auth user ID and never copy the email or name. Email and name are shown only to the holder on the account page; never sent to OpenAI, Google Places or analytics; never logged or put in a URL; never linked to a session unless a later spec explicitly justifies it.
+  > - Exception (accounts, Supabase Auth records): Supabase Auth itself records each sign-in's IP address (approximate location) and user agent, an auth audit log (events with the user ID and email), and platform auth logs. Accepted as is (accounts D11); we add no purge of our own, and retention follows Supabase's defaults (on the before-leaving-beta legal review list). Sign-in records go with the account at deletion.
 - *Principle 5*, add:
   > - Known exception (accounts): an account and everything tied to it are kept until the holder deletes it, never automatically. Deletion is immediate and permanent, removes the Supabase Auth user and all account-owned data in one operation, and signs out every device. Any feature that ties data to an account must be covered by it. Google keeps its own record that the person signed in to the app, under Google's terms.
 - *Principle 6*, replace "RLS denies everything, and the browser never talks to Supabase." with:
@@ -160,15 +167,18 @@ Not collected by our app: phone, password, location, contacts, any Google permis
 - *Stack*, replace "**Supabase Postgres** (no Supabase Auth)" with:
   > **Supabase Postgres**, plus **Supabase Auth** with the Google provider for accounts only, used from the server through `@supabase/ssr` (accounts spec). All other Supabase Auth methods are off.
 
-  and record `SUPABASE_PUBLISHABLE_KEY` as server-only, like the other keys, if Open question 2 is approved.
+  and add under it:
+  > `SUPABASE_PUBLISHABLE_KEY` is server-only, read only by the sign-in client: set in Vercel Production and `.env.local` (documented in `.env.example`, placeholder in `ci.yml`); never Preview (sign-in is off there), cloud env or `NEXT_PUBLIC_*`, and never sent to the browser. The Google OAuth app is in Google's "Testing" mode (testers added by hand, up to 100) until the Privacy Policy exists.
 - *Out of scope* line: replace "accounts" with "account features beyond Google sign-in, sign-out, the account page and deletion (accounts spec); Apple sign-in". Add Google sign-in (via Supabase Auth) to the list of allowed live APIs.
 - Core-loop R18 ("no account") is superseded for account holders only; add a history line to `core-loop/spec.md`.
 
 **Beta gate: Terms, Privacy and legal points** (D6, D9)
 - "Leaving beta" means the D28 public launch: sharing beyond the owner's personal testers. Principle 5 already blocks it until Terms of Use and Privacy Policy pages exist (real-places launch blocker). Accounts may merge and run in production for personal testers, but before leaving beta the Terms/Privacy pages must also cover accounts: email and name from Google, Supabase Auth as the host, what Supabase records, the sign-in cookies, no automatic deletion, and how to delete. This spec writes no policy text.
-- Google's OAuth consent screen asks for a privacy policy link before an app is published to all Google users. Until then, the OAuth app stays in Google's "Testing" mode, limited to test users added by hand (Assumption A8, Open question 3). That fits the D28 gate.
+- Google's OAuth consent screen asks for a privacy policy link before an app is published to all Google users. Until then, the OAuth app stays in Google's "Testing" mode, limited to test users added by hand, up to 100 (D13, R32). That fits the D28 gate. **Before leaving beta:** publish the OAuth app to all Google users once the Privacy Policy exists.
+- **Before leaving beta:** revisit the consent page naming `<project>.supabase.co` instead of "Swipe it out" (D15), for example with Supabase's custom-domain add-on (paid plan, DNS setup).
 - Legal points to resolve, with a legal review, before leaving beta (no conclusions here):
-  - Whether deletion must also reach Supabase's backups and auth logs, how long they keep data, and how to state that.
+  - Supabase Auth's own records (sign-in IP addresses, user agents, audit log with email, platform auth logs), kept under Supabase's default retention (D11): whether that retention and their survival after account deletion are acceptable, and how to state it.
+  - Whether deletion must also reach Supabase's database backups, how long they keep data, and how to state that.
   - Whether the functional sign-in cookies need consent or only disclosure.
   - A minimum age for accounts.
   - Whether keeping accounts with no automatic deletion (D4) is acceptable as storage limitation.
@@ -234,6 +244,7 @@ Abuse scenarios considered:
 **Limits and environments**
 - **AT32** (R30) Given Supabase Auth's sign-in rate limit is reached for one IP, When another sign-in starts from that IP, Then the generic failure shows; and the plan records the hosted limit values.
 - **AT33** (R31) Given a Vercel preview deployment, When a visitor opens the account area, Then they see "Sign-in isn't available on preview builds." and no redirect to Supabase or Google happens.
+- **AT34** (R32, R11) Given the OAuth app in Testing mode, When a Google account that is not on the test-user list tries to sign in, Then Google refuses it, the account page shows the generic failure, and no account exists; When a listed tester signs in, Then it succeeds. (Manual check on production after merge, D14, together with AT6, AT7, AT9, AT11, AT14, AT17 and AT24 run against real Google.)
 
 ### Traceability
 | Requirement | Acceptance tests |
@@ -248,7 +259,7 @@ Abuse scenarios considered:
 | R8  | AT6, AT10 |
 | R9  | AT6, AT11 |
 | R10 | AT12 |
-| R11 | AT11, AT13, AT32 |
+| R11 | AT11, AT13, AT32, AT34 |
 | R12 | AT14 |
 | R13 | AT15 |
 | R14 | AT16 |
@@ -269,6 +280,7 @@ Abuse scenarios considered:
 | R29 | AT31 |
 | R30 | AT32 |
 | R31 | AT33 |
+| R32 | AT34 |
 
 ## Proposed copy
 - Account area, signed out: title "Your account". Body: "Optional. Save things for next time. We keep your email and name from Google, nothing else, and never link them to your sessions." Button: "Continue with Google" (following Google's sign-in button branding rules). Link back: "Back to start".
