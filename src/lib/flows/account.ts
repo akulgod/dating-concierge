@@ -5,6 +5,7 @@ import {
   providersOf,
   summariseAccount,
   type AccountSummary,
+  type AccountNotice,
   type AccountUser,
   type PasswordCheck,
   type UserCheck,
@@ -23,6 +24,7 @@ export type AccountView =
   | { kind: "unavailable" }
   | { kind: "unreachable" }
   | { kind: "signed_out"; googleFailed: boolean }
+  | { kind: "deleted"; google: boolean }
   | { kind: "signed_in"; account: AccountSummary };
 
 async function check(auth: Pick<AuthPort, "getUser">): Promise<UserCheck> {
@@ -48,20 +50,22 @@ export async function loadAccount(deps: {
   available: boolean;
   auth: Pick<AuthPort, "getUser"> | null;
   proxyCheck: string | null;
-  notice: boolean;
+  notice: AccountNotice;
   log(e: LogEvent): void;
 }): Promise<AccountView> {
   if (!deps.available || deps.auth === null) return { kind: "unavailable" };
   const r: UserCheck = deps.proxyCheck === "ok" ? await check(deps.auth) : { kind: "unreachable" };
-  if (r.kind === "unreachable") {
-    deps.log("account_check_failed");
-    return { kind: "unreachable" };
-  }
   if (r.kind === "user") {
     const account = summariseAccount(r.user);
     if (account) return { kind: "signed_in", account };
   }
-  return { kind: "signed_out", googleFailed: deps.notice };
+  // Just deleted (R32): the confirmation, even if Supabase is down, unless someone is signed in again.
+  if (deps.notice === "deleted" || deps.notice === "deleted_google") return { kind: "deleted", google: deps.notice === "deleted_google" };
+  if (r.kind === "unreachable") {
+    deps.log("account_check_failed");
+    return { kind: "unreachable" };
+  }
+  return { kind: "signed_out", googleFailed: deps.notice === "google_failed" };
 }
 
 export async function handleGoogleStart(deps: {

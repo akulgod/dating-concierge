@@ -7,6 +7,8 @@ export const GOOGLE_CALLBACK_PATH = "/account/google/callback";
 export const ACCOUNT_COOKIE = "acct";
 export const NOTICE_COOKIE = "acct_notice";
 export const NOTICE_VALUE = "google_failed";
+export const NOTICE_DELETED = "deleted";
+export const NOTICE_DELETED_GOOGLE = "deleted_google";
 export const NOTICE_MAX_AGE_S = 30;
 export const PASSWORD_ATTEMPT_LIMIT = 10;
 export const PASSWORD_ATTEMPT_WINDOW_MIN = 15;
@@ -151,6 +153,15 @@ export function summariseAccount(u: { email?: unknown; created_at?: unknown; use
     google: providers.includes("google"),
     password: providers.includes("email"),
   };
+}
+
+// The one-shot notice (acct_notice): a Google sign-in failed, or this browser just deleted its account.
+// Deletion clears the sign-in cookies, which re-renders /account in the action's reply, so the
+// confirmation is rendered by the page from this cookie rather than held in client state.
+export type AccountNotice = "google_failed" | "deleted" | "deleted_google" | null;
+
+export function parseNotice(value: string | undefined): AccountNotice {
+  return value === NOTICE_VALUE || value === NOTICE_DELETED || value === NOTICE_DELETED_GOOGLE ? value : null;
 }
 
 export type PasswordFormState = { failed: boolean };

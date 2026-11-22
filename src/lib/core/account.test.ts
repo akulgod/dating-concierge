@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  accountCookieOptions, isAccountCookie, signInAvailable, isVerifierCookie, shouldClearNotice, canonicalAccountUrl, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
+  accountCookieOptions, isAccountCookie, signInAvailable, isVerifierCookie, parseNotice, shouldClearNotice, canonicalAccountUrl, parsePasswordSignIn, PasswordSignInSchema, attemptKey, failurePadMs,
   isPlausibleAuthCode, isAuthorizeUrl, providersOf, displayName, formatCreated, summariseAccount,
   classifyAuthError, AUTH_TIMEOUT_MS,
 } from "./account";
@@ -65,6 +65,13 @@ describe("shouldClearNotice", () => {
     expect(shouldClearNotice({ method: "GET", headers: h("next-router-prefetch"), cookieNames: ["acct_notice"] })).toBeNull();
     expect(shouldClearNotice({ method: "POST", headers: h(), cookieNames: ["acct_notice"] })).toBeNull();
     expect(shouldClearNotice({ method: "GET", headers: h(), cookieNames: ["acct"] })).toBeNull();
+  });
+});
+
+describe("parseNotice", () => {
+  it("only the three known values", () => {
+    for (const v of ["google_failed", "deleted", "deleted_google"] as const) expect(parseNotice(v)).toBe(v);
+    for (const v of [undefined, "", "DELETED", "deleted ", "x"]) expect(parseNotice(v)).toBeNull();
   });
 });
 

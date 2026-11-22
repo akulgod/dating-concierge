@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ACCOUNT_PATH, attemptKey, type AccountActionState, type PasswordFormState } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
-import { authPort, clearAccountCookies, clearNotice } from "@/lib/auth/server";
+import { authPort, clearAccountCookies, clearNotice, setDeletedNotice } from "@/lib/auth/server";
 import { beginPasswordAttempt, deleteAuthUser, forgetPasswordAttempt, passwordAttemptSecret } from "@/lib/db/accounts";
 import { handleDeleteAccount, handleSignOut } from "@/lib/flows/account";
 import { handlePasswordSignIn } from "@/lib/flows/password-sign-in";
@@ -59,7 +59,9 @@ export async function deleteAccount(_prev: AccountActionState, _fd: FormData): P
   });
   if (r.kind === "signed_out") redirect(ACCOUNT_PATH);
   if (r.kind === "deleted") {
+    // Clearing the cookies re-renders /account in this reply; the page shows the confirmation from the notice.
     const google = r.google;
+    await setDeletedNotice(google);
     return { kind: "deleted", google };
   }
   return { kind: "failed" };

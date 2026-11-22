@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { loadAccountView } from "@/lib/auth/server";
+import { DeletedView } from "./views/deleted";
 import { SignedInView } from "./views/signed-in";
 import { SignedOutView } from "./views/signed-out";
 import { UnavailableView } from "./views/unavailable";
@@ -32,5 +33,7 @@ async function AccountScreen() {
       return <SignedOutView googleFailed={v.googleFailed} />;
     case "signed_in":
       return <SignedInView account={v.account} />;
+    case "deleted":
+      return <DeletedView google={v.google} />;
   }
 }

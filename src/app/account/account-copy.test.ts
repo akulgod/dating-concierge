@@ -111,12 +111,26 @@ describe("account copy", () => {
       "Delete your account?",
       "This permanently deletes your account and everything saved in it, and signs you out on every device. It can't be undone. Sessions you're in aren't affected.",
       "Keep my account",
+      "Deleting…",
+    ]) expect(a).toContain(t);
+    const d = read("views/deleted.tsx");
+    for (const t of [
       "Your account is deleted.",
       "We no longer have your email or name.",
       "The app may still be listed under third-party connections in your Google Account; you can remove it there.",
       "Back to start",
-      "Deleting…",
-    ]) expect(a).toContain(t);
+    ]) expect(d).toContain(t);
+  });
+
+  it("AT31/R32: the deleted confirmation is rendered by the page from the notice", () => {
+    expect(read("page.tsx")).toMatch(/case "deleted":\s*return <DeletedView google=\{v\.google\} \/>;/);
+    const d = read("views/deleted.tsx");
+    expect(d).not.toContain('"use client"');
+    expect(d).not.toMatch(/\bon[A-Z]/);
+    const actions = read("actions.ts");
+    const del = actions.slice(actions.indexOf("export async function deleteAccount"));
+    expect(del.indexOf("await setDeletedNotice(google);")).toBeGreaterThan(-1);
+    expect(del.indexOf("await setDeletedNotice(google);")).toBeLessThan(del.indexOf('return { kind: "deleted", google }'));
   });
 
   it("AT38: deletion failure copy", () => {

@@ -4,12 +4,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   GOOGLE_CALLBACK_PATH,
   NOTICE_COOKIE,
+  NOTICE_DELETED,
+  NOTICE_DELETED_GOOGLE,
   NOTICE_MAX_AGE_S,
   NOTICE_VALUE,
   PROXY_CHECK_HEADER,
   accountCookieOptions,
   classifyAuthError,
   isAccountCookie,
+  parseNotice,
+  type AccountNotice,
   type PasswordCheck,
   type UserCheck,
 } from "@/lib/core/account";
@@ -90,14 +94,23 @@ export async function clearAccountCookies(): Promise<void> {
   }
 }
 
-export async function readNotice(): Promise<boolean> {
+export async function readNotice(): Promise<AccountNotice> {
   const store = await cookies();
-  return store.get(NOTICE_COOKIE)?.value === NOTICE_VALUE;
+  return parseNotice(store.get(NOTICE_COOKIE)?.value);
 }
 
-export async function setNotice(): Promise<void> {
+export async function setNotice(value: string = NOTICE_VALUE): Promise<void> {
   const store = await cookies();
-  store.set(NOTICE_COOKIE, NOTICE_VALUE, accountCookieOptions({ maxAge: NOTICE_MAX_AGE_S }, accountEnv().secure));
+  store.set(NOTICE_COOKIE, value, accountCookieOptions({ maxAge: NOTICE_MAX_AGE_S }, accountEnv().secure));
+}
+
+// Never throws: the account is already deleted, and the action must still reply.
+export async function setDeletedNotice(google: boolean): Promise<void> {
+  try {
+    await setNotice(google ? NOTICE_DELETED_GOOGLE : NOTICE_DELETED);
+  } catch {
+    // ignored: the page then shows the signed-out view
+  }
 }
 
 export async function clearNotice(): Promise<void> {

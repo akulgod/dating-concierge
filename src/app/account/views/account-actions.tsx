@@ -3,7 +3,8 @@
 import { useActionState, useState, type ReactNode } from "react";
 import { deleteAccount, signOut, signOutEverywhere } from "@/app/account/actions";
 import type { AccountActionState } from "@/lib/core/account";
-import { DangerButton, PrimaryLink, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { DangerButton, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { DeletedView } from "./deleted";
 
 const idle: AccountActionState = { kind: "idle" };
 
@@ -13,19 +14,8 @@ export function AccountActions({ children }: { google: boolean; children: ReactN
   const [delState, delAction, delPending] = useActionState(deleteAccount, idle);
   const [confirming, setConfirming] = useState(false);
 
-  if (delState.kind === "deleted") {
-    return (
-      <div className="flex w-full flex-col items-center gap-4">
-        <ScreenHeader title="Your account is deleted." subtitle="We no longer have your email or name." />
-        {delState.google && (
-          <p className="text-body text-ink-muted">
-            The app may still be listed under third-party connections in your Google Account; you can remove it there.
-          </p>
-        )}
-        <PrimaryLink href="/">Back to start</PrimaryLink>
-      </div>
-    );
-  }
+  // Normally the page has already re-rendered as the deleted view (from the notice cookie).
+  if (delState.kind === "deleted") return <DeletedView google={delState.google} />;
 
   if (confirming) {
     return (
