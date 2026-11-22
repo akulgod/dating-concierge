@@ -1,7 +1,7 @@
 # T00b: Sync the refreshed tokens into globals.css
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T00
 Parallel group: B (with T02, T04)
@@ -40,3 +40,4 @@ After this task, every token T00 added to `tokens.json` exists in `src/app/globa
 - Components (T10, T11), the snapshot itself (T00).
 
 ## Notes / blocked reason
+- Also touched `src/app/design-tokens.test.ts`: its hardcoded token count 29 became 32 (three Google tokens added). Build passed.
