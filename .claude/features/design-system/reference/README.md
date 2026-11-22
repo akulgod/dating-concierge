@@ -6,8 +6,11 @@ Snapshot taken: 2026-11-12 (refreshed with PickTile and TextField, deck behaviou
 
 Refreshed 2026-11-21 for `real-places`: the `attribution` colour token, the Google Maps logo files in `assets/google-maps/`, a "Google attribution and place cards" section in `brand-book.md`, and seven component docs: `PlaceCard` (ok, loading and couldn't-load states), `PlaceResultRow` (ok and couldn't-load), `PlacePhoto`, `GoogleMapsLogo`, `GoogleMapsText`, `PhotoCredit` and `GoogleLink`. These are docs only: the reference implementation (`bundle.*`, `index.d.ts`) doesn't include them.
 
+Refreshed 2026-11-22 for `accounts`: the `google-fill`, `google-stroke` and `google-text` colour tokens (from Google's Sign in with Google branding guidelines), Google's standard-colour G logo files in `assets/google/`, an "Accounts" section in `brand-book.md`, a new `GoogleSignInButton` component doc (light and dark), a `danger` variant in `Button.md`, a password-field line in `TextField.md`, and a wider usage note on the `danger` token. These are docs and tokens only: the reference implementation (`bundle.*`, `index.d.ts`) doesn't include them.
+
 - `brand-book.md`: the usage rules (voice, colour, type, spacing, shape, motion, iconography, accessibility).
 - `tokens.json`: every token, with light and dark values and a usage note. Colour values are hex or oklch, and `{name}` is an alias of another token.
-- `components/<Name>.md`: guidelines for each of the seventeen components.
+- `components/<Name>.md`: guidelines for each of the eighteen components.
 - `assets/google-maps/`: Google's official Google Maps logo files, unmodified, with their source and hashes in its `README.md`.
+- `assets/google/`: Google's official standard-colour G logo for the Sign in with Google button, unmodified, with its source, hashes and Google's usage rules in its `README.md`.
 - `components/bundle.css`, `bundle.js`, `index.d.ts`: the reference implementation the previews run (plain CSS + React.createElement). Port it to the app's Tailwind/TSX conventions; don't load it at runtime.

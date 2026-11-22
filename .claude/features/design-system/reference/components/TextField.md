@@ -9,3 +9,4 @@ A labelled text box with an optional help line, such as "Anything specific? (opt
 - On focus, the border turns `ink` and the 3px `focus` ring appears outside it.
 - Mark optional fields with "(optional)" in the label, never with an asterisk on required ones.
 - Show errors below the form in `danger` text with `role="alert"`, not inside the field.
+- A password field is the same one-line text input (`multiline={false}`) with `type="password"`, in the same style; nothing shows or hints at the password (`PasswordInput`, accounts T10).

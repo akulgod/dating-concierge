@@ -1,7 +1,7 @@
 # T00: Design snapshot refresh for accounts
 
 Feature: accounts
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- Google's sign-in branding guidelines have to be read and applied with judgment (theme choice, sizes, padding, logo use, wording) to fit the snapshot's tokens and components -->
 Depends on: none
 Parallel group: A (with T01)
@@ -58,12 +58,22 @@ T00b then syncs the new tokens into `globals.css`; T10 and T11 build the compone
 - `npm test`: only the expected `design-tokens.test.ts` cases fail (listed in *Notes*).
 
 ## Done when
-- [ ] Guidelines read and recorded (URL, date, quoted rules); the logo is the official asset, unmodified, with its hash
-- [ ] `GoogleSignInButton.md`, the danger variant in `Button.md`, the brand-book section, the README line, and the tokens with light and dark values
-- [ ] One commit on the feature branch: `T00: Design snapshot refresh for accounts`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] Guidelines read and recorded (URL, date, quoted rules); the logo is the official asset, unmodified, with its hash
+- [x] `GoogleSignInButton.md`, the danger variant in `Button.md`, the brand-book section, the README line, and the tokens with light and dark values
+- [x] One commit on the feature branch: `T00: Design snapshot refresh for accounts`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - `globals.css` (T00b), any component code (T10, T11), `bundle.*`.
 
 ## Notes / blocked reason
+- **Sources (read 2026-11-22):** https://developers.google.com/identity/branding-guidelines (no redirect; "Last updated 2026-07-07 UTC"), its `.md.txt` copy, its embedded HTML-button configurator frame, and the asset bundle https://developers.google.com/static/identity/images/signin-assets.zip (SHA-256 `ba884069…1c1da1`). Details, hashes and quoted rules are in `assets/google/README.md`.
+- **Deviation, logo file:** the bundle holds only whole buttons, with no standalone G. The file to use is `assets/google/g-logo.png`, the standalone "Google G icon" image on the guidelines page itself (same gradient super G as the bundle, 200×204). The bundle's light and dark icon-only pill SVGs are also committed unmodified, as reference only: they show the G is identical in both themes. They aren't used, because their gradient is a `foreignObject` holding a CSS `conic-gradient`, which `<img>` rendering doesn't reliably support. T10 copies only `g-logo.png` to `public/google/`, sized 20px wide with height auto, `alt=""`.
+- **Judgment calls in `GoogleSignInButton.md`:**
+  - **Font:** the guidelines say "The button font is Google Sans Medium" and say nothing about substitution. Google's own configurator falls back to `'Roboto', arial, sans-serif`. Per the plan, the label uses Bricolage at `button`. Risk: Google's app-verification review could object. Fallback: self-host Google Sans via `next/font/google` (it's in Next's font list), which needs the user's OK.
+  - **Size:** the button is 48px tall and full width, and the G stays at Google's fixed 20px. The G and label are one centred group with a 10px gap (Google's "center logo" option), with at least 12px of edge padding.
+  - **Dark background:** the guidelines' text says the G must "appear on a white background", but Google's own dark assets put it on #131314. We follow the official dark assets.
+  - **States:** pressed is scale 0.95, with no hover and no overlay. The button is never disabled or pending.
+- **Tokens:** `google-fill`, `google-stroke` and `google-text` are added, each with light and dark values, the quoted guideline line, and contrast figures. The `danger` button reuses `danger` (4.6:1 and 7.1:1 on `surface`), so no new token. `danger`'s usage note is widened, and so is the brand book's Colour line on `danger`.
+- **`npm test`:** only `src/app/design-tokens.test.ts > design tokens > AT1: every colour and shadow token matches tokens.json in light and dark` fails, on the six `google-*` values (light and dark) missing from `globals.css`. T00b fixes it. Everything else passes (1123 tests). `npm run check` is green; its 2 lint warnings are pre-existing, in `bundle.js`.
+- **Files touched:** only `.claude/features/design-system/reference/` and this file. `bundle.*` and `index.d.ts` are unchanged.
