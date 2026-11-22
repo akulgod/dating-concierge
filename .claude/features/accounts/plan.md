@@ -93,7 +93,7 @@ On top of the current branch (plan-setup, area-autocomplete). Builds on, unchang
 Supabase Auth runs only on our server.
 - **Server client:** `@supabase/ssr` is wrapped in `makeAccountClient` (`src/lib/auth/supabase.ts`), with the publishable key read only by `src/lib/auth/env.ts`. Every cookie it writes is forced to `acct*`, `path=/account`, httpOnly, SameSite=Lax and Secure in production.
 - **Proxy:** `src/proxy.ts` (Next 16's middleware) matches exactly `/account`. It refreshes the tokens there, so rotation never happens during a Server Component render. No other route runs it, and no session code imports `src/lib/auth`.
-- **Google sign-in:** a `POST /account/google` Route Handler calls `signInWithOAuth` (PKCE, `skipBrowserRedirect`), which writes the verifier cookie, then 303s to Supabase's authorize URL. `GET /account/google/callback` exchanges the code, immediately refreshes (fresh JWT and user from the database, no Google tokens) and 303s to `/account` with no query. On any failure it sets a 30-second `acct_notice` cookie that makes `/account` show the generic message.
+- **Google sign-in:** a `POST /account/google` Route Handler calls `signInWithOAuth` (PKCE, `skipBrowserRedirect`), which writes the verifier cookie, then 303s to Supabase's authorize URL. `GET /account/google/callback` exchanges the code, immediately refreshes (fresh JWT and user from the database, no Google tokens) and 303s to `/account` with no query. On any failure it sets the one-shot `acct_notice` cookie (`google_failed`, at most 30 s) that makes `/account` show the generic message; the proxy clears it on the page load that shows it. The callback acts only when this browser holds a PKCE verifier cookie, and the start redirects to the canonical host first (see *Review fixes*).
 - **Password sign-in:** a Server Action on `/account` runs `handlePasswordSignIn`. It validates the input, reserves an attempt in `password_attempts` (an atomic Postgres function: at most 10 per HMAC'd email per 15 minutes), calls `signInWithPassword` and pads every failure to at least 1 s, returning one identical `{ failed: true }`.
 - **Account page:** `/account` is a static shell with a Suspense child that calls `getUser()` (R24) and shows one of four views: preview/unavailable, signed out, couldn't check (Supabase Auth unreachable: "Couldn't load your account right now. Please try again." with a retry, cookies untouched), or signed in (email, name or "No name", created date, notes, Sign out, Sign out on all devices, Delete).
 - **Deletion:** a Server Action re-checks the user, then calls `auth.admin.deleteUser` with the existing secret-key client, which removes the user, identities and sessions in one statement (future tables reference `auth.users(id) on delete cascade`). It then clears the cookies and returns the confirmation state.
@@ -212,7 +212,8 @@ No action takes a user id, email or session id from the client. Deletion and sig
 | `GOOGLE_START_PATH` | `"/account/google"` | R9 |
 | `GOOGLE_CALLBACK_PATH` | `"/account/google/callback"` | R9 |
 | `ACCOUNT_COOKIE` | `"acct"` (storage key: cookies `acct`, `acct.N`, `acct-code-verifier`) | R23, A2 |
-| `NOTICE_COOKIE` / `NOTICE_VALUE` / `NOTICE_MAX_AGE_S` | `"acct_notice"` / `"google_failed"` / `30` | R11, R12 |
+| `NOTICE_COOKIE` / `NOTICE_VALUE` / `NOTICE_DELETED` / `NOTICE_DELETED_GOOGLE` / `NOTICE_MAX_AGE_S` | `"acct_notice"` / `"google_failed"` / `"deleted"` / `"deleted_google"` / `30` (a ceiling; normally cleared on the next page load) | R11, R12, R32 |
+| `PROXY_CHECK_HEADER` / `ProxyCheck` | `"x-acct-check"` / `"ok" \| "unreachable"` (set by the proxy on the forwarded request, overwriting any client value) | R24, R43 |
 | `PASSWORD_ATTEMPT_LIMIT` / `PASSWORD_ATTEMPT_WINDOW_MIN` | `10` / `15` (also in SQL; pgTAP pins them) | A11 |
 | `PASSWORD_FAIL_MIN_MS` | `1000` | R18, P8 |
 | `EMAIL_MAX` / `PASSWORD_MAX` | `254` / `1024` | R18 |
@@ -243,9 +244,9 @@ export const AUTH_TIMEOUT_MS = 5000;
 ```
 Rules:
 - `accountCookieOptions(base, secure)` returns exactly `{ path: "/account", httpOnly: true, sameSite: "lax", secure }`, plus `maxAge` if `base?.maxAge` is a number and `expires` if `base?.expires` is a Date. Every other key (`domain`, `partitioned`, `priority`, `sameSite: "none"`, `httpOnly: false`, `path: "/"`) is dropped.
-- `isAccountCookie(name)`: `/^acct(?:-code-verifier)?(?:\.\d{1,3})?$/`. `acct_notice` doesn't match; it's handled separately.
+- `isAccountCookie(name)` (as built): `/^acct(?:-code-verifier|-flows-code-verifier|-flow-[A-Za-z0-9_-]{8,64}-code-verifier)?(?:\.\d{1,3})?$/`. `acct_notice` doesn't match; it's handled separately. `isVerifierCookie(name)` = an account cookie ending in `-code-verifier` (any chunk).
 - `signInAvailable`: `false` if `vercelEnv === "preview"`, `false` if `url` or `key` is missing or empty, else `true` (R40, P10).
-- `parsePasswordSignIn`:
+- `parsePasswordSignIn` (as built: `PasswordSignInSchema.safeParse`, a Zod object with the same rules, exported from `account.ts`):
   - `email` must be a string. Trim and lowercase it; it must be 3–254 chars and match `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`.
   - `password` must be a string of 1–1024 chars, not trimmed.
   - Anything else → `null`.
@@ -288,8 +289,8 @@ Rules:
   - `signOut(scope)` → `!(await c.auth.signOut({ scope })).error`.
   - `signInWithPassword(email, password)` → `!(await c.auth.signInWithPassword({ email, password })).error`.
 - `clearAccountCookies()`: for every `store.getAll()` cookie where `isAccountCookie(name)`: `store.set(name, "", accountCookieOptions({ maxAge: 0 }, secure))`.
-- `readNotice(): Promise<boolean>`: the value of `NOTICE_COOKIE` equals `NOTICE_VALUE`. `setNotice()`: `store.set(NOTICE_COOKIE, NOTICE_VALUE, accountCookieOptions({ maxAge: 30 }, secure))`.
-- `loadAccountView(): Promise<AccountView>` = `loadAccount({ available, auth: port, notice: await readNotice(), log: logEvent })` (T07's flow).
+- `readNotice(): Promise<AccountNotice>` = `parseNotice(store.get(NOTICE_COOKIE)?.value)` (`"google_failed" | "deleted" | "deleted_google" | null`). `setNotice(value = NOTICE_VALUE)`: `store.set(NOTICE_COOKIE, value, accountCookieOptions({ maxAge: 30 }, secure))`. `setDeletedNotice(google)` sets `deleted` / `deleted_google` and never throws. `clearNotice()` expires it if present (called by the success paths: password sign-in, both sign-outs, a successful callback).
+- `loadAccountView(): Promise<AccountView>` = `loadAccount({ available, auth: port, proxyCheck: (await headers()).get(PROXY_CHECK_HEADER), notice: await readNotice(), log: logEvent })` (T07's flow).
 - `googleRedirectTo()` = `` `${siteUrl}${GOOGLE_CALLBACK_PATH}` `` (siteUrl without a trailing slash).
 
 ### Data layer (T08), `src/lib/db/accounts.ts` (`server-only`)
@@ -305,6 +306,7 @@ Rules:
   - `setAll`: set each cookie on `request.cookies` (name/value), then `response = NextResponse.next({ request })` and `response.cookies.set(name, value, options)` for each.
 
   Then `await client.auth.getUser()` and return `response`. Everything is wrapped in try/catch → `NextResponse.next()`. No logging.
+- **As built (review fix ef2352e, 783b40b):** the proxy collects the cookies `setAll` writes, classifies `getUser()`'s error with `classifyAuthError`, and sets the forwarded request header `x-acct-check` to `ok` or `unreachable` (always overwriting any client-sent value). Then it builds one `NextResponse.next({ request })` carrying the written cookies. The page calls `getUser()` only when the header is `ok`, so tokens never refresh during render; otherwise it shows the couldn't-check view. On a `GET` page load that isn't a prefetch (`shouldClearNotice`), the response also expires `acct_notice`; the page still reads it from this request.
 - No other proxy or middleware file exists (A2).
 
 ### Flows (DI, no `server-only`, no db imports)
@@ -327,9 +329,9 @@ export async function handlePasswordSignIn(deps: PasswordSignInDeps, input: { em
 2. `!available` → `fail()`, with no other dependency called and nothing logged.
 3. `p = parsePasswordSignIn(input)`; `null` → `fail()` (no Supabase call, no attempt recorded, nothing logged).
 4. `id = await beginAttempt(keyFor(p.email))`. A throw → log `account_attempts_failed`, `fail()` (fail closed). `null` → log `account_password_limited`, `fail()`, with no Supabase call.
-5. `ok = await signIn(p.email, p.password)` (a throw → `false`).
-6. `ok`: `await forgetAttempt(id)`; a throw → log `account_attempts_failed`, still a success. Return `{ ok: true }` with no padding.
-7. `!ok`: log `account_password_failed`, `fail()`.
+5. `r = await signIn(p.email, p.password)`: a `PasswordCheck` (`"ok" | "invalid" | "unreachable"`; a throw → `unreachable`). The adapter maps a Supabase error with `classifyAuthError` (`none` → `invalid`, else `unreachable`).
+6. `ok` or `unreachable`: `await forgetAttempt(id)` (a throw → log `account_attempts_failed`), so an outage never counts toward the lock.
+7. `ok` → `{ ok: true }` with no padding. `invalid` → log `account_password_failed`, `fail()`. `unreachable` → log `account_password_unreachable`, `fail()` (the same reply).
 
 Every failure returns a fresh `{ ok: false }` with nothing else in it (R18, AT22).
 
@@ -342,7 +344,7 @@ export type AuthPort = {
   exchangeCode(code: string): Promise<boolean>;
   refresh(): Promise<boolean>;
   signOut(scope: "local" | "global"): Promise<boolean>;
-  signInWithPassword(email: string, password: string): Promise<boolean>;
+  signInWithPassword(email: string, password: string): Promise<PasswordCheck>;
 };
 export type AccountView = { kind: "unavailable" } | { kind: "unreachable" } | { kind: "signed_out"; googleFailed: boolean } | { kind: "signed_in"; account: AccountSummary };
 export async function loadAccount(deps: { available: boolean; auth: Pick<AuthPort, "getUser"> | null; notice: boolean; log(e: LogEvent): void }): Promise<AccountView>;
@@ -362,6 +364,7 @@ export async function handleDeleteAccount(deps: { auth: Pick<AuthPort, "getUser"
   - Else `redirect` to `url`.
 - `handleGoogleCallback`:
   - `!available` or no auth → `unavailable` (no call).
+  - No PKCE verifier cookie in the request (`hasVerifier: false`, via `isVerifierCookie`) → log `account_google_failed`, `failed`, **with no sign-out and no cookie clearing**: this browser didn't start the flow (for example a cross-site link), so an existing sign-in is left alone.
   - If `isPlausibleAuthCode(code)` and `await exchangeCode(code)` and `await refresh()` (each throw → false, short-circuiting) → `signed_in`.
   - Otherwise: `await signOut("local")` (result and throw ignored), `await clearCookies()` (throw ignored), log `account_google_failed`, `failed`.
   - It takes only the code. The `error` and `error_description` params are never read (R11).
@@ -501,7 +504,7 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
   6. Supabase → Google provider: client ID and secret. Authentication → URL Configuration: Site URL `https://dating-concierge-psi.vercel.app`; Redirect URLs **exactly** `https://dating-concierge-psi.vercel.app/account/google/callback` (remove any wildcard).
   7. Authentication → Rate Limits: read and record the values (T13 Notes, R39).
   8. Vercel → `SUPABASE_PUBLISHABLE_KEY` in Production only.
-  9. Merge, then run the production manual checks P1–P16 and P7a (T13).
+  9. Merge, then run the production manual checks P1–P16, P7a, P17 and P18 (T13 and *Review fixes*).
 - **Local Google sign-in** (optional, owner): a Google OAuth client with redirect URI `http://127.0.0.1:55321/auth/v1/callback`, and `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `_SECRET` exported in the shell before `npx supabase start`. These are never app env vars.
 
 ## Decisions & risks
@@ -516,7 +519,7 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
   - Reserve-then-forget, atomic under an advisory lock: concurrent guesses can't exceed 10.
   - If the limiter's storage fails, sign-in fails closed.
 - **P8: Every password failure is padded to ≥ 1 s.** Why: GoTrue answers an unknown email faster than a wrong password (no bcrypt). Without the pad that's measurable (tens of ms), and the spec asks the plan to note it. With the pad the residual difference is only outliers above 1 s.
-- **P9: Google start is a POST Route Handler (a plain HTML form, works pre-hydration); the callback is a GET Route Handler.** A 30 s httpOnly `acct_notice` cookie carries "failed" to `/account` without a query parameter (R11). It can't be cleared during render, so a reload within 30 s shows the message again. That's accepted.
+- **P9: Google start is a POST Route Handler (a plain HTML form, works pre-hydration); the callback is a GET Route Handler.** A one-shot httpOnly `acct_notice` cookie (`google_failed`, `deleted` or `deleted_google`, max 30 s) carries the outcome to `/account` without a query parameter (R11, R32). The proxy clears it on the page load that shows it, and the success actions clear it, so it doesn't reappear on reload (this replaces the earlier accepted "reappears for 30 s"). The deletion confirmation is rendered by the page (`views/deleted.tsx`) from this notice, so it survives the re-render that clearing the sign-in cookies causes.
 - **P10: Sign-in is available iff not `VERCEL_ENV=preview` and both URL and key are set.** Locally or in CI without the key, the account area shows the preview message too (a dev-only state; no new copy).
 - **P11: The created date is `en-GB`, UTC** ("22 November 2026"). Near midnight it can differ from the holder's local date by one day; accepted.
 - **P12: Analytics URLs drop query and fragment**, a small widening of principle 7 (recorded in CLAUDE.md).
@@ -526,8 +529,24 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
 - **P16: The landing "Account" link has `prefetch={false}`.**
 - **R10 as amended (user decision 2026-11-22): no compensating delete.** Supabase creates the auth user in its own `/auth/v1/callback`, before our exchange. If our exchange fails after Google approved (missing or foreign verifier, expired code, Supabase down between the two steps), a never-signed-in user (`last_sign_in_at` null) may remain, and the next sign-in reaches it. Consent denied or cancelled creates nothing.
 - **Risk:** the shared-IP limit lets one flood block all sign-ins for up to 5 minutes (beta-accepted, above).
+- **Risk (accepted by the user for beta, 2026-11-22):** during a Supabase outage, auth-js's refresh retries can stall an `/account` load for up to about 30 s before it shows the couldn't-check view.
+- **Risk (accepted by the user for beta, 2026-11-22):** a 429 on refresh while the access token is expired makes auth-js drop the session, so that person is signed out and has to sign in again.
 - **Risk:** the triggers depend on Supabase-internal tables. A Supabase upgrade that renames columns would break `db push` or sign-in loudly; pgTAP runs locally on every DB change.
 - **Risk:** a Google account not on the test-user list usually gets Google's own "access blocked" page and never returns to our callback (the amended AT46 records which). No account is created either way.
+
+## Review fixes (2026-11-22, `fc6afaa..394b61d` on `feat/accounts`)
+- **Password input** is validated by `PasswordSignInSchema` (Zod) in `src/lib/core/account.ts`; `parsePasswordSignIn` wraps it.
+- **An unreachable password attempt isn't counted:** `signInWithPassword` returns `PasswordCheck`, and on `unreachable` the reserved attempt is forgotten and `account_password_unreachable` is logged. The reply is the same generic failure.
+- **The callback acts only with a PKCE verifier cookie** (`isVerifierCookie`); without one it shows the generic failure and leaves any existing sign-in untouched.
+- **Canonical host:** `POST /account/google` on a host other than `NEXT_PUBLIC_SITE_URL`'s origin 303s to the canonical `/account` (`canonicalAccountUrl`) and starts nothing, because the verifier cookie must live on the host the callback returns to.
+- **No refresh during render:** the proxy's `x-acct-check` header (`ok` / `unreachable`); the page calls `getUser()` only on `ok`.
+- **One-shot notice:** `acct_notice` values `google_failed`, `deleted`, `deleted_google`, cleared by the proxy and the success actions; `readNotice` returns an `AccountNotice` and `parseNotice` validates it. `loadAccount` adds a `deleted` view (`views/deleted.tsx`), shown even during an outage unless someone is signed in again.
+- **Client helpers** in `src/lib/core/account-client.ts` (no Node imports): `guardSubmit` (a ref guard, so two taps submit once; used by the password form and all three account forms) and `deleteFailureVisible` (a delete failure shows only if it came after the confirmation was reopened). Sign-out buttons and "Delete account" are disabled while a sign-out is pending.
+
+Manual checks added by the review (in the PR, with T13's list):
+- **L12 Delete confirmation stays (AT34, AT35):** sign in, Delete account → Delete account. The deleted confirmation shows and stays after the action's re-render; a reload then shows signed out (the notice was cleared).
+- **L13 / P17 Cancel Google sign-in (AT13):** Continue with Google, then cancel on Google's page. You get `/account` with "Sign-in didn't work. Please try again.", signed out. A reload shows the plain signed-out view (no message).
+- **P18 Non-canonical host (canonical-host fix):** on a Vercel deployment URL other than the production domain (or locally `http://127.0.0.1:3000` when `NEXT_PUBLIC_SITE_URL` is `http://localhost:3000`), click Continue with Google. You land on the canonical `/account`, no Google page opens, and clicking again there starts sign-in normally.
 
 ## Acceptance test mapping
 Manual checks: **L#** = local (dev server plus local Supabase, password accounts; written out in T13), **P#** = production after merge (D14; written out in T13). All go in the PR.
