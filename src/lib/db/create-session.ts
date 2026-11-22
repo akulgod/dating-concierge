@@ -1,5 +1,6 @@
 import "server-only";
 import type { AreaToStore, StoredArea } from "@/lib/flows/create-session";
+import type { SetupAnswers } from "@/lib/core/setup";
 import { db } from "./client";
 
 // Writes for createSession (src/app/actions.ts). Kept apart from sessions.ts
@@ -9,11 +10,16 @@ import { db } from "./client";
 export async function insertSession(row: {
   code: string;
   area: AreaToStore | null;
+  setup: SetupAnswers;
 }): Promise<{ id: string } | "code_taken"> {
-  const { code, area } = row;
+  const { code, area, setup } = row;
   const insert = {
     code,
     chip_set: "places",
+    occasion: setup.occasion,
+    ...(setup.time
+      ? { time_block: setup.time.block, time_start: setup.time.start, time_end: setup.time.end }
+      : {}),
     ...(area
       ? {
         area_text: area.text,

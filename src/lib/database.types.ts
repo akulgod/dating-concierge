@@ -226,8 +226,12 @@ export type Database = {
           deck: string[] | null;
           expires_at: string;
           id: string;
+          occasion: string | null;
           pool_claimed_at: string | null;
           pool_status: string | null;
+          time_block: string | null;
+          time_end: number | null;
+          time_start: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -244,8 +248,12 @@ export type Database = {
           deck?: string[] | null;
           expires_at?: string;
           id?: string;
+          occasion?: string | null;
           pool_claimed_at?: string | null;
           pool_status?: string | null;
+          time_block?: string | null;
+          time_end?: number | null;
+          time_start?: number | null;
         };
         Update: {
           area_bounds_at?: string | null;
@@ -261,8 +269,12 @@ export type Database = {
           deck?: string[] | null;
           expires_at?: string;
           id?: string;
+          occasion?: string | null;
           pool_claimed_at?: string | null;
           pool_status?: string | null;
+          time_block?: string | null;
+          time_end?: number | null;
+          time_start?: number | null;
         };
         Relationships: [];
       };

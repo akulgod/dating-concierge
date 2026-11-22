@@ -1,4 +1,6 @@
-import { StartButton } from "@/app/start-button";
+import { SetupLauncher } from "@/app/setup/setup-flow";
+import { SummaryLine } from "./summary-line";
+import type { SetupPrefill } from "@/lib/core/setup";
 import type { DeckActivity } from "@/lib/db/swipes";
 import { NUDGE_RESULTS_MESSAGE } from "@/lib/core/nudge";
 import type { PlaceView } from "@/lib/core/place-view";
@@ -102,6 +104,8 @@ export function ResultsView({
   places,
   nudge,
   area,
+  prefill,
+  summary,
 }: {
   code: string;
   matches: DeckActivity[];
@@ -109,13 +113,17 @@ export function ResultsView({
   places: { matches: PlaceView[]; nearMisses: PlaceView[] } | null;
   nudge: boolean;
   area: string | null;
+  prefill: SetupPrefill;
+  summary: string | null;
 }) {
+  const summaryEl = summary ? <SummaryLine text={summary} /> : null;
   const hasMatches = places ? places.matches.length > 0 : matches.length > 0;
   const hasNearMisses = places ? places.nearMisses.length > 0 : nearMisses.length > 0;
   const areaLine = area ? <p className="text-body text-ink-muted">Ideas around {area}</p> : null;
   if (hasMatches) {
     return (
-      <>
+      <SetupLauncher label="Start a new one" variant="secondary" fromCode={code} prefill={prefill}>
+        {summaryEl}
         <ScreenHeader emoji="🎉" title="You both said yes to:" />
         {areaLine}
         {places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
@@ -127,12 +135,12 @@ export function ResultsView({
             variant="secondary"
           />
         )}
-        <StartButton label="Start a new one" fromCode={code} variant="secondary" />
-      </>
+      </SetupLauncher>
     );
   }
   return (
-    <>
+    <SetupLauncher label="Swipe again" variant="primary" fromCode={code} prefill={prefill}>
+      {summaryEl}
       <ScreenHeader
         emoji="🤏"
         title="No perfect match this time."
@@ -159,7 +167,6 @@ export function ResultsView({
           variant="secondary"
         />
       )}
-      <StartButton label="Swipe again" fromCode={code} />
-    </>
+    </SetupLauncher>
   );
 }

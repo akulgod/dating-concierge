@@ -29,15 +29,19 @@ describe("landing area field", () => {
     expect(form).toContain('name="area"');
   });
 
-  it("page uses the form", () => {
+  it("landing opens the setup", () => {
     const page = read("./page.tsx");
-    expect(page).toContain("<CreateForm />");
+    expect(page).toContain('<SetupLauncher label="Start"');
+    expect(page).not.toContain("<CreateForm");
     expect(page).not.toContain("<StartButton");
   });
 
+  it("Where step posts the answers", () => {
+    for (const t of ['type="hidden"', 'name="fromCode"', "Object.entries(fields)", "onBack"]) expect(form).toContain(t);
+  });
+
   it("fromCode is a hidden input", () => {
-    const btn = read("./start-button.tsx");
-    expect(btn).toContain('name="fromCode"');
-    expect(btn).toContain('type="hidden"');
+    expect(form).toContain('name="fromCode"');
+    expect(form).toContain('type="hidden"');
   });
 });

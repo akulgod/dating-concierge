@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
-import { PrimaryLink, ScreenHeader } from "./ui";
+import { SetupLauncher } from "@/app/setup/setup-flow";
+import { ScreenHeader } from "./ui";
 
 // not_found, expired and full: a message plus "Start a new one" (R5, R16, R17).
 
 function DeadEnd({ emoji, title, children }: { emoji: string; title: string; children: ReactNode }) {
   return (
     <>
-      <ScreenHeader emoji={emoji} title={title} subtitle={children} />
-      {/* The landing page hosts "Start" (createSession). */}
-      <PrimaryLink href="/">Start a new one</PrimaryLink>
+      <SetupLauncher label="Start a new one" variant="primary">
+        <ScreenHeader emoji={emoji} title={title} subtitle={children} />
+      </SetupLauncher>
     </>
   );
 }

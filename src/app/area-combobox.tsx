@@ -4,7 +4,7 @@ import { useState } from "react";
 import { comboKey } from "../lib/core/combobox";
 import { GoogleMapsLogo } from "./s/[code]/views/google-maps-attribution";
 import { TextInput } from "./s/[code]/views/text-field";
-import { useAreaSuggestions } from "./use-area-suggestions";
+import { useAreaSuggestions, type AreaSuggesterHost } from "./use-area-suggestions";
 
 export function AreaCombobox(props: {
   id: string;
@@ -17,9 +17,10 @@ export function AreaCombobox(props: {
   onValueChange(v: string): void;
   disabled: boolean;
   error: string | null;
+  host: AreaSuggesterHost;
 }) {
-  const { id, onValueChange, disabled, ...field } = props;
-  const { snapshot, input, select, setOpen } = useAreaSuggestions(disabled);
+  const { id, onValueChange, disabled, host, ...field } = props;
+  const { snapshot, input, select, setOpen } = useAreaSuggestions(host, disabled);
   const { list, open, announcement, placeId } = snapshot;
   // The controller copies the list array on every emit, so identity can't tell list changes apart.
   // Key the active option to the list's contents: a different list means no active option.

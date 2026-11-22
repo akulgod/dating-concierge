@@ -1,0 +1,76 @@
+"use client";
+
+import { useReducer, useState, type ReactNode } from "react";
+import { OCCASIONS, type SetupPrefill } from "@/lib/core/setup";
+import { SETUP_STEPS, initialFlow, setupFormFields, setupReducer, stepIndicator } from "@/lib/core/setup-flow";
+import { useAreaSuggesterHost } from "../use-area-suggestions";
+import { CreateForm } from "../create-form";
+import { PrimaryButton, SecondaryButton } from "../s/[code]/views/ui";
+import { ChoiceScreen } from "./choice-screen";
+import { WhenStep } from "./when-step";
+
+export function SetupLauncher({
+  label,
+  variant,
+  prefill,
+  fromCode,
+  children,
+}: {
+  label: string;
+  variant: "primary" | "secondary";
+  prefill?: SetupPrefill;
+  fromCode?: string;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  if (open) return <SetupFlow prefill={prefill} fromCode={fromCode} />;
+  const Button = variant === "primary" ? PrimaryButton : SecondaryButton;
+  return (
+    <>
+      {children}
+      <Button type="button" onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+    </>
+  );
+}
+
+export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromCode?: string }) {
+  const [s, dispatch] = useReducer(setupReducer, prefill, initialFlow);
+  const host = useAreaSuggesterHost();
+  const stepLabel = stepIndicator(s.step);
+  const back = () => dispatch({ type: "back" });
+  switch (SETUP_STEPS[s.step]) {
+    case "occasion":
+      return (
+        <ChoiceScreen
+          stepLabel={stepLabel}
+          question="What's the occasion?"
+          options={OCCASIONS.map((o) => ({ key: o.id, emoji: o.emoji, label: o.label }))}
+          selectedKey={s.occasion}
+          onChoose={(id) => dispatch({ type: "occasion", id: id as (typeof OCCASIONS)[number]["id"] })}
+        />
+      );
+    case "when":
+      return (
+        <WhenStep
+          stepLabel={stepLabel}
+          value={s.when}
+          onChoose={(when) => dispatch({ type: "when", when })}
+          onBack={back}
+        />
+      );
+    case "where":
+      return (
+        <CreateForm
+          stepLabel={stepLabel}
+          fields={setupFormFields(s) ?? {}}
+          area={s.area}
+          onAreaChange={(text) => dispatch({ type: "area", text })}
+          onBack={back}
+          fromCode={fromCode}
+          host={host}
+        />
+      );
+  }
+}
