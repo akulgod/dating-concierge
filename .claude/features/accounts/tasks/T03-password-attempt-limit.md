@@ -13,7 +13,7 @@ After this task, `public.password_attempts` and three functions implement the fa
 ## Context to read first
 - `CLAUDE.md`: *Conventions*, *Commands → Database*; principle 1
 - `.claude/features/accounts/spec.md`: R39, A11, AT44
-- `.claude/features/accounts/plan.md`: *Data model → Migration 2*, P7, Q5
+- `.claude/features/accounts/plan.md`: *Data model → Migration 2*, P7, *User answers* 4 (purge on every attempt plus daily; spec R39/A11: a row may remain up to about a day)
 - `supabase/migrations/20261115072653_llm_calls.sql`, `supabase/tests/llm_calls.test.sql` (style)
 - `scripts/db-cleanup.mjs`
 

@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- Google's sign-in branding guidelines have to be read and applied with judgment (theme choice, sizes, padding, logo use, wording) to fit the snapshot's tokens and components -->
 Depends on: none
 Parallel group: A (with T01)
-Covers: user decision 2026-11-22 (plan Q4: refresh the snapshot first); prepares AT6, AT31, AT36 UI
+Covers: spec *UI and design* (user decision 2026-11-22); prepares AT6, AT31, AT36 UI
 
 ## Goal
 After this task, the design-system snapshot in `.claude/features/design-system/reference/` documents two things, docs and tokens only:
@@ -38,11 +38,12 @@ T00b then syncs the new tokens into `globals.css`; T10 and T11 build the compone
   - What not to do (quoted from the guidelines).
 - **`components/Button.md`:** add a `danger` variant: an outlined pill like `secondary`, in the existing `danger` colour for border and text. It's for irreversible actions only ("Delete account"), and the screen's escape route ("Keep my account") is `secondary`. If a new token is needed (for example a danger border distinct from danger text), add it to `tokens.json` with light and dark values; otherwise reuse `danger`.
 - **`brand-book.md`:** a short "Accounts" section: the Google button is the only third-party-branded control, and nothing else may use Google colours; destructive actions use the danger button and always come after a confirmation screen.
+- **`components/TextField.md`:** one line noting the password field: the same style as the text input, with `type="password"` (T10's `PasswordInput`).
 - **`README.md`:** a line "Refreshed 2026-11-22 for `accounts`: …" naming every addition, as the real-places line does. Update the component count and the `assets/` list. Docs and tokens only: `components/bundle.css`, `bundle.js` and `index.d.ts` are unchanged.
 
 ## Files
 - Create: `.claude/features/design-system/reference/components/GoogleSignInButton.md`, `.claude/features/design-system/reference/assets/google/` (logo file(s) + `README.md`)
-- Modify: `.claude/features/design-system/reference/tokens.json`, `components/Button.md`, `brand-book.md`, `README.md`
+- Modify: `.claude/features/design-system/reference/tokens.json`, `components/Button.md`, `components/TextField.md`, `brand-book.md`, `README.md`
 
 ## Steps
 1. Fetch the guidelines and the asset download; record URL, date and hashes. On failure, block.

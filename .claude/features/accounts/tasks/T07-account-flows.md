@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04
 Parallel group: C (with T03, T05, T06)
-Covers: AT9 (flow), AT13, AT14 (flow), AT15, AT17 (refresh after exchange), AT29 (flow), AT34 (flow), AT35 (flow), AT38 (failure flow), AT42 (flow logging), AT45 (flows)
+Covers: AT9 (flow), AT13, AT13a (flow), AT14 (flow), AT15, AT17 (refresh after exchange), AT29 (flow), AT29a (flow), AT34 (flow), AT35 (flow), AT38 (failure flow), AT42 (flow logging), AT45 (flows)
 
 ## Goal
 After this task, `src/lib/flows/account.ts` holds the DI flows for the account page (`loadAccount`), Google start and callback, sign-out (local/global) and deletion, all unit-tested with fakes. None of them logs anything but fixed names.
@@ -90,6 +90,7 @@ File `src/lib/flows/account.test.ts`.
   - `refresh` rejects.
 
   Each returns `{ kind: "failed" }`; `signOut` called once with `"local"`; `clearCookies` called once; log `"account_google_failed"` once. For the invalid codes, `exchangeCode` isn't called.
+- "AT13a: a failed completion after Google approved deletes nothing": `exchangeCode` → false. The result is `{ kind: "failed" }`, `signOut("local")` and `clearCookies` are called, and that's all: the callback deps type has no `deleteUser` (a `// @ts-expect-error` passing `deleteUser` in an object literal for `handleGoogleCallback` deps fails to compile), and the source of `handleGoogleCallback` in `account.ts` contains no `delete`. (R10 as amended: Supabase may keep a never-signed-in user, which the next sign-in reaches.)
 - "failure survives cleanup errors": `signOut` and `clearCookies` both reject → still `{ kind: "failed" }`, no rejection.
 - "AT45: unavailable": no calls.
 - "AT14: takes only the code": the function's arity is 2, and the source of `account.ts` contains no `error_description`.
@@ -97,7 +98,7 @@ File `src/lib/flows/account.test.ts`.
 `handleSignOut`:
 - "AT29: local": `signOut` true → `{ ok: true }`, called with `"local"`, no log.
 - "AT30: global": called with `"global"`.
-- "failure": `signOut` false or rejects → `{ ok: false }`, log `"account_sign_out_failed"`.
+- "AT29a/R42: failure keeps the sign-in": for `"local"` and `"global"`, `signOut` false or rejects → `{ ok: false }`, log `"account_sign_out_failed"`; the deps have no `clearCookies` (sign-out never clears cookies itself; `@supabase/ssr` keeps them on a network error). A retry with `signOut` → true gives `{ ok: true }`.
 - "no auth": `{ ok: true }`.
 
 `handleDeleteAccount`:

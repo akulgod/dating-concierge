@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T08
 Parallel group: E
-Covers: AT13 (route), AT14 (route), AT23 (route/action scans), AT33 (headers), AT42 (scans), AT45 (route part)
+Covers: AT13 (route), AT13a (route), AT14 (route), AT29a (action), AT23 (route/action scans), AT33 (headers), AT42 (scans), AT45 (route part)
 
 ## Goal
 After this task:
@@ -84,6 +84,8 @@ The comment: accounts R27; `same-origin`, not `no-referrer`, for the same pre-hy
 File `src/app/account/account-routes.test.ts` (source scans with `readFileSync`, plus a config import):
 - "callback reads only the code" (AT14): `callback/route.ts` contains `searchParams.get("code")` exactly once and no other `searchParams.` use; it does not contain the literal `"error"`, `error_description`, `request.url +`, `.search` or `console.`.
 - "callback lands on /account with no query" (R11): it contains `new URL(ACCOUNT_PATH, request.url)`, and no string literal with `?`.
+- "AT13a: the callback writes nothing to our tables": `callback/route.ts` doesn't import `@/lib/db` or `deleteAuthUser`.
+- "AT29a/R42: a failed sign-out doesn't redirect": in `actions.ts`, `signOut` and `signOutEverywhere` call `redirect` only when `ok` is true, and return `{ kind: "failed" }` otherwise; neither calls `clearAccountCookies`.
 - "start is POST-only": `google/route.ts` exports `POST` and no `GET`.
 - "private, no-store and no-referrer on both handlers": both files contain `"private, no-store"` and `"no-referrer"`.
 - "actions are async functions only": every `export` in `actions.ts` is `export async function`; it starts with `"use server"`.

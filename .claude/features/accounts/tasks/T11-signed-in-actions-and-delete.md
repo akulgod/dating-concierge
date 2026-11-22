@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T10
 Parallel group: G
-Covers: AT25, AT31 (UI), AT33 (back/forward), AT36, AT38 (message); manual L3, L4, L5, L6
+Covers: AT25, AT29a (UI), AT31 (UI), AT33 (back/forward), AT36, AT38 (message); manual L3, L4, L5, L6
 
 ## Goal
 After this task, the signed-in account page has "Sign out", "Sign out on all devices" and "Delete account". Delete opens a confirmation panel (with "Keep my account"), and the page shows the deletion confirmation, deletion failure and sign-out failure states. A page restored from the back/forward cache reloads.
@@ -13,11 +13,12 @@ After this task, the signed-in account page has "Sign out", "Sign out on all dev
 ## Context to read first
 - `CLAUDE.md`: *Design system*, *Next 16 gotchas* (client handlers, Activity / navigated-away pages)
 - `.claude/features/accounts/spec.md`: *Proposed copy* (account page, delete confirmation, after deletion, deletion failure), R25–R33
-- `.claude/features/accounts/plan.md`: *UI* (`account-actions.tsx`, `reload-on-restore.tsx`, `DangerButton`), Q3, P15
+- `.claude/features/accounts/plan.md`: *UI* (`account-actions.tsx`, `reload-on-restore.tsx`, `DangerButton`), *User answers* 2 (R42), P15
+- `.claude/features/design-system/reference/components/Button.md` (the `danger` variant from T00) and `tokens.json`
 - `src/app/account/views/signed-in.tsx`, `src/app/account/account-copy.test.ts` (T10), `src/app/account/actions.ts` (T09), `src/app/s/[code]/views/ui.tsx`
 
 ## Design (copied from plan.md)
-- **`src/app/s/[code]/views/ui.tsx`**: add `const dangerButton` = the `secondaryButton` string with `border-line-strong` → `border-danger` and `text-ink` → `text-danger`. Export `DangerButton(props: Omit<ComponentProps<"button">, "className">)` → `<button type="button" {...props} className={dangerButton} />` (like `SecondaryButton`, `type` overridable).
+- **`src/app/s/[code]/views/ui.tsx`**: add `const dangerButton` built exactly as the refreshed `Button.md` `danger` variant says, using only its tokens (expected: the `secondaryButton` string with `border-line-strong` → `border-danger` and `text-ink` → `text-danger`; if T00 added a dedicated danger token, use that). If the snapshot asks for a token `globals.css` lacks, stop and send it back (T00b owns `globals.css`). Export `DangerButton(props: Omit<ComponentProps<"button">, "className">)` → `<button type="button" {...props} className={dangerButton} />` (like `SecondaryButton`, `type` overridable).
 - **`views/account-actions.tsx`** (`"use client"`), `AccountActions({ google, children }: { google: boolean; children: ReactNode })`:
   - `const [outState, outAction, outPending] = useActionState(signOut, { kind: "idle" })`; the same for `signOutEverywhere` (`allState`…) and `deleteAccount` (`delState`, `delAction`, `delPending`). `const [confirming, setConfirming] = useState(false)`.
   - **If `delState.kind === "deleted"`:** render only
@@ -40,7 +41,7 @@ After this task, the signed-in account page has "Sign out", "Sign out on all dev
   - Wrap each state's content in `<div className="flex w-full flex-col items-center gap-4">`.
 - **`views/signed-in.tsx`**: move the header, `<dl>` and notes into `children` of `<AccountActions google={account.google}>…</AccountActions>`, and render `<ReloadOnRestore />` once, outside it.
 - **`views/reload-on-restore.tsx`** (`"use client"`): `useEffect(() => { const f = (e: PageTransitionEvent) => { if (e.persisted) location.reload(); }; window.addEventListener("pageshow", f); return () => window.removeEventListener("pageshow", f); }, [])`; renders `null`.
-- The sign-out failure copy "Couldn't sign out. Please try again." is pending PM approval (plan Q3). If the user picks Q3 (b), replace this state as the answer says.
+- The sign-out failure (R42, AT29a): the person stays on the signed-in view with the rows, the message shows, and nothing is cleared. A retry works once Supabase is back.
 
 ## Files
 - Create: `src/app/account/views/account-actions.tsx`, `src/app/account/views/reload-on-restore.tsx`
@@ -59,13 +60,15 @@ Add to `src/app/account/account-copy.test.ts`:
 - "AT36: keep my account posts nothing": in `account-actions.tsx`, "Keep my account" is on a `SecondaryButton` with `onClick` and is not inside a `<form` (assert that the substring between the nearest preceding `<form` and "Keep my account" contains `</form>`).
 - "deleted view hides the rows": `account-actions.tsx` renders `{children}` only in the default branch (count of `{children}` is 1).
 - "AT33: restores reload": `reload-on-restore.tsx` starts with `"use client"` and contains `pageshow`, `persisted`, `location.reload` and `removeEventListener`.
-- "DangerButton uses the danger token": `ui.tsx` contains `border-danger` and `text-danger` and exports `DangerButton`.
+- "DangerButton follows the snapshot": `ui.tsx` exports `DangerButton` and its class string uses the danger token(s) named in `Button.md`.
+- "AT29a: sign-out failure copy": `account-actions.tsx` contains "Couldn't sign out. Please try again." inside the default branch (with `{children}`).
 
 Manual (local; list in the PR):
 - **L3 Sign out and replay (AT29):**
   1. Sign in (L1). In DevTools copy the values of every `acct*` cookie.
   2. Click "Sign out" → the signed-out view; the `acct*` cookies are gone.
   3. Re-create the cookies with the copied values (DevTools → Application → Cookies, Path `/account`) and reload `/account` → still signed out.
+- **L3a Sign-out failure (AT29a, R42):** sign in; stop the auth container (`docker stop supabase_auth_<project_id>`); click "Sign out", then "Sign out on all devices". Each shows "Couldn't sign out. Please try again.", the rows stay, and the `acct*` cookies are unchanged in DevTools. Start auth again and click "Sign out" → signed out.
 - **L4 Sign out everywhere (AT30, password variant):**
   1. Sign in as the same user in browser A and a private window B.
   2. On A click "Sign out on all devices" → A shows signed out.

@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T04
 Parallel group: C (with T03, T06, T07)
-Covers: AT12 (source part), AT17 (no `provider_token` in src), AT28 (real-library cookie options), AT42 (scan part); plan verdict "httpOnly cookies on the account path"
+Covers: AT12 (source part), AT27 (cookie lifetime), AT17 (no `provider_token` in src), AT28 (real-library cookie options), AT42 (scan part); plan verdict "httpOnly cookies on the account path"
 
 ## Goal
 After this task, `@supabase/ssr` is installed and pinned, `SUPABASE_PUBLISHABLE_KEY` is documented and wired, and `makeAccountClient` (the only importer of `@supabase/ssr`) builds a server-side client whose every cookie is `acct*`, `path=/account`, httpOnly, SameSite=Lax and Secure in production. Source scans keep the key and library out of browser code.
@@ -72,6 +72,7 @@ File `src/lib/auth/supabase.test.ts`. No network: `signInWithOAuth` builds the U
   - `jar.setAll` was called, and among all written cookies there's one named `acct-code-verifier` whose options deep-equal `{ path: "/account", httpOnly: true, sameSite: "lax", secure: true, maxAge: <whatever number the library passed> }` (assert the keys and the four fixed values).
   - `fetch` was never called.
   - If the library never calls `setAll` for the verifier, mark `blocked` (plan verdict fails).
+- "AT27: long browser lifetime": the `acct-code-verifier` write's `maxAge` is at least `399 * 24 * 3600` (the library's ~400-day default, which our options keep). If the installed version uses a shorter verifier lifetime, record the value and instead assert, through a fake `setAll` during `exchangeCodeForSession`-free code paths, that `accountCookieOptions` keeps whatever lifetime is given (T04 covers it). Note which.
 - "every written cookie is an account cookie": every name passed to `setAll` satisfies `isAccountCookie`.
 - "getAll hides other cookies": `supabase.ts` also exports `accountCookiesOf(list: { name: string; value: string }[])` = `list.filter((c) => isAccountCookie(c.name))`, and `makeAccountClient`'s `getAll` uses it. `accountCookiesOf([{ name: "p_123", value: "x" }, { name: "acct", value: "a" }, { name: "acct_notice", value: "google_failed" }, { name: "acct.0", value: "b" }])` → only `acct` and `acct.0`.
 - "AT45: unavailable on preview": `VERCEL_ENV=preview` → `makeAccountClient(jar)` is `null`; missing key → `null`.

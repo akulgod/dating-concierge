@@ -16,6 +16,7 @@ On top of the current branch (plan-setup, area-autocomplete). Builds on, unchang
 - `scripts/db-cleanup.mjs`, `scripts/cloud-supabase.sh`, `supabase/config.toml`, the pgTAP style in `supabase/tests/llm_calls.test.sql`
 
 ## Build preconditions
+0. **T00 (design snapshot refresh) runs first, in parallel with T01**, then T00b syncs its tokens into `globals.css` straight away (T00 leaves `design-tokens.test.ts` red on the new tokens until then). T10 and T11 build the Google button and the danger button from that snapshot.
 1. **T01 first.** It confirms on a local Supabase stack (GoTrue v2.197.0, the CLI's image) the facts below that can't be settled by reading. It records *plan corrections* that T02, T05 and T08 apply. Anything beyond a mechanical correction makes T01 `blocked`, and building stops for the user.
 2. New dependency `@supabase/ssr` and server-only env var `SUPABASE_PUBLISHABLE_KEY`: user-approved (spec D2, D12). Nothing else new needs approval except the questions at the end.
 
@@ -358,7 +359,7 @@ export async function handleDeleteAccount(deps: { auth: Pick<AuthPort, "getUser"
 - `handleSignOut`:
   - No auth → `{ ok: true }` (nothing to end).
   - `ok = await signOut(scope)` (a throw → false). `!ok` → log `account_sign_out_failed`. Return `{ ok }`.
-  - `@supabase/ssr` clears the cookies itself on success, and also when GoTrue reports the session already gone (401/403/404). On a network error it keeps them (we show the failure, Q3).
+  - `@supabase/ssr` clears the cookies itself on success, and also when GoTrue reports the session already gone (401/403/404). On a network error it keeps them (we show "Couldn't sign out. Please try again." and stay signed in; user decision 2026-11-22, amended spec).
 - `handleDeleteAccount`:
   - `u = await getUser()` (a throw → null); null → `signed_out`, with no delete.
   - `google = providersOf(u.app_metadata).includes("google")`.
@@ -403,9 +404,7 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
   - `ScreenHeader title="Your account" subtitle="Optional. Save things for next time. We keep your email and name, nothing else, and never link them to your sessions."`;
   - if `googleFailed`, `<p role="alert" className="text-body text-danger">Sign-in didn't work. Please try again.</p>`;
   - `<GoogleButton />`; a divider "or"; `<PasswordForm />`; the hint "Forgot your password? Ask the person who set up your account."; and "Back to start".
-- **`views/google-button.tsx`** (T10, Server Component): `<form action="/account/google" method="post"><button type="submit" …>` with the self-hosted `<img src="/google/g-logo.svg" alt="" width={20} height={20} />` and the text "Continue with Google".
-  - Style (P15): the secondary pill classes (`min-h-12 rounded-pill border-2 border-line-strong bg-surface-raised text-button text-ink`, gap-3, centred).
-  - The SVG is Google's standard four-colour "G" on its own white circle drawn inside the SVG. It lives in `public/` and is never loaded from Google.
+- **`views/google-button.tsx`** (T10, Server Component): `GoogleSignInButton`, built from the refreshed snapshot's `components/GoogleSignInButton.md` (T00) and the tokens T00b added. It's `<form action="/account/google" method="post"><button type="submit" …>` with the official G logo copied unmodified from the snapshot's `assets/google/` into `public/google/`, and the fixed text "Continue with Google". It has light and dark variants through the tokens and is never loaded from Google (P15).
 - **`views/password-form.tsx`** (T10, `"use client"`): `useActionState(signInWithPassword, { failed: false })`; `<form action={formAction}>` (POST to `/account`, never a GET).
   - Fields:
     - `TextInput id="email" name="email" label="Email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254}`, controlled by local `useState` (never sent back by the server);
@@ -420,12 +419,12 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
   - Then `<AccountActions google={account.google} />` and `<ReloadOnRestore />` (T11).
 - **`views/account-actions.tsx`** (T11, `"use client"`). Three `useActionState` hooks (`signOut`, `signOutEverywhere`, `deleteAccount`) and a local `confirming` boolean.
   - **Default:** `SecondaryButton type="submit"` "Sign out" in its own form; `SecondaryButton type="submit"` "Sign out on all devices" in its own form; `DangerButton type="button"` "Delete account" → `confirming = true`.
-  - **Sign-out failure** (either state `failed`): `<p role="alert" className="text-body text-danger">Couldn't sign out. Please try again.</p>` (Q3, copy pending PM).
+  - **Sign-out failure** (either state `failed`): `<p role="alert" className="text-body text-danger">Couldn't sign out. Please try again.</p>` (R42, AT29a: the action returns `failed` without redirecting and no cookie is cleared, so the page keeps the signed-in view).
   - **Confirming:** `ScreenHeader level={2} title="Delete your account?" subtitle="This permanently deletes your account and everything saved in it, and signs you out on every device. It can't be undone. Sessions you're in aren't affected."`, a form with `DangerButton type="submit"` "Delete account" / pending "Deleting…", and `SecondaryButton` "Keep my account" → `confirming = false` (nothing posted).
   - **Delete failed:** "We couldn't delete your account. Nothing was removed. Please try again." (`role="alert"`, `text-danger`), still on the confirming panel.
   - **Deleted:** `signed-in.tsx` passes its header, rows and notes to `AccountActions` as `children`, which are rendered only in the default state. After deletion the screen shows only the confirmation: "Your account is deleted. We no longer have your email or name.", plus for Google "The app may still be listed under third-party connections in your Google Account; you can remove it there.", and a `PrimaryLink href="/"` "Back to start".
 - **`views/reload-on-restore.tsx`** (T11, `"use client"`): `useEffect` adds a `pageshow` listener that calls `location.reload()` when `event.persisted` (back/forward cache, AT33), and removes it on cleanup.
-- **`src/app/s/[code]/views/ui.tsx`** gains `DangerButton` (T11): the secondary pill classes with `border-danger text-danger` instead of `border-line-strong text-ink` (P15).
+- **`src/app/s/[code]/views/ui.tsx`** gains `DangerButton` (T11), built from the `danger` variant T00 adds to the snapshot's `Button.md` (P15).
 - **`src/app/s/[code]/views/text-field.tsx`** gains `PasswordInput` (T10): the same markup and classes as `TextInput`, with `type="password"`.
 - **Landing page** (T12): `src/app/page.tsx` adds, under the `SetupLauncher`, `<Link href="/account" prefetch={false} className="inline-flex min-h-12 items-center text-body-sm text-ink-muted underline underline-offset-4">Account</Link>`. It reads no cookie and imports nothing from `src/lib/auth` (R1, A1). `prefetch={false}` means a landing visit never triggers an `/account` request (P16).
 - States: loading (Suspense fallback), unavailable, signed out (plain, Google failure, password failure, signing in), signed in (default, sign-out failure, confirming, deleting, delete failed, deleted).
@@ -450,7 +449,7 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
 5. **Retention:**
    - Accounts are never purged (the cleanup script never touches `auth`; source test, AT40).
    - Deletion is one admin call and cascades.
-   - Attempt rows are purged on every attempt and daily (Q5).
+   - Attempt rows are purged on every attempt and daily (R39, A11: up to about a day).
 6. **Server-only:**
    - `@supabase/ssr` is imported only by `src/lib/auth/supabase.ts`, and the publishable key is read only by `src/lib/auth/env.ts`.
    - No `"use client"` module imports `@/lib/auth`, `@supabase/*` or mentions `NEXT_PUBLIC_SUPABASE_URL` (T05 scan; A6).
@@ -511,12 +510,12 @@ All in `src/app/account/`. Mobile-first, a `max-w-sm` column as on `/s/[code]`, 
 - **P12: Analytics URLs drop query and fragment**, a small widening of principle 7 (recorded in CLAUDE.md).
 - **P13: Deletion is `auth.admin.deleteUser` with the existing secret-key client** (never the sign-in client), and the user id comes only from `getUser()`. Future account tables must cascade (R33 rule above).
 - **P14: No `scopes` option** unless T01 shows GoTrue omits `openid`. In that case T08 passes `scopes: "openid"` (a mechanical correction).
-- **P15: The Google button and the danger button are built from existing tokens**, with no snapshot refresh (Q4).
+- **P15: The design snapshot is refreshed first (T00, user decision 2026-11-22).** It adds `GoogleSignInButton.md` per Google's official sign-in branding guidelines (light and dark variants, the official G logo in `assets/google/` with its source and hash, Google's colours as tokens), a `danger` variant in `Button.md`, a brand-book note and a README line. T00b syncs `globals.css`, and T10/T11 build the components from the snapshot. If Google's guidelines can't be fetched, T00 blocks rather than guesses.
 - **P16: The landing "Account" link has `prefetch={false}`.**
-- **Risk (spec problem 1): R10 can't hold literally.** Supabase creates the auth user in its own `/auth/v1/callback`, before our exchange. If our exchange fails after Google approved (missing or foreign verifier, expired code, Supabase down between the two steps), that user already exists, with `last_sign_in_at` null, and the next sign-in reaches it. Consent denied or cancelled creates nothing. See Q1.
+- **R10 as amended (user decision 2026-11-22): no compensating delete.** Supabase creates the auth user in its own `/auth/v1/callback`, before our exchange. If our exchange fails after Google approved (missing or foreign verifier, expired code, Supabase down between the two steps), a never-signed-in user (`last_sign_in_at` null) may remain, and the next sign-in reaches it. Consent denied or cancelled creates nothing.
 - **Risk:** the shared-IP limit lets one flood block all sign-ins for up to 5 minutes (beta-accepted, above).
 - **Risk:** the triggers depend on Supabase-internal tables. A Supabase upgrade that renames columns would break `db push` or sign-in loudly; pgTAP runs locally on every DB change.
-- **Risk:** a Google account not on the test-user list usually gets Google's own "access blocked" page and never returns to our callback (spec problem 2). No account is created either way.
+- **Risk:** a Google account not on the test-user list usually gets Google's own "access blocked" page and never returns to our callback (the amended AT46 records which). No account is created either way.
 
 ## Acceptance test mapping
 Manual checks: **L#** = local (dev server plus local Supabase, password accounts; written out in T13), **P#** = production after merge (D14; written out in T13). All go in the PR.
@@ -528,14 +527,16 @@ Manual checks: **L#** = local (dev server plus local Supabase, password accounts
 | AT3 | T12 | source + manual | separation scans; existing session tests stay green; L9 |
 | AT4 | T04, T08, T12 | unit + source + manual | `account.test.ts` cookie path; `src/proxy.test.ts` matcher; separation scans; L9 (DevTools: no `acct*` cookie on `/s/…`) |
 | AT5 | T12 | source + manual | separation scans; L9 |
+| UI and design (spec section) | T00, T00b, T10, T11 | docs + parity + source | refreshed snapshot (T00); `design-tokens.test.ts` green (T00b); components built from it (T10, T11) |
 | AT6 | T10 | source + manual | `account-copy.test.ts` signed-out strings, no "Sign up"/"Forgot password?" link; L1 |
 | AT7 | T02, T13 | DB + config + script + manual | `accounts.test.sql` hook cases; `src/app/auth-config.test.ts`; `npm run auth:check` local (T13 runs it); P1 hosted |
 | AT8 | T13 | script + manual | `auth:check` "owner-created user signs in"; P2 (dashboard Add user, Google tester) |
 | AT9 | T04, T07 | unit + manual | `account.test.ts` summarise; `account.test.ts` (flows) "callback: exchange + refresh → signed_in"; P3 |
 | AT10 | n/a | manual | P4 |
 | AT11 | T01, T08 | verification + manual | T01 Notes (local authorize URL); P5 |
-| AT12 | T05, T13 | source + manual | `accounts-privacy.test.ts`; L10 bundle grep; P6 network panel |
+| AT12 | T05, T13 | source + manual | `accounts-privacy.test.ts`; L10 bundle grep; P6 network panel (our origin, Supabase authorize, Supabase `/auth/v1/callback`, Google only) |
 | AT13 | T07, T09 | unit + manual | flows "callback failure clears cookies, failed"; route "failed sets notice"; P7 |
+| AT13a | T07, T09, T13 | unit + source + manual | flows "AT13a: a failed completion signs out, clears cookies, deletes nothing" (the callback deps have no delete); `account-routes.test.ts` "callback writes nothing to our tables" (no `@/lib/db` import); P7a |
 | AT14 | T07, T09 | unit + source + manual | flows console spies; `account-routes.test.ts` "callback reads only code, redirects without query"; L7; P7 |
 | AT15 | T07 | unit + manual | flows: bad code / exchange false / exchange throws / refresh false → failed; L7 (bogus code, no verifier) |
 | AT16 | T02, T10 | DB + source + manual | `accounts.test.sql` strip cases (insert, update, as `supabase_auth_admin`); `account-copy.test.ts` no `<img` in signed-in; P8 SQL |
@@ -549,9 +550,10 @@ Manual checks: **L#** = local (dev server plus local Supabase, password accounts
 | AT24 | T02, T10 | config + source | `auth-config.test.ts` (no SMTP, confirmations off); copy test hint |
 | AT25 | T11 | source | `account-copy.test.ts` "no change password/email/name" |
 | AT26 | T13 | script + manual | `auth:check` "password reset: old fails, new works"; P10 |
-| AT27 | T04 | unit + manual | `accountCookieOptions` keeps the library's long `maxAge`; P11 (long-running) |
+| AT27 | T02, T04, T05 | config + unit + manual | `auth-config.test.ts` "AT27: no session time-box or inactivity timeout"; `accountCookieOptions` keeps `maxAge`; `supabase.test.ts` real cookie `maxAge` ≈ 400 days; P11 (long-running, plus the hosted Sessions settings) |
 | AT28 | T04, T05 | unit + manual | cookie options; `supabase.test.ts` real verifier cookie options; L1 DevTools |
 | AT29 | T07, T13 | unit + script + manual | flows sign-out; `auth:check` "logged-out token rejected"; L3 |
+| AT29a | T07, T09, T11 | unit + source + manual | flows "AT29a: sign-out failure keeps cookies" (no `clearCookies` in sign-out); actions return `{ kind: "failed" }` without redirect; copy test; L3a (auth stopped) |
 | AT30 | T13 | script + manual | `auth:check` "global sign-out rejects the other session"; L4; P12 |
 | AT31 | T04, T11 | unit + source | summarise / `displayName`; copy test three rows only |
 | AT32 | n/a | manual | P13 |
@@ -568,11 +570,13 @@ Manual checks: **L#** = local (dev server plus local Supabase, password accounts
 | AT43 | T02, T03 | DB | `accounts.test.sql` column scan; `password_attempts` `columns_are` |
 | AT44 | T03, T06 | DB + unit + manual | pgTAP window (10 ok, 11th null, after 15 min ok); flows limited → no Supabase call; P1 records hosted limits |
 | AT45 | T04, T06, T07, T10 | unit + manual | `signInAvailable` preview; flows unavailable → no calls; L8; P16 preview |
-| AT46 | n/a | manual | P16 |
+| AT46 | n/a | manual | P16 (Google's own "access blocked" page, or our generic failure; no account either way) |
 
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
+| T00 | Design snapshot refresh for accounts | opus | none | A | todo |
+| T00b | Sync the refreshed tokens into globals.css | sonnet | T00 | B | todo |
 | T01 | Verify Supabase Auth facts locally | opus | none | A | todo |
 | T02 | Auth lockdown migration, config and pgTAP | sonnet | T01 | B | todo |
 | T03 | Password-attempt limit table and cleanup | sonnet | T02 | C | todo |
@@ -582,13 +586,14 @@ Manual checks: **L#** = local (dev server plus local Supabase, password accounts
 | T07 | Google, sign-out, delete and page flows | sonnet | T04 | C | todo |
 | T08 | Server adapters, data layer and proxy | opus | T03, T05, T06, T07 | D | todo |
 | T09 | Google routes, account actions and headers | sonnet | T08 | E | todo |
-| T10 | Account page: shell, signed-out and unavailable | sonnet | T09 | F | todo |
+| T10 | Account page: shell, signed-out and unavailable | sonnet | T09, T00b | F | todo |
 | T11 | Signed-in actions and deletion UI | sonnet | T10 | G | todo |
 | T12 | Landing link, analytics mask and separation scans | sonnet | T08 | F | todo |
 | T13 | Auth check script, CLAUDE.md and manual checks | sonnet | T11, T12 | H | todo |
 
 Parallel groups (only in separate worktrees or cloud sessions; one at a time per checkout):
-- B: T02 ∥ T04.
+- A: T00 ∥ T01.
+- B: T00b (right after T00) ∥ T02 ∥ T04.
 - C: T03 (after T02) ∥ T05 ∥ T06 ∥ T07 (after T04). T03 and T02 both regenerate `src/lib/database.types.ts`, so T03 waits for T02.
 - F: T10 ∥ T12 (T12 edits `src/app/page.tsx` and `mask-analytics-url.ts`; T10 edits `src/app/account/*` and `text-field.tsx`).
 
@@ -599,23 +604,17 @@ Shared files:
 - `next.config.ts`: T09 only.
 - `ui.tsx`: T11 only.
 - `text-field.tsx`: T10 only.
+- `globals.css`: T00b only (T10/T11 only use its tokens; if a component needs a token T00 didn't add, refresh the snapshot first and send it back).
 - `account-copy.test.ts`: T10 then T11.
 - `src/lib/db/client.ts`: T08 only.
 
-## Questions for the user
-1. **(Spec problem for the product-manager) R10 can't hold as written.** Supabase creates the Google user at its own callback, before our server completes the sign-in. If our step then fails, the user exists but has never signed in.
-   - (a) **Recommended:** amend R10 so that no account is created when consent is denied or cancelled, Google refuses, or Supabase fails before Google approves. If our completion fails after Google approved, Supabase may already hold an account that has never signed in; the next sign-in reaches it, and the holder can delete it. No extra code.
-   - (b) Compensate: on a failed callback, a secret-key SQL function finds the flow by its code and deletes that user if it has only a Google identity and has never signed in. That's one more opus task, and it reads Supabase-internal `auth.flow_state`.
-2. **(Conditional on T01) If the dashboard's "Add user" is caught by the sign-up hook with nothing to tell it apart:**
-   - (a) **Recommended:** the owner creates testers with `npm run auth:add-tester` (a repo script using the secret key that marks the user as owner-created). Password resets stay in the dashboard.
-   - (b) The spec's open question 1(a): close all sign-ups, and the owner pre-creates Google testers too.
-   - (c) Drop password accounts.
-3. **(Copy, product-manager) Sign-out failures have no copy in the spec.** For example, Supabase is unreachable, so the sign-in isn't ended on the server.
-   - (a) **Recommended:** stay signed in and show "Couldn't sign out. Please try again."
-   - (b) Clear this browser's cookies anyway and say nothing; with "on all devices", other devices may then stay signed in without the person knowing.
-4. **Button styling without a design-snapshot refresh.**
-   - (a) **Recommended:** "Continue with Google" as the outlined pill with Google's standard G logo (self-hosted), and "Delete account" as the outlined pill in the existing `danger` colour.
-   - (b) Refresh the design snapshot first, adding Google's exact light/dark button colours and a danger button variant as new tokens.
-5. **How long expired attempt-limit rows may linger.** The spec says they're kept 15 minutes.
-   - (a) **Recommended:** purge on every password attempt (anyone's) plus the daily cleanup. A row from the last attempt of a quiet day can stay up to about a day. It holds only a keyed hash, no email or IP.
-   - (b) Add a `pg_cron` job every 5 minutes: a new scheduled job and database extension.
+## User answers (2026-11-22)
+1. **R10:** amended by the product-manager (AT13a), with no compensating delete. A never-signed-in Supabase user may remain if our completion fails after Google approved; the next sign-in reaches it.
+2. **Sign-out failure:** stay signed in and show "Couldn't sign out. Please try again." This applies to "Sign out" and "Sign out on all devices"; it's R42 / AT29a in the amended spec (commit e48ff66).
+3. **Buttons:** refresh the design snapshot first (T00, then T00b); T10 and T11 build from it. The refresh is user-approved.
+4. **Attempt rows:** purge on every attempt plus the daily cleanup.
+5. **Dashboard "Add user" caught by the hook with nothing to tell it apart:** still undecided. T01 keeps its stop-and-ask rule, and the main session asks the user if it happens (options: a repo script `auth:add-tester`, closing all sign-ups, or dropping password accounts).
+
+Spec commit e48ff66 also amended AT12 (the Supabase callback hop), AT27 (backed by automated cookie-lifetime and no-time-box checks), AT46 (Google's own error page or our generic failure), R39/A11 (attempt rows purged on every attempt and daily, up to about a day) and added *UI and design* (the snapshot refresh); all are mapped above.
+
+**Residual gap for the product-manager:** if Supabase Auth is down when the holder *reloads* `/account` (rather than right after a failed sign-out), `getUser()` fails and the page shows the signed-out view, although the cookies are untouched and the sign-in resumes once Supabase is back. R42's last sentence could be read to forbid that. Telling "no session" from "couldn't check" would need a new state and copy.

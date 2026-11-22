@@ -3,9 +3,9 @@
 Feature: accounts
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T09
+Depends on: T09, T00b
 Parallel group: F (with T12)
-Covers: AT6, AT16 (no photo shown), AT20, AT21 (UI part), AT24 (copy part), AT45 (UI part); manual L1, L2, L7, L8
+Covers: spec *UI and design* (Google button), AT6, AT16 (no photo shown), AT20, AT21 (UI part), AT24 (copy part), AT45 (UI part); manual L1, L2, L7, L8
 
 ## Goal
 After this task, `/account` renders, with a static shell and a Suspense child, one of three views:
@@ -19,6 +19,7 @@ The signed-in actions come in T11.
 - `CLAUDE.md`: *Design system* (tokens only, components, no `className` prop, focus), *Next 16 gotchas* (cookies inside `<Suspense>`, "A module that sets an `on*={…}` prop must be `"use client"`", views in their own files, the view streams in after the first HTML)
 - `.claude/features/accounts/spec.md`: *Proposed copy*, R5, R17, R18, R20, R28, R40
 - `.claude/features/accounts/plan.md`: *UI*, P15
+- `.claude/features/design-system/reference/components/GoogleSignInButton.md`, `assets/google/README.md`, `tokens.json` (T00) and the tokens in `src/app/globals.css` (T00b)
 - `src/app/s/[code]/page.tsx` (shell + Suspense pattern), `src/app/s/[code]/views/ui.tsx`, `text-field.tsx`, `src/app/create-form.tsx` (a `useActionState` form), `src/app/s/[code]/views/picks-copy.test.ts` (copy-test pattern)
 - `src/lib/auth/server.ts` (`loadAccountView`), `src/app/account/actions.ts` (T09)
 
@@ -37,8 +38,8 @@ The signed-in actions come in T11.
   - `<PasswordForm />`;
   - `<p className="text-body-sm text-ink-muted">Forgot your password? Ask the person who set up your account.</p>`;
   - "Back to start" (as above).
-- **`views/google-button.tsx`** (Server Component, no handlers): `<form action="/account/google" method="post" className="w-full"><button type="submit" className="flex w-full min-h-12 items-center justify-center gap-3 rounded-pill border-2 border-line-strong bg-surface-raised px-8 py-3 text-button text-ink transition-transform duration-120 ease-out active:scale-95"><img src="/google/g-logo.svg" alt="" width={20} height={20} />Continue with Google</button></form>`.
-- **`public/google/g-logo.svg`**: Google's standard four-colour "G" (viewBox `0 0 48 48`; the well-known paths in `#EA4335`, `#4285F4`, `#FBBC05`, `#34A853`) on a white circle (`<circle cx="24" cy="24" r="24" fill="#FFFFFF"/>`) drawn inside the SVG, so it reads on dark surfaces. Self-hosted; never referenced from a Google host.
+- **`views/google-button.tsx`** (Server Component, no handlers): `GoogleSignInButton`, built exactly as `GoogleSignInButton.md` specifies (shape, size, padding, logo size, light and dark through T00's tokens; no hex in the component). Markup: `<form action="/account/google" method="post" className="w-full"><button type="submit" className="…from the snapshot…"><img src="/google/<logo file>" alt="" width={…} height={…} />Continue with Google</button></form>`.
+- **`public/google/`**: copy the logo file(s) from `.claude/features/design-system/reference/assets/google/` byte for byte (the SHA-256 must match that README). Self-hosted; never referenced from a Google host. If the snapshot needs a different file per theme, use `<picture>` with a `prefers-color-scheme` `<source>`, or whatever the doc prescribes.
 - **`views/password-form.tsx`** (`"use client"`):
   - `const [state, formAction, pending] = useActionState(signInWithPassword, { failed: false })`.
   - `const [email, setEmail] = useState("")`; `const [resetKey, setResetKey] = useState(0)`; `useEffect(() => { if (state.failed) setResetKey((k) => k + 1) }, [state])`.
@@ -57,7 +58,7 @@ The signed-in actions come in T11.
   - No `<img>`, avatar or id.
 
 ## Files
-- Create: `src/app/account/page.tsx`, `src/app/account/views/unavailable.tsx`, `src/app/account/views/signed-out.tsx`, `src/app/account/views/google-button.tsx`, `src/app/account/views/password-form.tsx`, `src/app/account/views/signed-in.tsx`, `src/app/account/account-copy.test.ts`, `public/google/g-logo.svg`
+- Create: `src/app/account/page.tsx`, `src/app/account/views/unavailable.tsx`, `src/app/account/views/signed-out.tsx`, `src/app/account/views/google-button.tsx`, `src/app/account/views/password-form.tsx`, `src/app/account/views/signed-in.tsx`, `src/app/account/account-copy.test.ts`, `public/google/<logo file(s) from the snapshot>`
 - Modify: `src/app/s/[code]/views/text-field.tsx`
 
 (More than 5 files: each view is small, and CLAUDE.md asks for one file per screen.)
@@ -77,7 +78,8 @@ File `src/app/account/account-copy.test.ts` (reads the view files as text):
 - "AT16: no photo": `signed-in.tsx` contains no `<img`, `avatar` or `picture`; it contains "Email", "Name", "Account created", "No name" and both note strings exactly.
 - "AT45: preview copy": `unavailable.tsx` contains "Sign-in isn't available on preview builds." and no `<form` or `Button`.
 - "Google button is a plain POST form": `google-button.tsx` contains `action="/account/google"` and `method="post"`, and no `on[A-Z]` handler.
-- "logo is self-hosted": `google-button.tsx` contains `src="/google/g-logo.svg"`; `public/google/g-logo.svg` exists, starts with `<svg` and contains no `http` other than the SVG namespace `http://www.w3.org/2000/svg`.
+- "logo is self-hosted and unmodified": `google-button.tsx` references `/google/` only (no `http`); each file in `public/google/` has the SHA-256 listed in `.claude/features/design-system/reference/assets/google/README.md` (compute with `node:crypto`).
+- Existing `design-tokens.test.ts` and `design-system-scan.test.ts` stay green: no hex or palette colours in the component; Google colours only through T00's tokens.
 
 Manual (local; list in the PR):
 - **L1 Password sign-in (AT19, AT20, AT23, AT28):**

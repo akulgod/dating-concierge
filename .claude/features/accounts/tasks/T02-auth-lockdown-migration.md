@@ -5,7 +5,7 @@ Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01 (apply its *Plan corrections* and chosen hook variant)
 Parallel group: B (with T04)
-Covers: AT2 (DB part), AT7 (DB + config part), AT16 (DB part), AT17 (DB part), AT24 (config part), AT38 (cascade part), AT39, AT40 (DB part), AT41, AT43
+Covers: AT2 (DB part), AT27 (config part), AT7 (DB + config part), AT16 (DB part), AT17 (DB part), AT24 (config part), AT38 (cascade part), AT39, AT40 (DB part), AT41, AT43
 
 ## Goal
 After this task, a migration closes public sign-up through a `before_user_created` hook, strips Google's photo from both auth tables on every write, and keeps Google's tokens out of `auth.flow_state`. The local config enables the hook and the Google provider and sets a 12-char minimum password. pgTAP proves all of it, plus the schema-wide "no account data in `public`" and RLS rules.
@@ -122,6 +122,7 @@ File `src/app/auth-config.test.ts` (reads `supabase/config.toml` as text; a smal
 - "AT24: no email sending": there's no `[auth.email.smtp]` section with `enabled = true`; `[auth.email]` `enable_confirmations = false`.
 - "A12: minimum password length": `[auth]` `minimum_password_length = 12`.
 - "R40/R9: callback allowed": `additional_redirect_urls` includes `http://localhost:3000/account/google/callback`.
+- "AT27: no session time-box or inactivity timeout": `[auth.sessions]` is absent, or its `timebox` and `inactivity_timeout` are absent, `"0"` or empty.
 - "R14: Google secret from env": `[auth.external.google]` `secret` starts with `"env(`.
 
 ## Done when

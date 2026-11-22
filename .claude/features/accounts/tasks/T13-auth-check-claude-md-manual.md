@@ -3,7 +3,7 @@
 Feature: accounts
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T11, T12
+Depends on: T11, T12 (and T00, T00b)
 Parallel group: H (last)
 Covers: AT7, AT8, AT19, AT26, AT29, AT30, AT35, AT41 (script parts, run locally); AT10–AT12, AT16–AT18, AT27, AT32, AT34, AT37, AT44–AT46 (manual P-checks written out for the PR); CLAUDE.md changes from the spec
 
@@ -44,7 +44,7 @@ Checks, in order:
 
 Exit 0 only if every check passed.
 
-**Only if T01 chose H2b and the user answered plan Q2 with (a):** also create `scripts/auth-add-tester.mjs` (`npm run auth:add-tester -- <email>`).
+**Only if T01 chose H2b and the user then picks the repo script (asked by the main session):** also create `scripts/auth-add-tester.mjs` (`npm run auth:add-tester -- <email>`).
 - It generates a 16-char random password (letters and digits) and creates the user through the admin API with `email_confirm: true` and `app_metadata: { created_by: "owner" }`.
 - It prints the password once to the owner's terminal and nothing else about the user. The owner sends it privately (A12).
 - Add a check 6b to `auth-check.mjs`: a user created **without** the marker is refused.
@@ -64,6 +64,7 @@ Exit 0 only if every check passed.
   - "**Account sign-in is read only under `/account`.** Never import `src/lib/auth` from session code; `accounts-separation.test.ts` enforces it. The proxy matches only `/account`, so tokens refresh there and never during a Server Component render (a lost rotated refresh token signs people out). Call `getUser()`, never `getSession()`/`getClaims()`, on every account request (R24)."
   - "**Tables tied to an account** use `user_id uuid not null references auth.users(id) on delete cascade` and no email/name column, so `auth.admin.deleteUser` removes everything in one statement (accounts R33)."
   - "**Fixed `logEvent` names for accounts**: `account_google_failed`, `account_password_failed`, `account_password_limited`, `account_attempts_failed`, `account_sign_out_failed`, `account_delete_failed`."
+- *Design system*: the accounts refresh (`GoogleSignInButton`, the `danger` Button variant, `assets/google/`), which T00 adds to the snapshot; list the new component(s) in the Components bullet.
 - *Commands*: `npm run auth:check` (needs the three Supabase vars; creates and deletes throwaway users).
 - *Deploy order*: add the accounts order from the plan's *Ops & config* (db push → Before User Created hook → `auth:check` against hosted → providers and URLs → Vercel env (Production only) → merge).
 - `db:cleanup` description: add "and password-attempt rows older than 15 minutes".
@@ -86,7 +87,7 @@ Exit 0 only if every check passed.
 
 **Manual checks for the PR** (production after merge unless marked; D14):
 - **P1 (AT7, AT44):** right after Ops step 2, the owner runs `NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… SUPABASE_SECRET_KEY=… npm run auth:check` against hosted → all PASS. Record the hosted Rate Limits page values (R39).
-- **P2 (AT8):** dashboard → Add user (email, password, Auto Confirm) → sign in on production with it → the account page shows the email, "No name" and today. (If T01 chose H2b: use `npm run auth:add-tester` per the user's answer to plan Q2.) A listed Google tester's first "Continue with Google" creates an account.
+- **P2 (AT8):** dashboard → Add user (email, password, Auto Confirm) → sign in on production with it → the account page shows the email, "No name" and today. (If T01 chose H2b: whatever the user decided then.) A listed Google tester's first "Continue with Google" creates an account.
 - **P3 (AT9):** a listed tester (signed out): "Continue with Google" → consent → back on `/account` signed in with their Google email, name and today's date.
 - **P4 (AT10):** the same Google account in a second browser → the same created date; the dashboard shows one user.
 - **P5 (AT11):** in DevTools, the redirect to `accounts.google.com` has `scope` = `openid email profile` (order may vary), and no `access_type=offline`.
@@ -98,6 +99,7 @@ Exit 0 only if every check passed.
   - Cancel on Google's consent page → `/account` with no query showing "Sign-in didn't work. Please try again.", signed out, and no new user in the dashboard.
   - Vercel → Logs: the callback request line is there (accepted, R11), and no log line contains the code or Google's error text.
   - Vercel Analytics shows `/account` page views with no query.
+- **P7a (AT13a):** with a listed tester who has no account yet, click "Continue with Google". On Google's consent page, open DevTools → Application → Cookies for our origin and delete `acct-code-verifier`, then approve. You land on `/account` with "Sign-in didn't work. Please try again.", signed out, and the dashboard shows that user with no last sign-in. "Continue with Google" again → signed in, with the same created date and one user with that email.
 - **P8 (AT16, AT17):** after P3 and a second sign-in, in the SQL editor:
   - `select raw_user_meta_data ? 'picture' or raw_user_meta_data ? 'avatar_url' from auth.users where email = '<tester>'` → false;
   - the same for `auth.identities.identity_data`;
@@ -105,7 +107,7 @@ Exit 0 only if every check passed.
   - the page shows no photo.
 - **P9 (AT18):** the owner creates a password account for a listed tester's Gmail address. The tester then uses "Continue with Google" → the same account (same created date). The dashboard shows one user with two identities. **If a second user appears, stop: A8 failed; back to the senior developer.**
 - **P10 (AT26):** the owner resets a tester's password in the dashboard → the old fails with the generic message, the new works.
-- **P11 (AT27, long-running):** note the date of a tester's sign-in. Sixty days later, without signing out, `/account` is still signed in. Meanwhile, confirm that Authentication → Sessions has no time-box or inactivity timeout, and that the `acct` cookie's expiry is about 400 days out.
+- **P11 (AT27, long-running; automated parts in T02/T04/T05):** note the date of a tester's sign-in. Sixty days later, without signing out, `/account` is still signed in. Meanwhile, confirm that Authentication → Sessions has no time-box or inactivity timeout, and that the `acct` cookie's expiry is about 400 days out.
 - **P12 (AT30):** the same account signed in with Google on A and with a password on B (P9's account) → "Sign out on all devices" on A → B's next `/account` load is signed out.
 - **P13 (AT32):** a tester changes their Google name → next Google sign-in → the new name shows.
 - **P14 (AT34):** a Google holder signed in on A and B deletes on A → the confirmation with the Google connections sentence; B signed out on reload; the dashboard has no such user.
