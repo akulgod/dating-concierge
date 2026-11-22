@@ -1,6 +1,6 @@
 # Accounts: Google or password sign-in, sign out, account page and delete
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: accounts
 Build order: new (GitHub issue #7; prerequisite for #14 My interests, and later #6 saved plans, #8 saved profiles, #10 account stats)
 Depends on: core-loop (participant cookie model, `db:cleanup` workflow), design-system (tokens, components), plan-setup (landing page with `SetupLauncher`). No dependency on real-places, but shares its D28 launch gate (see *Beta gate: Terms, Privacy and legal points*).
@@ -39,6 +39,7 @@ In this slice an account holds nothing else; it is the identity that #14 (My int
   - The form shows one generic error for every failure. The email and password are never logged.
   - Deletion and sign-out on all devices work the same for both kinds of account.
 - **D17** No email-sending service: no confirmation emails, no "forgot password", no magic links. A tester who forgets their password asks the owner to reset it in the dashboard.
+- **D18** "Change password" is never offered. Testers keep the password the owner set; only the owner resets passwords, in the dashboard. **Consequence:** the owner knows every password-account tester's password and can sign in as them. The #14 spec (and any later spec that stores data in an account) must account for this, and it is on the before-leaving-beta list.
 
 ## Problem & users
 - **Visitor (anonymous, on the landing page):** today there is no way to be recognised across sessions. Issue #14 wants a reusable interests profile, which needs a persistent identity that survives the 7-day session expiry.
@@ -65,7 +66,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 - The interests profile itself (#14), saved plans (#6), saved friend/group profiles (#8), account stats (#10), notifications.
 - Linking an account to any session, participant, pick, swipe or result, including "my past sessions" or pre-filling picks.
 - Public password sign-up, any email sent by the system (confirmation, password reset, magic link, one-time code, change notices), "forgot password".
-- Changing the password, email or name in our app (Assumption A7; Google values come from Google, R28).
+- Changing the password (never, D18), email or name in our app (Google values come from Google, R28).
 - Apple sign-in, passkeys, phone sign-in.
 - Profile photos or avatars of any kind.
 - Data export (D8).
@@ -73,10 +74,9 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 - Admin screens in the app; the owner uses the Supabase dashboard.
 
 **Later**
-- #14 My interests, the first consumer of the account. It must decide two things this spec allows neither of: whether the sign-in cookies may reach pages outside the account area (R3 limits them to it), and whether any account-to-session link is stored.
+- #14 My interests, the first consumer of the account. It must decide two things this spec allows neither of: whether the sign-in cookies may reach pages outside the account area (R3 limits them to it), and whether any account-to-session link is stored. It must also account for the owner knowing password-account testers' passwords (D18).
 - Apple sign-in (own spec).
 - Data export (with #14).
-- A "Change password" option (Open question 2).
 - Terms of Use and Privacy Policy covering accounts (before leaving beta, D6).
 
 ## User stories
@@ -121,7 +121,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 - **R18** Every failed password sign-in must show one and the same message (proposed copy) and the same response, and leave the person signed out. This covers: unknown email, wrong password, an account that has no password (Google-only), empty or malformed input, rate limited, and Supabase unavailable. The message and response must not reveal whether an account exists for the email. The password field is cleared after a failure.
 - **R19** The email and password must never be logged, sent to analytics, put in a URL, included in an error message or stored by our app. The password is never echoed back to the page. Supabase Auth stores only its own hash of the password.
 - **R20** The system must send no email of any kind. Our app offers no "forgot password", magic link, one-time code or confirmation flow, and no custom email sender is configured in Supabase Auth (Assumption A10). The form tells people with a forgotten password to ask the person who set up their account (proposed copy).
-- **R21** Our app offers no way to change the password (Assumption A7). The owner changes it in the dashboard on request.
+- **R21** Our app never offers a way to change the password (D18). The owner changes it in the dashboard on request.
 
 **Staying signed in** (both kinds of account)
 - **R22** After signing in, the person stays signed in on that browser until they sign out, sign out on all devices, or delete the account. We set no expiry of our own (D7; Assumption A4 covers the cookie's browser lifetime).
@@ -164,7 +164,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 | Email | Google at every Google sign-in, or the owner at creation | The holder (account page); the server; owner in the dashboard | As account |
 | Name | Google at every Google sign-in (if any); for password accounts only if the owner sets one | The holder (account page); the server; owner in the dashboard | As account |
 | Password hash | Supabase Auth, from the password the owner sets | Nobody (Supabase internal) | As account; replaced when the owner resets it |
-| Initial password (plain) | Chosen by the owner, given to the tester outside the app | Owner and tester | Not stored by us; the owner knows it (Open question 2) |
+| Initial password (plain) | Chosen by the owner, given to the tester outside the app | Owner and tester | Not stored by us; the owner knows it for as long as the account exists, since testers can't change it (D18) |
 | Google identity record (Google's subject ID, plus email and name in its profile data; photo fields stripped, R13) | Google, at every Google sign-in | Server only | As account |
 | Account created date, last sign-in date | Supabase Auth | The holder sees the created date; last sign-in isn't shown | As account |
 | Sign-ins (session and refresh-token records) | Supabase Auth, at sign-in and refresh | Server only | Until sign-out, sign-out everywhere or account deletion |
@@ -229,7 +229,7 @@ Not collected by our app: phone, location, contacts, photos, any Google permissi
 - Google's OAuth consent screen asks for a privacy policy link before an app is published to all Google users. Until then, the OAuth app stays in Google's "Testing" mode, limited to test users added by hand, up to 100 (D13, R41). That fits the D28 gate.
 - **Before leaving beta:** publish the OAuth app to all Google users once the Privacy Policy exists.
 - **Before leaving beta:** revisit the consent page naming `<project>.supabase.co` instead of "Swipe it out" (D15), for example with Supabase's custom-domain add-on (paid plan, DNS setup).
-- **Before leaving beta:** decide whether owner-created password accounts stay, since they exist for tester onboarding (D16).
+- **Before leaving beta:** decide whether owner-created password accounts stay, since they exist for tester onboarding (D16). The owner knows every password-account tester's password and can sign in as them (D18); this must be resolved or disclosed.
 - Legal points to resolve, with a legal review, before leaving beta (no conclusions here):
   - Supabase Auth's own records (sign-in IP addresses, user agents, audit log with email, platform auth logs), kept under Supabase's default retention (D11): whether that retention and their survival after account deletion are acceptable, and how to state it.
   - Whether deletion must also reach Supabase's database backups, how long they keep data, and how to state that.
@@ -249,7 +249,7 @@ Abuse scenarios considered:
 - **Credential stuffing / password guessing:** Supabase Auth's rate limits (R39), with our own per-email limit if the plan finds they count only our server's IP. The owner sets each password, so the strength of tester passwords is in the owner's hands (Assumption A12).
 - **Public sign-up through Supabase directly** (email sign-up, magic link, OTP or another provider called with the publishable key): blocked at the Supabase level (R6, Assumption A9), and checked by direct-call tests (AT8).
 - **Emails as an attack or spam channel:** the app sends none (R20). Without a custom email sender, Supabase's built-in mailer can't reach testers (Assumption A10).
-- **Owner knows testers' passwords:** the owner sets the initial password and can't be prevented from signing in as a tester. In this slice that exposes only email and name, which the owner already sees in the dashboard. It matters once #14 stores interests (Open question 2).
+- **Owner knows testers' passwords:** the owner sets every password, testers can never change it (D18), and the owner can sign in as any password-account tester. In this slice that exposes only email and name, which the owner already sees in the dashboard. It matters once #14 stores interests, so #14 must account for it; it is also on the before-leaving-beta list.
 - **Stolen sign-in cookie:** httpOnly (R23). It is ended by "Sign out on all devices" (R26), which takes effect immediately because of the check in R24.
 - **Leaked Google sign-in code in logs:** the code is single-use and PKCE-bound, so it's useless without the verifier cookie. It never appears in a page URL or in our logs (R11, R36). Vercel's request logs record the callback URL, an accepted residual risk.
 - **Catfishing / fake profiles, harassment, retaliation after rejection:** no profile, messaging or visibility to others exists in this slice, so there's nothing to abuse. Later features that show account data to others must assess this.
@@ -382,7 +382,7 @@ Abuse scenarios considered:
   - Title: "Your account".
   - Rows: "Email", "Name", "Account created". Empty name: "No name".
   - Google accounts note: "Your email and name come from Google. Change them there, and we'll update them next time you sign in with Google."
-  - Password accounts note: "To change your password, ask the person who set up your account."
+  - Password accounts note: "Your password was set by the person who set up your account. Ask them if you need it reset."
   - Buttons: "Sign out", "Sign out on all devices", "Delete account" (danger).
 - Delete confirmation screen:
   - Title: "Delete your account?"
@@ -398,12 +398,7 @@ Abuse scenarios considered:
 - **A4:** "Until they sign out" (D7) is bounded only by the browser's own cookie limit: about 400 days in current browsers, refreshed whenever the person visits the account area. We add no limit of our own.
 - **A5:** Deletion needs only the confirmation screen, not a second sign-in, because the account holds only email and name in this slice. #14 may revisit this when the account holds more.
 - **A6:** The server uses the existing `NEXT_PUBLIC_SUPABASE_URL` for the project URL, read only by server code, and `SUPABASE_PUBLISHABLE_KEY` (D12) as the sign-in client's key.
-- **A7:** No "Change password" in this slice. The PM picked "leave it out", because of what Supabase can do without email:
-  - A signed-in user can change their password on the server without email, because the "secure password change" setting is off by default (this repo's config: `secure_password_change = false`).
-  - With that setting off, anyone at a signed-in browser could change the password without knowing the current one, which allows account takeover on a shared device.
-  - Doing it safely means first re-checking the current password, which is one more flow to build and test for a handful of testers.
-
-  Until then the owner resets passwords on request. The cost: the owner knows each tester's password (Open question 2).
+- **A7:** (Superseded by D18: "Change password" is never offered.) Note for any future reversal: with Supabase's "secure password change" off (this repo's config: `secure_password_change = false`), a signed-in browser could change the password without the current one, so any such flow would have to re-check the current password first.
 - **A8:** Supabase Auth links a Google sign-in to an existing user with the same verified email (automatic identity linking), and owner-created password users count as verified because the owner marks them confirmed. The plan verifies this. If linking doesn't happen, a Google sign-in with a tester's email must fail with the generic message rather than create a duplicate account.
 - **A9:** How public email sign-up is blocked while Google sign-up stays on. Findings from this repo's Supabase CLI config (v3.1.0):
   - `[auth] enable_signup = false` blocks all new users, Google included.
@@ -416,17 +411,15 @@ Abuse scenarios considered:
 - **A12:** The owner picks tester passwords of at least 12 random characters and sends them through a private channel. The plan sets Supabase's minimum password length to 12 where the setting applies to dashboard-created users.
 
 ## Open questions
-1. **Fallback if Supabase can't block public email sign-up while keeping Google sign-up and owner-created users** (only needed if the plan finds A9's hook and a dashboard switch both unworkable).
+1. **Conditional, ask only if the plan finds both routes in A9 unworkable** (the `before_user_created` hook and a hosted per-provider sign-up switch). Question: how to block public email sign-up while keeping Google sign-up and owner-created users?
    - (a) **Recommended:** turn off all new sign-ups. The owner creates every account in the dashboard, Google testers included (by email, with no password). A Google sign-in then links to the pre-created account by matching email (A8). This fits Testing mode, where Google testers are already added by hand.
    - (b) Keep sign-ups on and have the hook allow email users only from an owner-kept list of tester emails. This stores tester emails in our own tables, against D3.
    - (c) Drop password sign-in and onboard testers through Google Testing mode only.
-2. **"Change password" for password accounts.** Today the owner sets and knows each tester's password and can sign in as them. That's harmless while an account holds only email and name, but not once #14 stores interests.
-   - (a) **Recommended:** leave it out now (A7) and add "Change password" before or with #14. It would require the current password, run on our server, and send no email.
-   - (b) Add it in this slice.
-   - (c) Never add it; the owner resets passwords for as long as password accounts exist.
 
 ## History
 - 2026-11-22 draft written (issue #7, scoped as the identity foundation for #14): passkeys, no Supabase Auth.
 - 2026-11-22 revised after the user's answers (D1–D10): Google sign-in only via Supabase Auth and `@supabase/ssr` with a server-run PKCE flow; email and name kept, photo stripped; no automatic deletion; signed in until sign-out; no sign-up cap (Supabase rate limits); no data export; Terms/Privacy and legal points moved to the pre-beta (D28) gate. Passkey requirements removed. New open questions 1–5.
 - 2026-11-22 revised after the user's answers to questions 1–5 (D11–D15): Supabase Auth's own records accepted as is (no purge code; retention on the pre-beta legal list); `SUPABASE_PUBLISHABLE_KEY` server-only approved; Google OAuth app in Testing mode for beta; sign-in off on previews, checked on production after merge; `<project>.supabase.co` consent name accepted for beta.
 - 2026-11-22 user decision D16–D17: email-and-password sign-in alongside Google for tester onboarding, accounts created by the owner only in the Supabase dashboard, public email sign-up disabled, no email sending (no confirmation, forgot password or magic links), one generic password error, password never logged. PM choice: no "Change password" in this slice (A7). Requirements renumbered R1–R41, acceptance tests AT1–AT46. New open questions 1–2.
+- 2026-11-22 user decision D18: "Change password" is never offered; only the owner resets passwords. Consequence recorded: the owner knows every password-account tester's password and can sign in as them; #14 must account for it, and it is on the before-leaving-beta list. Open question 2 removed; open question 1 marked conditional.
+- 2026-11-22 spec approved by the user.
