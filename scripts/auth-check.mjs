@@ -1,0 +1,238 @@
+// Proves the Supabase Auth rules the accounts feature relies on, against any project (accounts R6, R39, AT7, AT8,
+// AT26, AT29, AT30, AT35, AT41). Plain fetch. Prints only PASS/FAIL lines (a FAIL may carry an HTTP status), never
+// emails, passwords, tokens or response bodies. Throwaway users are deleted in a finally.
+import { randomBytes } from "node:crypto";
+
+const NEEDED = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"];
+const missing = NEEDED.filter((n) => !process.env[n]);
+if (missing.length) {
+  console.error(`Missing environment variable(s): ${missing.join(", ")} (see .env.example).`);
+  process.exit(1);
+}
+const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
+const PUBLISHABLE = process.env.SUPABASE_PUBLISHABLE_KEY;
+const SECRET = process.env.SUPABASE_SECRET_KEY;
+const AUTH = `${URL_BASE}/auth/v1`;
+
+function pub(path, init = {}) {
+  return fetch(`${AUTH}${path}`, {
+    ...init,
+    headers: { apikey: PUBLISHABLE, "content-type": "application/json", ...(init.headers ?? {}) },
+  });
+}
+function admin(path, init = {}) {
+  return fetch(`${AUTH}${path}`, {
+    ...init,
+    headers: {
+      apikey: SECRET,
+      authorization: `Bearer ${SECRET}`,
+      "content-type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+}
+const post = (body) => ({ method: "POST", body: JSON.stringify(body) });
+const ok = (r) => r.status >= 200 && r.status < 300;
+const hex = () => randomBytes(8).toString("hex");
+const newEmail = () => `auth-check-${hex()}@example.invalid`;
+const newPassword = () => randomBytes(15).toString("base64url").slice(0, 20);
+
+const created = []; // user ids to delete
+let failures = 0;
+
+async function userIdByEmail(email) {
+  const r = await admin("/admin/users?per_page=1000");
+  if (!r.ok) return undefined;
+  const body = await r.json();
+  return body.users?.find((u) => u.email === email)?.id;
+}
+async function signIn(email, password) {
+  const r = await pub("/token?grant_type=password", post({ email, password }));
+  const body = r.status === 200 ? await r.json() : {};
+  return { status: r.status, access: body.access_token, refresh: body.refresh_token };
+}
+async function createUser() {
+  const email = newEmail();
+  const password = newPassword();
+  const r = await admin("/admin/users", post({ email, password, email_confirm: true }));
+  if (!ok(r)) return { status: r.status };
+  const body = await r.json();
+  created.push(body.id);
+  return { id: body.id, email, password, status: r.status };
+}
+const asUser = (access, extra = {}) => ({
+  headers: { authorization: `Bearer ${access}` },
+  ...extra,
+});
+const denied = (s) => s === 401 || s === 403;
+
+async function check(name, fn) {
+  try {
+    const result = await fn();
+    if (result === true) {
+      console.log(`PASS ${name}`);
+    } else {
+      failures++;
+      console.log(`FAIL ${name}${result ? ` (${result})` : ""}`);
+    }
+  } catch {
+    failures++;
+    console.log(`FAIL ${name} (request error)`);
+  }
+}
+
+try {
+  await check("AT7 email sign-up is closed", async () => {
+    const email = newEmail();
+    const r = await pub("/signup", post({ email, password: newPassword() }));
+    if (ok(r)) return `status ${r.status}`;
+    const id = await userIdByEmail(email);
+    if (id) {
+      created.push(id);
+      return "user was created";
+    }
+    return true;
+  });
+
+  await check("AT7 anonymous sign-in is closed", async () => {
+    const r = await pub("/signup", post({}));
+    return ok(r) ? `status ${r.status}` : true;
+  });
+
+  await check("AT7 OTP sign-up is closed", async () => {
+    const email = newEmail();
+    const r = await pub("/otp", post({ email, create_user: true }));
+    if (ok(r)) return `status ${r.status}`;
+    const id = await userIdByEmail(email);
+    if (id) {
+      created.push(id);
+      return "user was created";
+    }
+    return true;
+  });
+
+  await check("AT7 phone is closed", async () => {
+    const r = await pub("/otp", post({ phone: "+15555550100" }));
+    return ok(r) ? `status ${r.status}` : true;
+  });
+
+  await check("AT7 other providers are closed", async () => {
+    const r = await pub("/authorize?provider=github", { redirect: "manual" });
+    const loc = r.headers.get("location") ?? "";
+    if (loc.startsWith("https://github.com/")) return "redirected to the provider";
+    if (r.status >= 400) return true;
+    return loc.includes("error=") ? true : `status ${r.status}`;
+  });
+
+  await check("AT7 invite is refused", async () => {
+    const email = newEmail();
+    const r = await admin("/invite", post({ email }));
+    const body = await r.json().catch(() => ({}));
+    const id = await userIdByEmail(email);
+    if (id) {
+      created.push(id);
+      return "user was created";
+    }
+    const message = body.msg ?? body.message ?? "";
+    return r.status === 403 && message.includes("Sign-ups are closed.")
+      ? true
+      : `status ${r.status}`;
+  });
+
+  let user; // used by checks 6 to 9
+  await check("AT8 owner-created user signs in", async () => {
+    user = await createUser();
+    if (!user.id) return `status ${user.status}`;
+    const s = await signIn(user.email, user.password);
+    return s.status === 200 && s.access ? true : `status ${s.status}`;
+  });
+
+  await check("AT26 password reset: old fails, new works", async () => {
+    if (!user?.id) return "no user";
+    const next = newPassword();
+    const r = await admin(`/admin/users/${user.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ password: next }),
+    });
+    if (!ok(r)) return `status ${r.status}`;
+    const old = await signIn(user.email, user.password);
+    if (old.status !== 400) return `old password status ${old.status}`;
+    const fresh = await signIn(user.email, next);
+    if (fresh.status !== 200) return `new password status ${fresh.status}`;
+    user.password = next;
+    return true;
+  });
+
+  await check("AT29 local sign-out ends the session", async () => {
+    if (!user?.id) return "no user";
+    const s1 = await signIn(user.email, user.password);
+    if (!s1.access) return `sign-in status ${s1.status}`;
+    const out = await pub("/logout?scope=local", { method: "POST", ...asUser(s1.access) });
+    if (!ok(out)) return `logout status ${out.status}`;
+    const r = await pub("/user", asUser(s1.access));
+    return denied(r.status) ? true : `user status ${r.status}`;
+  });
+
+  await check("AT30 global sign-out ends every session", async () => {
+    if (!user?.id) return "no user";
+    const s2 = await signIn(user.email, user.password);
+    const s3 = await signIn(user.email, user.password);
+    if (!s2.access || !s3.access) return "sign-in failed";
+    const out = await pub("/logout?scope=global", { method: "POST", ...asUser(s2.access) });
+    if (!ok(out)) return `logout status ${out.status}`;
+    const r = await pub("/user", asUser(s3.access));
+    if (!denied(r.status)) return `user status ${r.status}`;
+    const refresh = await pub(
+      "/token?grant_type=refresh_token",
+      post({ refresh_token: s3.refresh }),
+    );
+    return ok(refresh) ? `refresh status ${refresh.status}` : true;
+  });
+
+  await check("AT41 data API denies the publishable key", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const h = { apikey: PUBLISHABLE };
+    const attempts = [
+      await fetch(`${rest}/sessions?select=id&limit=1`, { headers: h }),
+      await fetch(`${rest}/password_attempts?select=id&limit=1`, { headers: h }),
+      await fetch(`${rest}/rpc/begin_password_attempt`, {
+        method: "POST",
+        headers: { ...h, "content-type": "application/json" },
+        body: JSON.stringify({ p_key: "a".repeat(64) }),
+      }),
+    ];
+    const statuses = attempts.map((r) => r.status);
+    return statuses.every(denied) ? true : `statuses ${statuses.join(",")}`;
+  });
+
+  await check("AT35 deleted user can't sign in or use a token", async () => {
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const s4 = await signIn(u.email, u.password);
+    if (!s4.access) return `sign-in status ${s4.status}`;
+    const del = await admin(`/admin/users/${u.id}`, { method: "DELETE" });
+    if (!ok(del)) return `delete status ${del.status}`;
+    created.splice(created.indexOf(u.id), 1);
+    const r = await pub("/user", asUser(s4.access));
+    if (![401, 403, 404].includes(r.status)) return `user status ${r.status}`;
+    const again = await signIn(u.email, u.password);
+    return again.status === 400 ? true : `sign-in status ${again.status}`;
+  });
+} finally {
+  let cleanupFailed = false;
+  for (const id of created) {
+    try {
+      const r = await admin(`/admin/users/${id}`, { method: "DELETE" });
+      if (!ok(r) && r.status !== 404) cleanupFailed = true;
+    } catch {
+      cleanupFailed = true;
+    }
+  }
+  if (cleanupFailed) {
+    failures++;
+    console.log("FAIL cleanup");
+  }
+}
+
+console.log(failures === 0 ? "All checks passed." : `${failures} check(s) failed.`);
+process.exit(failures === 0 ? 0 : 1);

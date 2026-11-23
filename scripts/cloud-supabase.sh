@@ -43,11 +43,12 @@ fi
 # The app only needs Postgres + the REST API (via kong); skip the rest to start faster.
 npx supabase start -x studio,realtime,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
 
-eval "$(npx supabase status -o env 2>/dev/null | grep -E '^(API_URL|SECRET_KEY)=')"
+eval "$(npx supabase status -o env 2>/dev/null | grep -E '^(API_URL|SECRET_KEY|PUBLISHABLE_KEY)=')"
 : "${API_URL:?Supabase API is not running; see npx supabase status}" "${SECRET_KEY:?}"
 cat > .env.local <<ENV
 NEXT_PUBLIC_SUPABASE_URL=$API_URL
 SUPABASE_SECRET_KEY=$SECRET_KEY
+SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY
 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000
 ENV
 echo "Supabase is up and .env.local points at it."

@@ -22,7 +22,7 @@ Swipe it out helps two people decide what to do together. Each of them swipes th
 - Set text in `ink`, with `ink-muted` for secondary copy. These are the only two text colours on surfaces, except Google's "Google Maps" credit in `attribution` (see *Google attribution and place cards*). Don't fade `ink` with opacity.
 - **The brand gradient** runs from `brand` to `brand-end`, left to right (`to right`) on buttons. Put text on it only in `on-brand`. Use it for: the primary button, the match reveal and the logo moment. It is never a background for paragraphs.
 - Draw the Like button and the YES stamp in `like`, and the Pass button and the NOPE stamp in `pass`. Use them nowhere else, so they always mean "yes" and "no".
-- Use `danger` only for error text, and always with words that say what went wrong and what to do.
+- Use `danger` only for error text, always with words that say what went wrong and what to do, and for the `danger` button (see *Accounts*).
 - **Card art** gives each category its own gradient, from `cat-<category>-from` (top-left) to `cat-<category>-to` (bottom-right): food, entertainment, active, outdoors, culture and chill. Use these only behind card art and the result-row art tile. Never set text on them.
 - Dark mode follows the system setting. Every token has a dark value, so never hard-code white or black (except `on-brand`).
 
@@ -81,6 +81,15 @@ Place cards and rows show Google's content (photo, name, area, rating, price), s
 - **Fixed copy:** "Open in Google Maps" · "4.5 ★ (1,203)" · "₹₹" (the place's own currency symbol, "$" with none; read out as "Price level 2 of 4") · "Photo: <author>" · "View photo" · "Loading…" · "Couldn't load this place right now." · **Try again** · "Couldn't load details.".
 - `attribution` is for Google's credit only. Never use it, or the logo, anywhere else.
 
+## Accounts
+
+The optional account area has the app's only third-party-branded control and its only destructive action.
+
+- **The Google button is Google's.** "Continue with Google" (`GoogleSignInButton`) follows Google's sign-in branding guidelines exactly: Google's fill, border and label colours (`google-fill`, `google-stroke`, `google-text`), the official G from `assets/google/`, unmodified and self-hosted, and Google's padding. It's the only control in Google's colours. Never use the `google-*` tokens or the G anywhere else, and never put Google's colours on our own controls.
+- **It's no more and no less prominent than the password form.** Both are full-width and the same height, so neither way to sign in looks second-best.
+- **Destructive actions are red outlines, never red fills.** "Delete account" is the `danger` button. It always comes after a confirmation screen that says what will be lost, and that screen's way out ("Keep my account") is a `secondary` button beside it. Nothing is deleted from the first tap.
+- **Password fields** are plain text inputs with `type="password"`. There's no sign-up link, no "forgot password" link and no show-password toggle.
+
 ## Components
 
 Load `tokens.css`, `components/bundle.css` (which also loads Bricolage Grotesque from Google Fonts), React 18 and `components/bundle.js`. The components are then on `window.SwipeItOut`.
@@ -92,6 +101,7 @@ In the product itself, these files are a reference, not a dependency. Port the c
 - The picks screen is a grid of `PickTile`s, a `TextField` and a primary `Button`. Selection never uses the brand gradient: one gradient per screen, on its primary button.
 - States without a component of their own (Loading…, Saving…, retry prompts, inline errors) use what's here: `body-sm` in `ink-muted` for status, `danger` for errors, and a secondary `Button` for Retry.
 - Real places: the deck shows `PlaceCard`s, and the results show `PlaceResultRow`s. Both are built from `PlacePhoto`, `GoogleMapsLogo` (cards), `GoogleMapsText` (rows), `PhotoCredit` and `GoogleLink`.
+- Accounts: the sign-in screen has one `GoogleSignInButton`, then the email and password `TextField`s and a primary `Button`. The account page and the confirmation screen use `Button`s, including one `danger`.
 - The components take no `className`. Their look comes only from tokens, so change a token rather than overriding a component.
 
 ## Accessibility
