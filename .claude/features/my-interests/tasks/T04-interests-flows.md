@@ -1,7 +1,7 @@
 # T04: Interests flows (load and save)
 
 Feature: my-interests
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02, T03
 Covers: P4 (read failure), AT2, AT3, AT5, AT7, AT8, AT9, AT10, AT11, AT12, AT13, AT14, AT17, AT25
