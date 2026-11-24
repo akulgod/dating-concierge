@@ -3,7 +3,7 @@
 Feature: planner
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T04; **the user's answer to plan.md question 1 (V3 terms)**. If the answer is "drop the hours check", this task is cancelled.
+Depends on: T04 (plan.md question 1 answered 2026-11-24: risk accepted, so this task goes ahead).
 Covers: AT19 (fetch side), AT20a (default mask), AT21 (masks), AT22 (hours never in a view), AT23 (card route unchanged)
 
 ## Goal

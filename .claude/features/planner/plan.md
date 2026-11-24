@@ -5,7 +5,7 @@ Status: draft <!-- draft → approved (user only) → building → done -->
 Branch: `feat/planner`
 
 ## Step 0: verify before building (spec V1 to V3)
-Checked by the senior-developer on 2026-11-24 against Google's live docs. V1 and V2 need no further work. V3 needs the user's acceptance (question 1). Until the user answers, **T04, T09 and the hours parts of T08 and T10 are blocked**; everything else can start.
+Checked by the senior-developer on 2026-11-24 against Google's live docs. V1 and V2 need no further work. V3 was accepted by the user as a risk on 2026-11-24 (question 1); nothing is blocked.
 
 - **V1 price tier: verified, no price change.**
   - Places API (New) *Place Data Fields* (https://developers.google.com/maps/documentation/places/web-service/data-fields, page "Last updated 2026-11-09 UTC", read 2026-11-24): `currentOpeningHours` → "Place Details Enterprise", `regularOpeningHours` → "Place Details Enterprise". `rating`, `userRatingCount`, `priceLevel` and `priceRange` are also "Place Details Enterprise", so today's request already bills at Enterprise and stays there. Neither field is "Enterprise + Atmosphere".
@@ -23,7 +23,7 @@ Checked by the senior-developer on 2026-11-24 against Google's live docs. V1 and
     - our server can't know the place-local "date of the request" exactly (no time zone field, spec R15), so current hours are used only for dates they surely cover, and otherwise regular hours (R16's fallback);
     - a block on today + 6 that runs past midnight, and any plan viewed after its day, uses regular hours;
     - empty `periods` means closed, not unknown.
-- **V3 terms: no explicit prohibition found. One unclear item needs the user's acceptance (question 1).**
+- **V3 terms: no explicit prohibition found. One unclear item was accepted by the user as a risk on 2026-11-24 (question 1).**
   - Google Maps Platform Terms (https://cloud.google.com/maps-platform/terms, current version listed as last modified August 26, 2026, read 2026-11-24), §3.2.3(b) "No Caching. Customer will not cache Google Maps Content except as expressly permitted under the Maps Service Specific Terms." Using the hours in server memory for one response, never stored, is the same pattern real-places already uses for every details view (principle 5). **Meets the no-caching rule.**
   - §3.2.3(c) "No Creating Content From Google Maps Content. Customer will not create content based on Google Maps Content." A plan arranged by Google's hours, and the note "Opening hours checked for Sat 28 Nov", is arguably content based on Google Maps Content. The examples given (tracing roads, 3D models, ML training, point-in-polygon) don't cover it. **Unclear**, like the accepted §3.2.3(g) item for OpenAI ranking.
   - Places policies (https://developers.google.com/maps/documentation/places/web-service/policies, "Last updated 2026-11-09 UTC"): "When displaying Places API data without a Google Map, you must include the Google logo … You must retrieve and display attributions for place details". Hours are never displayed. Every place row, planned or not, keeps today's attribution ("Google Maps" text). The note sits in the plan section above attributed rows, and nothing extra is required.
@@ -308,7 +308,7 @@ export function resultsPlan(i: { setup: StoredSetup | null; matches: readonly Pl
 - **D-P8 (truncated or missing close in current hours):** treated as open past the range end. Truncation only happens because the hours continue beyond the 7-day window.
 - **D-P9 (prefill and device date):** the server can't know the creator's date, so `prefillFrom` passes the stored day and `initialFlow` drops a passed one on the device.
 - **D-P10 (one opus task):** T04, because the hours evaluator is correctness-sensitive date arithmetic against an external format.
-- **Risk:** §3.2.3(c) terms position (question 1). Live payload shapes beyond the docs (M-V2; a mismatch yields unknown hours, never a wrong exclusion except an empty `periods`).
+- **Risk:** §3.2.3(c) terms position, accepted by the user on 2026-11-24 (question 1). Live payload shapes beyond the docs (M-V2; a mismatch yields unknown hours, never a wrong exclusion except an empty `periods`).
 - **Spec problem (to the PM, not blocking):** R19/AT23 assume a Try again on results place rows. Today results rows have none: `results.tsx`'s couldn't-load row shows "Couldn't load details." and a Maps link, and the card route serves only the `swipe` view. R19 therefore holds trivially. AT23 is mapped to source tests (no retry on results rows; card route mask unchanged) until the PM rewords it.
 
 ## Acceptance test mapping
@@ -365,12 +365,12 @@ export function resultsPlan(i: { setup: StoredSetup | null; matches: readonly Pl
 | T01 | Schema: `sessions.plan_day`, check, immutability, pgTAP, types | sonnet | none | A | todo |
 | T02 | Core: Which day? date helpers (`plan-day.ts`) | sonnet | none | A | todo |
 | T03 | Core: planner blocks, roles, passes, labels (`planner.ts`) | sonnet | none | A | todo |
-| T04 | Core: opening-hours parse and open-for-block verdict | opus | T02; user answer to question 1 | B | todo |
+| T04 | Core: opening-hours parse and open-for-block verdict | opus | T02 | B | todo |
 | T05 | Setup: the Which day? step (reducer and screen) | sonnet | T02 | B | todo |
 | T06 | Create validates, stores and reads the day | sonnet | T01, T05 | C | todo |
 | T07 | Summary line and Swipe again pre-fill show the day | sonnet | T06 | D | todo |
 | T08 | Core: results plan composition and notes | sonnet | T03, T04, T06 | D | todo |
-| T09 | Hours fields on results-row details fetches | sonnet | T04; user answer to question 1 | C | todo |
+| T09 | Hours fields on results-row details fetches | sonnet | T04 | C | todo |
 | T10 | Results screen renders the plan | sonnet | T07, T08, T09 | E | todo |
 | T11 | Docs, history lines and manual check list | sonnet | T10 | F | todo |
 
@@ -383,16 +383,7 @@ Parallel safety:
 
 Run groups in order, and tasks in a group concurrently only in separate worktrees.
 
-If question 1 is answered "drop the hours check": remove T04 and T09. T08 then treats every place as fitting (no `hours`, no `noteChecked`), and T10 keeps `loadPlaceViews`.
-
-## Questions for the user
-1. **Terms (V3).** Using Google's opening hours to place or leave out places in the plan, and the note "Opening hours checked for Sat 28 Nov", may count as "creating content based on Google Maps Content" (ToS §3.2.3(c)). It's unclear, not a stated ban, and caching is fine.
-   - (a) Accept it as a risk, recorded with the 2026-11-16 accepted terms items (recommended).
-   - (b) Drop the hours check: every place fits, and the plan is built from roles and times only.
-   - (c) Pause the hours part until a legal read.
-2. **How sure the "current" hours must be.** Without a time zone field, the server can't tell exactly which 7 days Google's holiday-aware hours cover, so it uses them only when sure and otherwise uses the weekly hours.
-   - (a) Keep it that way, no extra field (recommended; matches the approved spec).
-   - (b) Also request `timeZone` (same price, since the request is already Enterprise) for exact coverage. This is a spec change for the product-manager.
-3. **Date tile emoji.** Tiles need an emoji, and the spec gives none for the date tiles.
-   - (a) 📅 on every date tile, 🤷 on "Not sure yet" (recommended).
-   - (b) ☀️ Today, 🌙 Tomorrow, 📅 the other five.
+## Questions for the user (answered 2026-11-24)
+1. **Terms (V3):** (a) accepted as a risk, recorded with the 2026-11-16 accepted Google terms items (T11 step 5, date 2026-11-24). T04 and T09 are unblocked.
+2. **Current-hours coverage:** (a) keep D-P3 as specced; no `timeZone` field.
+3. **Date tile emoji:** (a) 📅 on every date tile, 🤷 on "Not sure yet" (D-P7).

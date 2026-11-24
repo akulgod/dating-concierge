@@ -150,6 +150,5 @@ Existing tests that must keep passing unchanged: `places-copy.test.ts`, `group-c
 ## Out of scope
 - Any retry on results rows; editing, sharing or reordering the plan; showing hours.
 - Changes to the near-miss branch, the swipe screen or the card route.
-- If question 1 is answered "drop the hours check": `loadPlaceViews` stays for match rows and `PlanMatch` has no hours (re-issued by the senior-developer).
 
 ## Notes / blocked reason

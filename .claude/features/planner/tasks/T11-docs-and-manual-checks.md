@@ -7,7 +7,7 @@ Depends on: T10
 Covers: AT33 (regression check), the CLAUDE.md and earlier-spec changes the spec lists, and the PR's manual-check list (M1–M11, M-V2)
 
 ## Goal
-CLAUDE.md, the earlier specs' history and this feature's docs describe what was built. If the user accepted it (question 1), the V3 terms item is recorded with the other accepted Google terms risks. The PR has one complete list of manual checks.
+CLAUDE.md, the earlier specs' history and this feature's docs describe what was built. The user accepted it on 2026-11-24 (question 1), so the V3 terms item is recorded with the other accepted Google terms risks. The PR has one complete list of manual checks.
 
 ## Context to read first
 - `CLAUDE.md` (all of it)
@@ -27,12 +27,12 @@ Edits are text only, with no code.
 3. *Google Places API (New)* bullets: add
    > Results-screen match rows in a places session with a time window and a stored day use `DETAILS_HOURS_FIELD_MASK` (today's mask plus `currentOpeningHours,regularOpeningHours`, same Enterprise SKU; planner V1) via `loadPlaceDetailsViews`. The hours are used only to place blocks in that response: never stored, cached, logged or sent to the browser. Every other details fetch keeps `DETAILS_FIELD_MASK`.
 4. *Schema*: after the setup-answers sentence add "`sessions.plan_day` (date, optional, only with a time window; immutable by the same trigger; planner)". In the setup UI sentence, note the fifth step: "Which day? (`src/app/setup/day-step.tsx`) after When, skipped for Not sure yet".
-5. **Only if question 1 was answered (a):** in principle 5's "**Open breaches and risks of Google's terms**" bullet, after "proxied photos and avatars (unclear, §3.2.3(a))", add "; arranging the plan by Google opening hours and the 'Opening hours checked for …' note (unclear, §3.2.3(c), planner V3, accepted <date of the user's answer>)". No other principle text changes (spec: "No principle changes").
+5. **Question 1 was answered (a) on 2026-11-24:** in principle 5's "**Open breaches and risks of Google's terms**" bullet, after "proxied photos and avatars (unclear, §3.2.3(a))", add "; arranging the plan by Google opening hours and the 'Opening hours checked for …' note (unclear, §3.2.3(c), planner V3, accepted 2026-11-24)". No other principle text changes (spec: "No principle changes").
 
 **`.claude/features/real-places/spec.md`:**
 - *History*: add "- <date> planner amends R30 (in sessions with a plan, planned matches appear in plan order and the rest in pool order), R45 (results-screen match rows in sessions with a timed plan and a stored day also request current and regular opening hours; R40's counts unchanged) and D6 (the pool is still not filtered by hours; hours are used for plan placement only)."
-- **Only if question 1 was (a):** add item 5 to *Accepted terms breaches and risks*:
-  > 5. **Risk, unclear: arranging the plan by Google opening hours (planner V3, accepted <date>).** ToS §3.2.3(c): "Customer will not create content based on Google Maps Content." The plan's placement and its note "Opening hours checked for <day>" derive from `currentOpeningHours`/`regularOpeningHours`, which are never displayed or stored. §3.2.3(b) caching: not breached (used for one response). Same consequence as items 1–4.
+- **Question 1 was (a):** add item 5 to *Accepted terms breaches and risks*:
+  > 5. **Risk, unclear: arranging the plan by Google opening hours (planner V3, accepted 2026-11-24).** ToS §3.2.3(c): "Customer will not create content based on Google Maps Content." The plan's placement and its note "Opening hours checked for <day>" derive from `currentOpeningHours`/`regularOpeningHours`, which are never displayed or stored. §3.2.3(b) caching: not breached (used for one response). Same consequence as items 1–4.
 
   Also append "; arranging the plan by opening hours (unclear, §3.2.3(c), planner)" to the summary paragraph on line 13.
 

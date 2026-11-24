@@ -3,7 +3,7 @@
 Feature: planner
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: opus
-Depends on: T02; **the user's answer to plan.md question 1 (V3 terms)**. If the answer is "drop the hours check", this task is cancelled.
+Depends on: T02 (plan.md question 1 answered 2026-11-24: risk accepted, so this task goes ahead).
 Covers: AT14, AT15, AT17 (verdicts), AT18, AT19 (parse and unknown)
 
 **Why opus:** this is correctness-sensitive date and minute arithmetic against Google's external format: truncation, week wrap, coverage inference without a time zone, merging. The algorithm is pinned below, but the implementer must reason about edge cases the tests may not enumerate. A wrong "closed" silently drops a real match from the plan.

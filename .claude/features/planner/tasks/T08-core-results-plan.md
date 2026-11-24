@@ -121,6 +121,5 @@ Setups:
 
 ## Out of scope
 - Fetching hours (T09) and rendering (T10).
-- If question 1 is answered "drop the hours check": `PlanMatch` has no `hours`, the verdict is always "unknown", `noteChecked` isn't exported, and the AT14–AT18 style cases here are dropped. The senior-developer will re-issue this task in that case.
 
 ## Notes / blocked reason
