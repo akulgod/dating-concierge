@@ -151,4 +151,10 @@ describe("place-view", () => {
     expect(wantedPlaceIds(ids, 7, new Set())).toEqual(["c8"]);
     expect(wantedPlaceIds(ids, 8, new Set())).toEqual([]);
   });
+
+  it("AT22: hours never reach a view", () => {
+    const v = view({ ...full, hours: { current: null, regular: { periods: [] } } });
+    expect("hours" in v).toBe(false);
+    expect(PlaceViewSchema.safeParse({ ...v, hours: {} }).success).toBe(false);
+  });
 });

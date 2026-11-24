@@ -1,4 +1,5 @@
 import { CATEGORY_IDS, type Category } from "./categories";
+import type { PlaceHours } from "./opening-hours";
 
 export const PLACE_KINDS = ["restaurant", "bar", "cafe", "bowling_alley", "arcade", "escape_room", "park", "museum"] as const;
 export type PlaceKind = (typeof PLACE_KINDS)[number];
@@ -114,4 +115,6 @@ export type PlaceDetails = {
     authorPhotoUri: string | null;
     googleMapsUri: string | null;
   } | null;
+  /** Present only when the caller asked for hours; never reaches a PlaceView. */
+  hours?: PlaceHours;
 };

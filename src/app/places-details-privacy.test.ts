@@ -54,4 +54,22 @@ describe("real-places place details privacy", () => {
     expect(loader).not.toContain("console.");
     expect(read(ROUTE)).not.toContain("console.");
   });
+
+  it("AT21/AT23: the card route keeps today's mask", () => {
+    const route = read(ROUTE);
+    expect(route).toContain("loadPlaceViews(");
+    expect(route).not.toContain("loadPlaceDetailsViews");
+    expect(route).not.toContain("hours");
+    const loader = read(LOADER);
+    const body = loader.slice(loader.indexOf("export async function loadPlaceViews("));
+    expect(body).toContain("hours: false");
+  });
+
+  it("AT22: the loader never stores or exposes hours", () => {
+    const loader = read(LOADER);
+    expect(loader).toContain("d.ok ? d.value.hours ?? null : null");
+    expect(loader).not.toMatch(/from\s+["']@\/lib\/db\//);
+    expect(count(loader, "logEvent(")).toBe(1);
+    expect(loader).not.toContain("console.");
+  });
 });

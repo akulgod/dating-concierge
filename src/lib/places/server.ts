@@ -25,8 +25,8 @@ export function lookupAreaByIdWithEnv(placeId: string): Promise<PlacesResult<Are
   return lookupAreaById(placeId, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch });
 }
 
-export function getPlaceDetailsWithEnv(placeId: string): Promise<PlacesResult<PlaceDetails>> {
-  return getPlaceDetails(placeId, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch });
+export function getPlaceDetailsWithEnv(placeId: string, opts?: { hours: boolean }): Promise<PlacesResult<PlaceDetails>> {
+  return getPlaceDetails(placeId, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch }, opts ?? { hours: false });
 }
 
 export function fetchPhotoMediaWithEnv(photoName: string, maxWidthPx: number): Promise<MediaResult> {
