@@ -1,5 +1,6 @@
 "use client";
 
+import { BackToStart } from "./back-link";
 import { useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { deleteAccount, signOut, signOutEverywhere } from "@/app/account/actions";
 import type { AccountActionState } from "@/lib/core/account";
@@ -78,6 +79,7 @@ export function AccountActions({ children }: { google: boolean; children: ReactN
       <DangerButton onClick={openConfirm} disabled={outPending || allPending}>
         Delete account
       </DangerButton>
+      <BackToStart />
     </div>
   );
 }

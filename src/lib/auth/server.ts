@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
+import { connection } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   GOOGLE_CALLBACK_PATH,
@@ -119,6 +120,8 @@ export async function clearNotice(): Promise<void> {
 }
 
 export async function loadAccountView(): Promise<AccountView> {
+  // auth-js reads Date.now() while loading the session; wait for a real request before building the client.
+  await connection();
   const proxyCheck = (await headers()).get(PROXY_CHECK_HEADER);
   return loadAccount({ available: accountEnv().available, auth: await authPort(), proxyCheck, notice: await readNotice(), log: logEvent });
 }
