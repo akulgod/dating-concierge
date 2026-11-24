@@ -1,7 +1,7 @@
 # Planner (turn the matches into a plan): implementation plan
 
 Spec: ./spec.md (`Status: approved`, commit b2c4d03)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 Branch: `feat/planner`
 
 ## Step 0: verify before building (spec V1 to V3)

@@ -1,6 +1,6 @@
 # Planner: turn the matches into a plan
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: planner
 Build order: 3 of 10 (GitHub issue #15)
 Depends on: plan-setup (build order 1, GitHub #13: occasion and time window stored on the session, `src/lib/core/setup.ts`; groups of 1 to 6 and the 70% match rule; **amended here** by a new "Which day?" step, D8); real-places (results screen, place rows, Place Details fetched on every view, `src/lib/places/details.ts`); core-loop, async-swipe, live-match. my-interests (build order 2, GitHub #14) is **not used** (D2). Context only, not specced here: build order 8 (group step / saved group profiles).
