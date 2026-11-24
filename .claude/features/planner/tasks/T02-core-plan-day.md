@@ -1,7 +1,7 @@
 # T02: Core: Which day? date helpers (`plan-day.ts`)
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT36 (tiles), AT38 (calendar and range rules)
