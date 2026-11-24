@@ -1,7 +1,7 @@
 # T01: account_interests migration, pgTAP and types
 
 Feature: my-interests
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT2, AT3, AT4, AT5, AT10, AT13, AT14, AT15, AT16, AT21, AT22, AT23, AT24 (DB parts)
@@ -134,3 +134,5 @@ Retention (AT23):
 - `npx supabase db reset` (never without asking).
 
 ## Notes / blocked reason
+- `npx supabase migration new` hangs when stdin is not a TTY; the migration file was created by hand with the same timestamp name pattern.
+- The new pgTAP file plans 44 assertions (task text left the count to the implementer).

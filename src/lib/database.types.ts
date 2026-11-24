@@ -23,6 +23,22 @@ export type Database = {
   };
   public: {
     Tables: {
+      account_interests: {
+        Row: {
+          interests: string[];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          interests: string[];
+          user_id: string;
+        };
+        Update: {
+          interests?: string[];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       activities: {
         Row: {
           active: boolean;
@@ -351,9 +367,14 @@ export type Database = {
       };
       forget_password_attempt: { Args: { p_id: number }; Returns: undefined };
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
+      interest_ids_ok: { Args: { a: string[] }; Returns: boolean };
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
       purge_old_password_attempts: { Args: Record<PropertyKey, never>; Returns: number };
+      set_account_interests: {
+        Args: { p_interests: string[]; p_user: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;
