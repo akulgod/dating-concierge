@@ -3,6 +3,7 @@ import type { SavedAnswer } from "@/lib/core/live-match";
 import { db } from "./client";
 
 export type DeckActivity = { id: string; title: string; category: string; emoji: string; blurb: string };
+export type ResultActivity = DeckActivity & { slug: string };
 
 /** First answer for a card wins, so a retried request is a harmless no-op. */
 export async function insertSwipe(participantId: string, activityId: string, liked: boolean): Promise<void> {
@@ -46,11 +47,11 @@ export async function getDeckActivities(ids: string[]): Promise<DeckActivity[]> 
 }
 
 /** Activities for these ids in catalogue order (A1). Retired activities are included. */
-export async function getActivitiesInCatalogueOrder(ids: string[]): Promise<DeckActivity[]> {
+export async function getActivitiesInCatalogueOrder(ids: string[]): Promise<ResultActivity[]> {
   if (ids.length === 0) return [];
   const { data, error } = await db()
     .from("activities")
-    .select("id, title, category, emoji, blurb")
+    .select("id, slug, title, category, emoji, blurb")
     .in("id", ids)
     .order("position");
   if (error) throw error;

@@ -1,7 +1,7 @@
 # T10: Results screen renders the plan
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T07, T08, T09
 Covers: AT1, AT2, AT5, AT8, AT16, AT21, AT22, AT23, AT28, AT29, AT30, AT32, AT34 (wiring, source tests and manual checks)
@@ -152,3 +152,4 @@ Existing tests that must keep passing unchanged: `places-copy.test.ts`, `group-c
 - Changes to the near-miss branch, the swipe screen or the card route.
 
 ## Notes / blocked reason
+Manual checks M1-M5 and M7 were not run (no browser or local Supabase in this environment); list them as unverified in the PR. Test deviations: plan-copy.test.ts looks for the JSX text `Your plan` / `Also a match` (not quoted), and AT29 scans the `switch (state.view)` body for other-block `Plan|hours`, since imports legitimately contain them.
