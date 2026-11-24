@@ -1,4 +1,4 @@
-import type { DayAnswer } from "./plan-day";
+import { DAY_UNSURE, inCreateRange, isCalendarDate, type DayAnswer } from "./plan-day";
 
 export const OCCASIONS = [
   { id: "date", emoji: "💘", label: "Date" },
@@ -24,7 +24,7 @@ export const PICK_OWN = { emoji: "✏️", label: "Pick my own" } as const;
 
 export type TimeWindow = { block: TimeBlockId | "custom"; start: number; end: number };
 /** The stored part of the setup (SessionRow.setup); the group size is stored apart. */
-export type StoredSetup = { occasion: OccasionId; time: TimeWindow | null };
+export type StoredSetup = { occasion: OccasionId; time: TimeWindow | null; day: string | null };
 export type SetupAnswers = StoredSetup & { groupSize: number };
 export type WhenAnswer =
   | { kind: "none" }
@@ -84,11 +84,23 @@ export function parseSetup(raw: {
   timeStart: unknown;
   timeEnd: unknown;
   groupSize: unknown;
-}): SetupAnswers | null {
+  day?: unknown;
+}, now: Date): SetupAnswers | null {
   if (typeof raw.groupSize !== "string" || !/^[1-6]$/.test(raw.groupSize)) return null;
   const groupSize = Number(raw.groupSize);
   const occ = OCCASIONS.find((o) => typeof raw.occasion === "string" && o.id === raw.occasion);
   if (!occ) return null;
+  // The day goes with a time window: required with one, refused without (planner R29).
+  const withDay = (time: TimeWindow | null): SetupAnswers | null => {
+    if (time === null) {
+      return raw.day !== null && raw.day !== undefined ? null : { occasion: occ.id, time, day: null, groupSize };
+    }
+    if (typeof raw.day !== "string") return null;
+    if (raw.day === DAY_UNSURE) return { occasion: occ.id, time, day: null, groupSize };
+    return isCalendarDate(raw.day) && inCreateRange(raw.day, now)
+      ? { occasion: occ.id, time, day: raw.day, groupSize }
+      : null;
+  };
   const when = raw.when;
   if (typeof when !== "string") return null;
   if (when === "custom") {
@@ -97,13 +109,13 @@ export function parseSetup(raw: {
     const start = Number(raw.timeStart);
     const end = Number(raw.timeEnd);
     if (!isValidWindow(start, end)) return null;
-    return { occasion: occ.id, time: { block: "custom", start, end }, groupSize };
+    return withDay({ block: "custom", start, end });
   }
   if (raw.timeStart !== null || raw.timeEnd !== null) return null;
-  if (when === "none") return { occasion: occ.id, time: null, groupSize };
+  if (when === "none") return withDay(null);
   const block = TIME_BLOCKS.find((b) => b.id === when);
   if (!block) return null;
-  return { occasion: occ.id, time: { block: block.id, start: block.start, end: block.end }, groupSize };
+  return withDay({ block: block.id, start: block.start, end: block.end });
 }
 
 export function prefillFrom(row: {

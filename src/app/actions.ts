@@ -60,6 +60,7 @@ export async function createSession(_prev: CreateState, formData: FormData): Pro
       timeStart: formData.get("timeStart"),
       timeEnd: formData.get("timeEnd"),
       groupSize: formData.get("groupSize"),
+      day: formData.get("day"),
     },
   );
   if (!outcome.ok) return { error: ERROR_COPY[outcome.error] };

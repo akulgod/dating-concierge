@@ -17,9 +17,11 @@ describe("setup privacy scan", () => {
       "src/lib/flows/build-pool.ts",
       "src/lib/core/place-search.ts",
       "src/lib/core/pool.ts",
+      "src/lib/db/pool.ts",
+      "src/lib/ensure-pool.ts",
     ];
     expect(paths.length).toBeGreaterThanOrEqual(5);
-    const needles = ["occasion", "time_block", "timeBlock", "time_start", "timeStart", "time_end", "timeEnd", "summaryLine", "core/setup"];
+    const needles = ["occasion", "time_block", "timeBlock", "time_start", "timeStart", "time_end", "timeEnd", "summaryLine", "core/setup", "plan_day", "planDay", "core/plan-day", "setup.day"];
     const bad = paths.filter((p) => {
       const text = readFileSync(join(ROOT, p), "utf8");
       return needles.some((n) => text.includes(n));

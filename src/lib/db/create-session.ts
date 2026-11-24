@@ -19,7 +19,7 @@ export async function insertSession(row: {
     occasion: setup.occasion,
     group_size: setup.groupSize,
     ...(setup.time
-      ? { time_block: setup.time.block, time_start: setup.time.start, time_end: setup.time.end }
+      ? { time_block: setup.time.block, time_start: setup.time.start, time_end: setup.time.end, plan_day: setup.day }
       : {}),
     ...(area
       ? {

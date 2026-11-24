@@ -4,8 +4,9 @@ import {
   parseSetup, prefillFrom, summaryLine, windowMinutes,
 } from "./setup";
 
-const raw = (o: Partial<Record<"occasion" | "when" | "timeStart" | "timeEnd" | "groupSize", unknown>> = {}) => ({
-  occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2", ...o,
+const NOW = new Date("2026-11-27T12:00:00Z");
+const raw = (o: Partial<Record<"occasion" | "when" | "timeStart" | "timeEnd" | "groupSize" | "day", unknown>> = {}) => ({
+  occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2", day: "unsure", ...o,
 });
 
 describe("setup rules", () => {
@@ -48,55 +49,77 @@ describe("setup rules", () => {
     expect(TIME_OPTIONS.every((v, i) => v === i * 30)).toBe(true);
   });
   it("summary line", () => {
-    expect(summaryLine({ occasion: "birthday", time: { block: "night", start: 1140, end: 60 } }, 4)).toBe("🎂 Birthday · 4 people · 7 PM – 1 AM");
-    expect(summaryLine({ occasion: "solo", time: { block: "afternoon", start: 840, end: 1080 } }, 1)).toBe("🧭 Solo adventure · Just you · 2 PM – 6 PM");
+    expect(summaryLine({ occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, day: null }, 4)).toBe("🎂 Birthday · 4 people · 7 PM – 1 AM");
+    expect(summaryLine({ occasion: "solo", time: { block: "afternoon", start: 840, end: 1080 }, day: null }, 1)).toBe("🧭 Solo adventure · Just you · 2 PM – 6 PM");
   });
   it("AT7: summary without time", () => {
-    expect(summaryLine({ occasion: "night_out", time: null }, 2)).toBe("🍻 Night out with friends · 2 people");
+    expect(summaryLine({ occasion: "night_out", time: null, day: null }, 2)).toBe("🍻 Night out with friends · 2 people");
   });
   it("parseSetup: valid", () => {
-    expect(parseSetup(raw())).toEqual({ occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, groupSize: 2 });
-    expect(parseSetup(raw({ when: "none" }))).toEqual({ occasion: "birthday", time: null, groupSize: 2 });
-    expect(parseSetup(raw({ when: "custom", timeStart: "1260", timeEnd: "120" }))).toEqual({
-      occasion: "birthday", time: { block: "custom", start: 1260, end: 120 }, groupSize: 2,
+    expect(parseSetup(raw(), NOW)).toEqual({ occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, day: null, groupSize: 2 });
+    expect(parseSetup(raw({ when: "none", day: undefined }), NOW)).toEqual({ occasion: "birthday", time: null, day: null, groupSize: 2 });
+    expect(parseSetup(raw({ when: "custom", timeStart: "1260", timeEnd: "120" }), NOW)).toEqual({
+      occasion: "birthday", time: { block: "custom", start: 1260, end: 120 }, day: null, groupSize: 2,
     });
   });
   it("AT8: parseSetup rejects", () => {
-    for (const occasion of ["wedding", null, "", new Blob(["x"])]) expect(parseSetup(raw({ occasion }))).toBeNull();
-    for (const when of ["lunch", null]) expect(parseSetup(raw({ when }))).toBeNull();
+    for (const occasion of ["wedding", null, "", new Blob(["x"])]) expect(parseSetup(raw({ occasion }), NOW)).toBeNull();
+    for (const when of ["lunch", null]) expect(parseSetup(raw({ when }), NOW)).toBeNull();
     const c = (timeStart: unknown, timeEnd: unknown) => raw({ when: "custom", timeStart, timeEnd });
-    expect(parseSetup(c("420", "1170"))).toBeNull();
-    expect(parseSetup(c("1140", "1140"))).toBeNull();
-    expect(parseSetup(c("1140.5", "1200"))).toBeNull();
-    expect(parseSetup(c("-30", "60"))).toBeNull();
-    expect(parseSetup(c("1140", null))).toBeNull();
-    expect(parseSetup(raw({ when: "brunch", timeStart: "660" }))).toBeNull();
+    expect(parseSetup(c("420", "1170"), NOW)).toBeNull();
+    expect(parseSetup(c("1140", "1140"), NOW)).toBeNull();
+    expect(parseSetup(c("1140.5", "1200"), NOW)).toBeNull();
+    expect(parseSetup(c("-30", "60"), NOW)).toBeNull();
+    expect(parseSetup(c("1140", null), NOW)).toBeNull();
+    expect(parseSetup(raw({ when: "brunch", timeStart: "660" }), NOW)).toBeNull();
+  });
+  it("AT38: day required with a time", () => {
+    expect(parseSetup(raw({ day: undefined }), NOW)).toBeNull();
+    expect(parseSetup(raw({ day: null }), NOW)).toBeNull();
+    expect(parseSetup(raw({ day: new Blob(["2026-11-28"]) }), NOW)).toBeNull();
+  });
+  it("AT38: no day without a time", () => {
+    for (const day of ["2026-11-28", "unsure", ""]) expect(parseSetup(raw({ when: "none", day }), NOW)).toBeNull();
+    expect(parseSetup(raw({ when: "none", day: null }), NOW)).toEqual({ occasion: "birthday", time: null, day: null, groupSize: 2 });
+  });
+  it("AT38: bad dates", () => {
+    for (const day of ["2026-02-30", "28/11/2026", "2026-11-28T10:00", "2026-11-25", "2026-12-05", "", "Unsure"]) {
+      expect(parseSetup(raw({ day }), NOW)).toBeNull();
+    }
+  });
+  it("AT38: accepted dates", () => {
+    expect(parseSetup(raw({ day: "2026-11-26" }), NOW)?.day).toBe("2026-11-26");
+    expect(parseSetup(raw({ day: "2026-12-04" }), NOW)?.day).toBe("2026-12-04");
+    expect(parseSetup(raw({ day: "unsure" }), NOW)).toEqual({ occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, day: null, groupSize: 2 });
+    expect(parseSetup(raw({ when: "custom", timeStart: "1260", timeEnd: "120", day: "2026-11-28" }), NOW)).toEqual({
+      occasion: "birthday", time: { block: "custom", start: 1260, end: 120 }, day: "2026-11-28", groupSize: 2,
+    });
   });
   it("group size required", () => {
-    expect(parseSetup(raw({ groupSize: null }))).toBeNull();
+    expect(parseSetup(raw({ groupSize: null }), NOW)).toBeNull();
   });
   it("group size: 1 to 6", () => {
-    for (const n of [1, 2, 3, 4, 5, 6]) expect(parseSetup(raw({ groupSize: String(n) }))?.groupSize).toBe(n);
+    for (const n of [1, 2, 3, 4, 5, 6]) expect(parseSetup(raw({ groupSize: String(n) }), NOW)?.groupSize).toBe(n);
   });
   it("AT8: bad group sizes", () => {
-    for (const groupSize of ["0", "7", "2.5", "", " 3", "abc", new Blob(["3"])]) expect(parseSetup(raw({ groupSize }))).toBeNull();
+    for (const groupSize of ["0", "7", "2.5", "", " 3", "abc", new Blob(["3"])]) expect(parseSetup(raw({ groupSize }), NOW)).toBeNull();
   });
   it("summary with N", () => {
     const night = { block: "night", start: 1140, end: 60 } as const;
-    expect(summaryLine({ occasion: "birthday", time: night }, 4)).toBe("🎂 Birthday · 4 people · 7 PM – 1 AM");
-    expect(summaryLine({ occasion: "solo", time: null }, 1)).toBe("🧭 Solo adventure · Just you");
+    expect(summaryLine({ occasion: "birthday", time: night, day: null }, 4)).toBe("🎂 Birthday · 4 people · 7 PM – 1 AM");
+    expect(summaryLine({ occasion: "solo", time: null, day: null }, 1)).toBe("🧭 Solo adventure · Just you");
   });
   it("AT59: pre-fill group size", () => {
     expect(prefillFrom({ setup: null, areaText: null, groupSize: 2 }).groupSize).toBeNull();
-    expect(prefillFrom({ setup: { occasion: "date", time: null }, areaText: null, groupSize: 4 }).groupSize).toBe(4);
+    expect(prefillFrom({ setup: { occasion: "date", time: null, day: null }, areaText: null, groupSize: 4 }).groupSize).toBe(4);
   });
   it("AT59: pre-fill", () => {
     expect(prefillFrom({ setup: null, areaText: "Pune", groupSize: 2 })).toEqual({ occasion: null, when: null, area: "Pune", groupSize: null });
     expect(prefillFrom({ setup: null, areaText: null, groupSize: 2 }).area).toBe("");
-    expect(prefillFrom({ setup: { occasion: "date", time: null }, areaText: "x", groupSize: 2 }).when).toEqual({ kind: "none" });
-    expect(prefillFrom({ setup: { occasion: "date", time: { block: "custom", start: 1260, end: 120 } }, areaText: null, groupSize: 2 }).when)
+    expect(prefillFrom({ setup: { occasion: "date", time: null, day: null }, areaText: "x", groupSize: 2 }).when).toEqual({ kind: "none" });
+    expect(prefillFrom({ setup: { occasion: "date", time: { block: "custom", start: 1260, end: 120 }, day: null }, areaText: null, groupSize: 2 }).when)
       .toEqual({ kind: "custom", start: 1260, end: 120 });
-    expect(prefillFrom({ setup: { occasion: "date", time: { block: "night", start: 1140, end: 60 } }, areaText: null, groupSize: 2 }).when)
+    expect(prefillFrom({ setup: { occasion: "date", time: { block: "night", start: 1140, end: 60 }, day: null }, areaText: null, groupSize: 2 }).when)
       .toEqual({ kind: "block", id: "night" });
   });
 });

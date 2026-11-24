@@ -10,8 +10,8 @@ import {
 const B: Bounds = { south: 18.5, west: 73.8, north: 18.6, east: 73.9 };
 const NOW = new Date("2026-11-16T12:00:00Z");
 const DAY = 86_400_000;
-const SETUP = { occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, groupSize: 2 } as const;
-const SETUP_FIELDS = { occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2" };
+const SETUP = { occasion: "birthday", time: { block: "night", start: 1140, end: 60 }, day: null, groupSize: 2 } as const;
+const SETUP_FIELDS = { occasion: "birthday", when: "night", timeStart: null, timeEnd: null, groupSize: "2", day: "unsure" };
 const okArea = {
   ok: true as const,
   value: { id: "ChIJkp", types: ["sublocality_level_1", "sublocality", "political"], viewport: B },
@@ -56,6 +56,7 @@ function setup(over: Partial<CreateSessionDeps> = {}) {
 }
 const run = (deps: CreateSessionDeps, area: unknown, fromCode?: unknown, setupOverrides: Record<string, unknown> = {}) =>
   handleCreateSession(deps, { area, fromCode, ...SETUP_FIELDS, ...setupOverrides });
+const callsOf = (f: unknown) => (f as { mock: { calls: unknown[][] } }).mock.calls;
 const loggedEvents = (d: { log: unknown }) => (d.log as { mock: { calls: unknown[][] } }).mock.calls.map((c) => c[0]);
 
 describe("typed area", () => {
@@ -418,9 +419,9 @@ describe("setup", () => {
 
   it("AT7: not sure yet", async () => {
     const d = setup();
-    expect((await run(d, "Pune", undefined, { when: "none" })).ok).toBe(true);
+    expect((await run(d, "Pune", undefined, { when: "none", day: null })).ok).toBe(true);
     expect(d.insertSession).toHaveBeenCalledWith(
-      expect.objectContaining({ setup: { occasion: "birthday", time: null, groupSize: 2 } }),
+      expect.objectContaining({ setup: { occasion: "birthday", time: null, day: null, groupSize: 2 } }),
     );
   });
 
@@ -428,7 +429,7 @@ describe("setup", () => {
     const d = setup();
     await run(d, "Pune", undefined, { when: "custom", timeStart: "1260", timeEnd: "120" });
     expect(d.insertSession).toHaveBeenCalledWith(
-      expect.objectContaining({ setup: { occasion: "birthday", time: { block: "custom", start: 1260, end: 120 }, groupSize: 2 } }),
+      expect.objectContaining({ setup: { occasion: "birthday", time: { block: "custom", start: 1260, end: 120 }, day: null, groupSize: 2 } }),
     );
   });
 
@@ -528,5 +529,61 @@ describe("setup", () => {
     await run(d, "Pune", undefined, { occasion: "wedding" });
     for (const e of loggedEvents(d)) expect(e).toMatch(/^[a-z_:]+$/);
     expect(JSON.stringify(d.log.mock.calls)).not.toMatch(/birthday|night|1260|Pune|Mumbai/);
+  });
+});
+
+describe("planner day", () => {
+  it("AT37: stores the chosen day", async () => {
+    const d = setup();
+    await run(d, "Pune", undefined, { when: "dinner", day: "2026-11-18" });
+    expect(d.insertSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        setup: { occasion: "birthday", time: { block: "dinner", start: 1140, end: 1320 }, day: "2026-11-18", groupSize: 2 },
+      }),
+    );
+  });
+  it("AT37: Not sure yet stores no day", async () => {
+    const d = setup();
+    await run(d, "Pune", undefined, { when: "dinner", day: "unsure" });
+    const arg = callsOf(d.insertSession)[0]![0] as unknown as { setup: { day: unknown; time: unknown } };
+    expect(arg.setup.day).toBeNull();
+    expect(arg.setup.time).toEqual({ block: "dinner", start: 1140, end: 1320 });
+  });
+  it("AT38: refused before anything", async () => {
+    const cases: Record<string, unknown>[] = [
+      { day: undefined },
+      { when: "none", day: "2026-11-17" },
+      { when: "none", day: "unsure" },
+      { day: "2026-02-30" },
+      { day: "28/11/2026" },
+      { day: "2026-11-17T10:00" },
+      { day: "2026-11-14" },
+      { day: "2026-11-24" },
+    ];
+    for (const o of cases) {
+      const d = setup();
+      expect(await run(d, "Pune", undefined, o)).toEqual({ ok: false, error: "failed" });
+      for (const f of [d.resolveArea, d.resolveAreaById, d.loadResultsSession, d.insertSession, d.log]) {
+        expect(f).not.toHaveBeenCalled();
+      }
+    }
+  });
+  it("AT38: range edges accepted", async () => {
+    for (const day of ["2026-11-15", "2026-11-23"]) {
+      expect((await run(setup(), "Pune", undefined, { day })).ok).toBe(true);
+    }
+  });
+  it("AT42: the day changes no outgoing call", async () => {
+    const a = setup();
+    const b = setup();
+    await run(a, "Pune", undefined, { day: "2026-11-17" });
+    await run(b, "Pune", undefined, { day: "2026-11-18" });
+    expect(callsOf(a.resolveArea)).toEqual(callsOf(b.resolveArea));
+    expect(callsOf(a.resolveAreaById)).toEqual(callsOf(b.resolveAreaById));
+    const sa = callsOf(a.insertSession)[0]![0] as unknown as { setup: Record<string, unknown> };
+    const sb = callsOf(b.insertSession)[0]![0] as unknown as { setup: Record<string, unknown> };
+    expect({ ...sa, setup: { ...sa.setup, day: null } }).toEqual({ ...sb, setup: { ...sb.setup, day: null } });
+    expect(sa.setup.day).toBe("2026-11-17");
+    expect(sb.setup.day).toBe("2026-11-18");
   });
 });

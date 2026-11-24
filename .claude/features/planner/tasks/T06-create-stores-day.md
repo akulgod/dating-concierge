@@ -1,7 +1,7 @@
 # T06: Create validates, stores and reads the day
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01, T05
 Covers: AT37 (store), AT38, AT40 (privacy scan), AT42
@@ -86,3 +86,4 @@ Manual check **M9** (PR; AT37), with local Supabase:
 - Logging anything about a refused answer.
 
 ## Notes / blocked reason
+No deviations. M9 (manual psql check) not run here; the db write is covered by types and build only. Test helper `callsOf` added in create-session.test.ts for typed mock access.

@@ -49,20 +49,25 @@ export async function handleCreateSession(
     timeStart: unknown;
     timeEnd: unknown;
     groupSize: unknown;
+    day?: unknown;
   },
 ): Promise<CreateOutcome> {
   try {
     // Setup answers are checked before anything else, so a bad post touches nothing (R6).
-    const setup = parseSetup({
-      occasion: input.occasion,
-      when: input.when,
-      timeStart: input.timeStart,
-      timeEnd: input.timeEnd,
-      groupSize: input.groupSize,
-    });
+    const now = deps.now();
+    const setup = parseSetup(
+      {
+        occasion: input.occasion,
+        when: input.when,
+        timeStart: input.timeStart,
+        timeEnd: input.timeEnd,
+        groupSize: input.groupSize,
+        day: input.day,
+      },
+      now,
+    );
     if (!setup) return { ok: false, error: "failed" };
 
-    const now = deps.now();
     let area: AreaToStore | null = null;
 
     // The typed path: the Where field (and a picked suggestion's ID) resolved fresh.
