@@ -145,6 +145,12 @@ describe("account copy", () => {
       for (const b of ["<input", "TextInput", "PasswordInput"]) expect(read(rel), `${rel}: ${b}`).not.toContain(b);
   });
 
+  it("AT1/R1: My interests link", () => {
+    expect(read("views/signed-in.tsx")).toContain(
+      "<PrimaryLink href={INTERESTS_PATH} prefetch={false}>My interests</PrimaryLink>",
+    );
+  });
+
   it("AT36: keep my account posts nothing", () => {
     const a = read("views/account-actions.tsx");
     const i = a.indexOf("Keep my account");

@@ -1,7 +1,7 @@
 # T07: Account page link, auth:check, CLAUDE.md, manual checks
 
 Feature: my-interests
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T06
 Covers: AT1 (entry point), AT22, AT24 (hosted proof), and the manual checks M1–M16 for every UI AT
@@ -89,3 +89,6 @@ In `src/app/account/account-copy.test.ts`:
 - Opening the PR (the `/ship` skill, after all tasks).
 
 ## Notes / blocked reason
+- Link, copy test, auth-check extension and CLAUDE.md edits done as designed. The new test passes with the link and would fail without it.
+- `npm run auth:check` NOT run: local Supabase is the DB-only stack (no Auth or REST), so it can't run here. The script passes `node --check`. For the user: run it locally with the full stack and against hosted at deploy.
+- Manual checks M1-M16: all "for the user" (they need the dev server, a browser, Studio and the Auth/REST containers; not available in this session). They are written in the Tests section above, for the PR.

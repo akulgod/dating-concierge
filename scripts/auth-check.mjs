@@ -1,5 +1,5 @@
 // Proves the Supabase Auth rules the accounts feature relies on, against any project (accounts R6, R39, AT7, AT8,
-// AT26, AT29, AT30, AT35, AT41). Plain fetch. Prints only PASS/FAIL lines (a FAIL may carry an HTTP status), never
+// AT26, AT29, AT30, AT35, AT41; my-interests AT22, AT24). Plain fetch. Prints only PASS/FAIL lines (a FAIL may carry an HTTP status), never
 // emails, passwords, tokens or response bodies. Throwaway users are deleted in a finally.
 import { randomBytes } from "node:crypto";
 
@@ -200,6 +200,12 @@ try {
         headers: { ...h, "content-type": "application/json" },
         body: JSON.stringify({ p_key: "a".repeat(64) }),
       }),
+      await fetch(`${rest}/account_interests?select=user_id&limit=1`, { headers: h }),
+      await fetch(`${rest}/rpc/set_account_interests`, {
+        method: "POST",
+        headers: { ...h, "content-type": "application/json" },
+        body: JSON.stringify({ p_user: "00000000-0000-0000-0000-000000000000", p_interests: ["eat"] }),
+      }),
     ];
     const statuses = attempts.map((r) => r.status);
     return statuses.every(denied) ? true : `statuses ${statuses.join(",")}`;
@@ -217,6 +223,49 @@ try {
     if (![401, 403, 404].includes(r.status)) return `user status ${r.status}`;
     const again = await signIn(u.email, u.password);
     return again.status === 400 ? true : `sign-in status ${again.status}`;
+  });
+  await check("my-interests AT24 a signed-in token can't reach interests", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const s = await signIn(u.email, u.password);
+    if (!s.access) return `sign-in status ${s.status}`;
+    const h = { apikey: PUBLISHABLE, authorization: `Bearer ${s.access}` };
+    const attempts = [
+      await fetch(`${rest}/account_interests?select=user_id&limit=1`, { headers: h }),
+      await fetch(`${rest}/rpc/set_account_interests`, {
+        method: "POST",
+        headers: { ...h, "content-type": "application/json" },
+        body: JSON.stringify({ p_user: u.id, p_interests: ["eat"] }),
+      }),
+    ];
+    const statuses = attempts.map((r) => r.status);
+    return statuses.every(denied) ? true : `statuses ${statuses.join(",")}`;
+  });
+
+  await check("my-interests AT22 interests go with the account", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const h = { apikey: SECRET, authorization: `Bearer ${SECRET}`, "content-type": "application/json" };
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const set = await fetch(`${rest}/rpc/set_account_interests`, {
+      method: "POST",
+      headers: h,
+      body: JSON.stringify({ p_user: u.id, p_interests: ["eat", "parks"] }),
+    });
+    if (!ok(set)) return `set status ${set.status}`;
+    const url = `${rest}/account_interests?select=user_id&user_id=eq.${u.id}`;
+    const before = await fetch(url, { headers: h });
+    if (!ok(before)) return `read status ${before.status}`;
+    const rowsBefore = await before.json();
+    if (!Array.isArray(rowsBefore) || rowsBefore.length !== 1) return `rows ${rowsBefore?.length}`;
+    const del = await admin(`/admin/users/${u.id}`, { method: "DELETE" });
+    if (!ok(del)) return `delete status ${del.status}`;
+    created.splice(created.indexOf(u.id), 1);
+    const after = await fetch(url, { headers: h });
+    if (!ok(after)) return `read status ${after.status}`;
+    const rowsAfter = await after.json();
+    return Array.isArray(rowsAfter) && rowsAfter.length === 0 ? true : `rows ${rowsAfter?.length}`;
   });
 } finally {
   let cleanupFailed = false;
