@@ -1,7 +1,7 @@
 # T03: Core: planner blocks, roles, passes, labels (`planner.ts`)
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT6, AT7, AT10, AT11 (and the building blocks of AT1 to AT9, AT25, AT26, proven end to end in T09)
