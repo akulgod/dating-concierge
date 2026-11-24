@@ -1,6 +1,6 @@
 # My interests: tap-to-pick interest profile
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: my-interests
 Build order: 2 of 10 (GitHub issue #14)
 Depends on: accounts (shipped: identity, account area, deletion R30/R33, D8, D18), preferences and real-places (the picks screen tiles and the places chip set in `src/lib/core/places.ts`), design-system (existing `PickTile`, buttons). Context only, not specced here: #15 planner, #17 bottom nav, #20 group step, #21 shared-link profiles.
