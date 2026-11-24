@@ -1,7 +1,7 @@
 # T04: Core: opening-hours parse and open-for-block verdict
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus
 Depends on: T02 (plan.md question 1 answered 2026-11-24: risk accepted, so this task goes ahead).
 Covers: AT14, AT15, AT17 (verdicts), AT18, AT19 (parse and unknown)
@@ -133,3 +133,8 @@ Constants: `FRI = "2026-11-27"`, `SAT = "2026-11-28"`, `SUN = "2026-11-29"`, `MO
 - Time zones or DST correction (plan D-P5).
 
 ## Notes / blocked reason
+- Built as designed; only the two listed files were created.
+- Defensive additions beyond the pinned design (all fail to "unknown"/null, never "closed"): `hoursVerdict` returns "unknown" for a plan day that isn't a calendar date or a span with non-finite bounds or `end <= start` (otherwise NaN arithmetic would read as "closed"); `currentCoverage` returns null for an invalid `fetchedAt` (`utcDate` would throw); a non-boolean `truncated` or a non-point `close` makes the hours unreadable. Each has a test.
+- Extra tests beyond the list: 100 periods still parse, current points parse to ISO dates, a string date field is rejected, and an untruncated close equal to its open is rejected.
+- Mutation-checked: making the merge strict (`<`) fails AT15's abutting case; swapping the coverage bounds fails the currentCoverage tests.
+- For T08/T09: `planDay` + block minutes are what `hoursVerdict` wants; `fetchedAt` should be the time of the details fetch (the results request time).
