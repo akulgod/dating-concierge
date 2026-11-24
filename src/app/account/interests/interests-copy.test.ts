@@ -69,7 +69,17 @@ describe("my interests screen", () => {
   it("R13: the screen shows what was stored", () => {
     expect(form).toContain('if (r.kind === "saved") setSelected(new Set(r.selected));');
     expect(form).toContain('if (r.kind === "cleared") setSelected(new Set());');
-    expect(form).toMatch(/function toggle\([^)]*\) \{\s*setDismissed\(state\)/);
+    expect(form).toMatch(/function toggle\([^)]*\) \{\s*if \(busy\.current\) return;\s*setDismissed\(state\)/);
+  });
+
+  it("review: a hidden page re-seeds from the stored set", () => {
+    expect(form).toContain("useLayoutEffect(() => () => setGeneration((g) => g + 1), []);");
+    expect(form).toContain("<Form key={generation} saved={saved} />");
+  });
+
+  it("review: a failed request shows the failure copy, redirects still happen", () => {
+    expect(form).toContain('import { unstable_rethrow } from "next/navigation";');
+    expect(form).toMatch(/catch \(err\) \{[\s\S]*?unstable_rethrow\(err\);\s*return \{ kind: "failed" \};/);
   });
 
   it("R2/R5: page views", () => {

@@ -130,6 +130,12 @@ describe("proxy clears the notice once shown", () => {
     expect(res.headers.get("x-middleware-request-cookie") ?? "").toContain("acct_notice=google_failed");
   });
 
+  it("a My interests load leaves it for the account page", async () => {
+    stubAvailable();
+    const res = await proxy(new NextRequest("http://localhost/account/interests", { headers: { cookie: "acct_notice=deleted" } }));
+    expect(res.headers.get("set-cookie") ?? "").not.toContain("acct_notice");
+  });
+
   it("a Server Action POST leaves it", async () => {
     stubAvailable();
     const res = await proxy(new NextRequest("http://localhost/account", { method: "POST", headers: { cookie: "acct_notice=google_failed" } }));

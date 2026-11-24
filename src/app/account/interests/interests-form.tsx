@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { PickTile } from "@/app/s/[code]/views/pick-tile";
 import { PrimaryButton } from "@/app/s/[code]/views/ui";
 import { guardSubmit } from "@/lib/core/account-client";
@@ -16,12 +17,27 @@ const TILES: readonly { id: InterestId; emoji: string; label: string }[] = [
   { id: "museums", emoji: "🖼️", label: "Museums" },
 ];
 
+// Next keeps a navigated-away page mounted (hidden by <Activity>) with its state. Re-key the form
+// when it is hidden, so coming back re-seeds the tiles from the stored set and drops old notices.
 export function InterestsForm({ saved }: { saved: InterestId[] }) {
+  const [generation, setGeneration] = useState(0);
+  useLayoutEffect(() => () => setGeneration((g) => g + 1), []);
+  return <Form key={generation} saved={saved} />;
+}
+
+function Form({ saved }: { saved: InterestId[] }) {
   const [selected, setSelected] = useState<Set<InterestId>>(() => new Set(saved));
   const [dismissed, setDismissed] = useState<InterestsSaveState>(INTERESTS_IDLE);
   // The screen shows what was stored: after a save, sync the tiles to the server's answer.
   const saveAndSync = async (prev: InterestsSaveState, fd: FormData): Promise<InterestsSaveState> => {
-    const r = await saveInterests(prev, fd);
+    let r: InterestsSaveState;
+    try {
+      r = await saveInterests(prev, fd);
+    } catch (err) {
+      // A redirect (signed out) must still happen; a failed request keeps the selection (R12).
+      unstable_rethrow(err);
+      return { kind: "failed" };
+    }
     if (r.kind === "saved") setSelected(new Set(r.selected));
     if (r.kind === "cleared") setSelected(new Set());
     return r;
@@ -36,6 +52,7 @@ export function InterestsForm({ saved }: { saved: InterestId[] }) {
   const notice = saveNotice(state, dismissed);
 
   function toggle(id: InterestId) {
+    if (busy.current) return;
     setDismissed(state);
     const next = new Set(selected);
     if (!next.delete(id)) next.add(id);

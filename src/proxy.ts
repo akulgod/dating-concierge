@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { PROXY_CHECK_HEADER, accountCookieOptions, classifyAuthError, shouldClearNotice, type AccountCookieOptions, type ProxyCheck } from "@/lib/core/account";
+import { ACCOUNT_PATH, PROXY_CHECK_HEADER, accountCookieOptions, classifyAuthError, shouldClearNotice, type AccountCookieOptions, type ProxyCheck } from "@/lib/core/account";
 import { accountEnv } from "@/lib/auth/env";
 import { makeAccountClient } from "@/lib/auth/supabase";
 
@@ -10,7 +10,8 @@ import { makeAccountClient } from "@/lib/auth/supabase";
 // Every new account sub-screen must be added to the matcher by name (never /account/:path*).
 // It tells the page whether its check reached Supabase (PROXY_CHECK_HEADER); the page never
 // refreshes on its own, so a failed refresh here shows the couldn't-check view (R43).
-// A page load also expires the one-shot notice cookie: the page still reads it from this request.
+// An account page load also expires the one-shot notice cookie: the page still reads it from this
+// request. My interests never shows the notice, so its loads leave the cookie alone.
 export const config = { matcher: ["/account", "/account/interests"] };
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
@@ -47,7 +48,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     const response = NextResponse.next({ request });
     for (const c of written) response.cookies.set(c.name, c.value, c.options);
     const notice = shouldClearNotice({ method: request.method, headers: request.headers, cookieNames: request.cookies.getAll().map((c) => c.name) });
-    if (notice !== null) response.cookies.set(notice, "", accountCookieOptions({ maxAge: 0 }, accountEnv().secure));
+    // Only the account page shows the notice, so only its load may expire it.
+    if (notice !== null && request.nextUrl.pathname === ACCOUNT_PATH) response.cookies.set(notice, "", accountCookieOptions({ maxAge: 0 }, accountEnv().secure));
     return response;
   } catch {
     return NextResponse.next();
