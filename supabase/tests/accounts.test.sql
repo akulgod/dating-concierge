@@ -79,9 +79,11 @@ select is((select provider_access_token is null and provider_refresh_token is nu
 
 -- Separation and schema (AT2, AT43, AT41, AT39)
 select is((select count(*)::int from pg_constraint c join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
-  where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and n.nspname = 'public'), 0, 'no public FK to auth.users');
+  where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and n.nspname = 'public'
+  and c.conrelid <> 'public.account_interests'::regclass), 0, 'only account_interests references auth.users');
 select is((select count(*)::int from information_schema.columns where table_schema = 'public'
-  and column_name in ('email','name','full_name','avatar_url','picture','phone','user_id','auth_user_id')), 0, 'no account columns in public');
+  and column_name in ('email','name','full_name','avatar_url','picture','phone','user_id','auth_user_id')
+  and not (table_name = 'account_interests' and column_name = 'user_id')), 0, 'no account columns in public');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity), 0, 'every public table has RLS');
 select is((select count(*)::int from pg_policies where schemaname = 'public'), 0, 'no policies in public');

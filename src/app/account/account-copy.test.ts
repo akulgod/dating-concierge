@@ -69,7 +69,7 @@ describe("account copy", () => {
 
   it("couldn't check: copy and retry", () => {
     const u = read("views/unreachable.tsx");
-    for (const t of ["Couldn't load your account right now. Please try again.", 'href="/account"', "Try again"]) expect(u).toContain(t);
+    for (const t of ["Couldn't load your account right now. Please try again.", 'retryHref = "/account"', "href={retryHref}", "Try again"]) expect(u).toContain(t);
     for (const b of ["<form", "GoogleButton", "PasswordForm", "cookies", "setNotice"]) expect(u).not.toContain(b);
     expect(read("page.tsx")).toContain('"unreachable"');
   });
@@ -143,6 +143,12 @@ describe("account copy", () => {
         expect(s.toLowerCase(), `${f}: ${b}`).not.toContain(b);
     for (const rel of ["views/account-actions.tsx", "views/signed-in.tsx"])
       for (const b of ["<input", "TextInput", "PasswordInput"]) expect(read(rel), `${rel}: ${b}`).not.toContain(b);
+  });
+
+  it("AT1/R1: My interests link", () => {
+    expect(read("views/signed-in.tsx")).toContain(
+      "<PrimaryLink href={INTERESTS_PATH} prefetch={false}>My interests</PrimaryLink>",
+    );
   });
 
   it("AT36: keep my account posts nothing", () => {

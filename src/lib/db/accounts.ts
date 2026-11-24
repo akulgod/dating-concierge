@@ -28,3 +28,15 @@ export async function forgetPasswordAttempt(id: number): Promise<void> {
 export function passwordAttemptSecret(): Uint8Array {
   return derivedSecret("accounts password-attempt key v1");
 }
+
+// my-interests: the holder's selected ids. Errors become one fixed message (R22): no ids or Supabase text.
+export async function readAccountInterests(userId: string): Promise<unknown> {
+  const { data, error } = await db().from("account_interests").select("interests").eq("user_id", userId).maybeSingle();
+  if (error) throw new Error("account_interests");
+  return data?.interests ?? null;
+}
+
+export async function writeAccountInterests(userId: string, ids: readonly string[]): Promise<void> {
+  const { error } = await db().rpc("set_account_interests", { p_user: userId, p_interests: [...ids] });
+  if (error) throw new Error("account_interests");
+}

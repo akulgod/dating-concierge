@@ -51,8 +51,8 @@ describe("proxy matcher", () => {
     }
   });
 
-  it("matcher is exactly one path", () => {
-    expect(config.matcher).toEqual(["/account"]);
+  it("matcher is exactly the account page and My interests", () => {
+    expect(config.matcher).toEqual(["/account", "/account/interests"]);
   });
 });
 
@@ -128,6 +128,12 @@ describe("proxy clears the notice once shown", () => {
     expect(sc).toMatch(/Path=\/account/);
     expect(sc).toMatch(/HttpOnly/i);
     expect(res.headers.get("x-middleware-request-cookie") ?? "").toContain("acct_notice=google_failed");
+  });
+
+  it("a My interests load leaves it for the account page", async () => {
+    stubAvailable();
+    const res = await proxy(new NextRequest("http://localhost/account/interests", { headers: { cookie: "acct_notice=deleted" } }));
+    expect(res.headers.get("set-cookie") ?? "").not.toContain("acct_notice");
   });
 
   it("a Server Action POST leaves it", async () => {

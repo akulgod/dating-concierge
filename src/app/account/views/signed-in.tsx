@@ -1,5 +1,6 @@
 import type { AccountSummary } from "@/lib/core/account";
-import { ScreenHeader } from "@/app/s/[code]/views/ui";
+import { INTERESTS_PATH } from "@/lib/core/interests";
+import { PrimaryLink, ScreenHeader } from "@/app/s/[code]/views/ui";
 import { AccountActions } from "./account-actions";
 import { ReloadOnRestore } from "./reload-on-restore";
 
@@ -33,6 +34,7 @@ export function SignedInView({ account }: { account: AccountSummary }) {
             Your password was set by the person who set up your account. Ask them if you need it reset.
           </p>
         )}
+        <PrimaryLink href={INTERESTS_PATH} prefetch={false}>My interests</PrimaryLink>
       </AccountActions>
     </>
   );
