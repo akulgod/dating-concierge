@@ -1,7 +1,7 @@
 # My interests: implementation plan
 
 Spec: ./spec.md (`Status: approved`)
-Status: draft <!-- draft → approved (user only) → building → done -->
+Status: building <!-- draft → approved (user only) → building → done -->
 
 ## Base
 On `main` after accounts (PR #26 merged). Builds on, unchanged unless a task says so:
