@@ -115,7 +115,7 @@ export function saveNotice(state: InterestsSaveState, dismissed: InterestsSaveSt
 
 ### Flows (T04), `src/lib/flows/interests.ts` (DI; no `server-only`, no db imports)
 ```ts
-export type InterestsView = { kind: "unavailable" } | { kind: "unreachable" } | { kind: "signed_out" } | { kind: "signed_in"; selected: InterestId[] };
+export type InterestsView = { kind: "unavailable" } | { kind: "unreachable" } | { kind: "load_failed" } | { kind: "signed_out" } | { kind: "signed_in"; selected: InterestId[] };
 export async function loadInterests(deps: {
   available: boolean;
   auth: Pick<AuthPort, "getUser"> | null;
@@ -136,7 +136,7 @@ export async function handleSaveInterests(deps: {
 2. `proxyCheck !== "ok"` → log `account_check_failed` → `unreachable`, with **no `getUser()` call**: the page never refreshes tokens (R5, D5).
 3. `r = await auth.getUser()` (a throw → `unreachable`). `unreachable` → log `account_check_failed` → `unreachable`.
 4. `none`, or a `user` for which `summariseAccount(r.user)` is `null` → `signed_out` (the same rule as `loadAccount`).
-5. `raw = await read(r.user.id)`. A throw → log `interests_load_failed` → `unreachable` (decision P4).
+5. `raw = await read(r.user.id)`. A throw → log `interests_load_failed` → `{ kind: "load_failed" }` (decision P4, user 2026-11-24).
 6. → `{ kind: "signed_in", selected: visibleInterests(raw) }`.
 
 `handleSaveInterests`:
@@ -183,11 +183,13 @@ Mobile-first, the account page's `max-w-sm` column, tokens only, existing compon
 - **`src/app/account/interests/page.tsx`**: the same static shell as `src/app/account/page.tsx` (main, `max-w-sm` column, `<Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>`). `export const metadata = { title: "My interests · Swipe it out" }`. The async `InterestsScreen` awaits `loadInterestsView()` and switches:
   - `unavailable` → `<UnavailableView />`;
   - `unreachable` → `<UnreachableView retryHref={INTERESTS_PATH} />`;
+  - `load_failed` → `<InterestsLoadFailedView />`;
   - `signed_out` → `<SignedOutView googleFailed={false} />`;
   - `signed_in` → `<InterestsView saved={v.selected} />`.
 
   No `'use cache'`.
 - **`src/app/account/views/unreachable.tsx`**: gains an optional prop `retryHref: "/account" | "/account/interests"` with the default `"/account"`. The link becomes `href={retryHref}`. The copy is unchanged.
+- **`src/app/account/interests/load-failed.tsx`** (Server Component, no `on*` props; P4): `export function InterestsLoadFailedView()` renders `<ScreenHeader title="My interests" />`, `<p role="alert" className="text-body text-ink">{"Couldn't load your interests right now. Please try again."}</p>`, `<PrimaryLink href="/account/interests" prefetch={false}>Try again</PrimaryLink>` (re-runs the page, so the read is retried), and `<Link href="/account" prefetch={false} className="text-body-sm text-ink-muted underline underline-offset-4">Back to your account</Link>`. No tiles, no form; reads and writes no cookie.
 - **`src/app/account/interests/interests-view.tsx`** (Server Component): `<ReloadOnRestore />` (Back after sign-out reloads, R15); `<ScreenHeader title="My interests" subtitle="Tap what you're into. We'll use it for quick plans later." />`; `<InterestsForm saved={saved} />`; then `<Link href="/account" prefetch={false} className="text-body-sm text-ink-muted underline underline-offset-4">Back to your account</Link>`.
 - **`src/app/account/interests/interests-form.tsx`** (`"use client"`):
   - `const TILES = [{ id: "eat", emoji: "🍜", label: "Eat" }, { id: "drinks", emoji: "🍸", label: "Drinks" }, { id: "coffee", emoji: "☕", label: "Coffee" }, { id: "games", emoji: "🎳", label: "Games" }, { id: "parks", emoji: "🌳", label: "Parks" }, { id: "museums", emoji: "🖼️", label: "Museums" }] as const`, typed `readonly { id: InterestId; emoji: string; label: string }[]`, written exactly in the `id: "…", emoji: "…", label: "…"` form so the parity test can match picks-form.
@@ -201,7 +203,7 @@ Mobile-first, the account page's `max-w-sm` column, tokens only, existing compon
   - No text input of any kind (R6).
 - **`src/app/account/views/signed-in.tsx`** (T07): inside `AccountActions`' children, after the notes paragraphs: `<PrimaryLink href={INTERESTS_PATH} prefetch={false}>My interests</PrimaryLink>` (R1).
 
-States: loading (the Suspense fallback), unavailable, couldn't load (with a retry to `/account/interests`), signed out, and signed in with a pending state while saving. Inside the screen, the notice shows saved, cleared or failed.
+States: loading (the Suspense fallback), unavailable, couldn't check the sign-in (existing account copy, retry to `/account/interests`), couldn't load the interests (new copy, retry to `/account/interests`), signed out, and signed in with a pending state while saving. Inside the screen, the notice shows saved, cleared or failed.
 
 ## Privacy enforcement
 1. **No personal data:** only ids from a fixed 6-item list, validated by `parseInterests` and shape-checked in SQL (`interest_ids_ok`). There's no free-text path (no input on screen; a source test enforces it). The table has only `user_id` and `interests` (pgTAP AT21).
@@ -222,7 +224,7 @@ States: loading (the Suspense fallback), unavailable, couldn't load (with a retr
 - **P1 (D5, the proxy):** add the exact path `/account/interests` to the matcher rather than `/account/:path*`. A wildcard would also run the proxy for `/account/google` and its callback, which manage their own cookies (accounts plan). Every new account sub-screen must be added to the matcher by name, and the separation test pins the list.
 - **P2 (sign-in check on save):** the action calls `getUser()` directly, as `deleteAccount` does, rather than trusting the forwarded `x-acct-check` header. Actions may write cookies, so a refresh there is safe, and R3 requires a fresh check. The page, by contrast, checks the header first and never refreshes tokens.
 - **P3 (signed out on save):** the action redirects to `/account/interests` and the page renders the existing signed-out view. That's the same mechanism as `deleteAccount` → `/account`. A sign-in from that view lands on `/account` (the existing password and Google flows redirect there), and the holder taps My interests again. Accepted: no change to the sign-in flows.
-- **P4 (interests can't be read):** if Supabase Auth is fine but the read fails, the page shows the existing "Couldn't load your account right now. Please try again." view with a retry to `/account/interests` and logs `interests_load_failed`. No new copy. (Question 1.)
+- **P4 (interests can't be read; user decision 2026-11-24, option b):** if Supabase Auth is fine but the read fails, the flow returns `load_failed` and the page shows the new view "Couldn't load your interests right now. Please try again." with Try again linking to `/account/interests`, and logs `interests_load_failed`. When Supabase Auth itself can't be reached, the existing account copy still shows (R5).
 - **P5 (validation layers):** the server checks against the current list. SQL pins only the shape (1–6 distinct lowercase ids), so retiring an option (R14) needs no migration or data rewrite. The retired value is hidden on read and dropped on the next save.
 - **P6 (clear = delete):** one function handles both clear and replace, so a save is a single atomic statement. Concurrent saves from two devices serialise on the primary key, and the last one wins (R13). No rate limit (A7).
 - **P7 (pending copy):** "Saving…" while saving (not in the spec's proposed copy; same pattern as "Deleting…").
@@ -244,6 +246,7 @@ States: loading (the Suspense fallback), unavailable, couldn't load (with a retr
 | AT10 | T04, T01 | unit + DB + manual | flows (same); pgTAP "write for a deleted user fails"; manual M8 |
 | AT11 | T04, T05 | unit + source | flows "AT11: user id only from the sign-in"; interests-routes "AT11: reads only the interest field" |
 | AT12 | T04 | unit + manual | flows "AT12: proxy unreachable never calls getUser", "AT12: getUser unreachable"; manual M9 |
+| P4 (read failure, no AT) | T04, T06 | unit + source + manual | flows "P4: read fails shows load_failed"; interests-copy "P4: load-failed copy and retry"; manual M16 |
 | AT13 | T02, T04, T01, T06 | unit + DB | core "AT13: rejects …" cases; flows "AT13: invalid input stores nothing"; pgTAP check-constraint cases; interests-copy "failure copy" |
 | AT14 | T02, T04, T01 | unit + DB | core "AT14: retired values hidden"; flows "AT14: stored retired value"; pgTAP "a retired-looking id is storable by shape" |
 | AT15 | T06, T01 | source + DB + manual | interests-copy "AT15: ref guard and disabled tiles"; core "saveNotice"; pgTAP "consecutive sets leave one row"; manual M10 |
@@ -258,7 +261,7 @@ States: loading (the Suspense fallback), unavailable, couldn't load (with a retr
 | AT24 | T01, T07 | DB + script | pgTAP RLS/grants/role cases; auth-check "AT41 data API denies the publishable key" extended to the table and function |
 | AT25 | T04, T05, T06 | unit | flows console-spy afterEach; interests-routes "AT25: no console, no query"; T02 LogEvent names |
 
-Manual checks M1–M15 are written out in T07 (local, two browsers, password tester created in local Studio). They go in the PR.
+Manual checks M1–M16 are written out in T07 (local, two browsers, password tester created in local Studio). They go in the PR.
 
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
@@ -274,6 +277,4 @@ Manual checks M1–M15 are written out in T07 (local, two browsers, password tes
 T01, T02 and T03 touch disjoint files and may run in parallel (in separate worktrees). Everything else is sequential.
 
 ## Questions for the user
-1. When the sign-in check works but the saved interests can't be read (database down), what does My interests show? (P4)
-   - **(a, recommended)** The existing "Couldn't load your account right now. Please try again." with Try again. No new copy.
-   - (b) New copy: "Couldn't load your interests right now. Please try again." with Try again.
+None. (Question 1, the read-failure copy, was answered 2026-11-24 with option (b); see P4.)

@@ -4,7 +4,7 @@ Feature: my-interests
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T06
-Covers: AT1 (entry point), AT22, AT24 (hosted proof), and the manual checks M1–M15 for every UI AT
+Covers: AT1 (entry point), AT22, AT24 (hosted proof), and the manual checks M1–M16 for every UI AT
 
 ## Goal
 The signed-in account page links to My interests. `npm run auth:check` proves on any project that interests go with the account and that the data API can't reach them. CLAUDE.md records the feature. The manual checks are written out, run locally where possible, and ready for the PR.
@@ -72,6 +72,7 @@ In `src/app/account/account-copy.test.ts`:
 - **M13 (AT18):** `curl -sI http://localhost:3000/account/interests` shows `Cache-Control` containing `private` and `no-store`. In A, open My interests, go to the account page, sign out, and press Back: the interests aren't shown (the page reloads into the signed-out view).
 - **M14 (AT19):** signed in as X with saved interests, create a session from `/` in A and join it in B (a guest, signed out). Both pick, swipe and see results. The picks screen starts with no tile selected, and no screen mentions interests or accounts. In DevTools → Network on A, no request to `/s/…` carries an `acct` cookie. In psql, `\d sessions`, `\d participants`, `\d picks` and `\d swipes` show no user-id column. Pgtap `accounts.test.sql` (narrowed in T01) proves only `account_interests` references `auth.users`.
 - **M15 (D5, from T03):** open `/account/interests` signed in and check the dev-server log for any "Cookies can only be modified in a Server Action or Route Handler" error (there must be none). If you can shorten `jwt_expiry` locally, reload after expiry and confirm that the document response refreshes the `acct` cookies with `Path=/account; HttpOnly; SameSite=Lax`.
+- **M16 (P4):** signed in on A with saved interests, stop the database REST API (`docker stop supabase_rest_dating-concierge`; Auth stays up) and reload `/account/interests`. You see "My interests", "Couldn't load your interests right now. Please try again.", Try again (linking to `/account/interests`) and "Back to your account", with no tiles. Start it again and tap Try again: the saved tiles show.
 
 ## Done when
 - [ ] `npm run check` passes
@@ -79,7 +80,7 @@ In `src/app/account/account-copy.test.ts`:
 - [ ] `npm run build` passes
 - [ ] `npm run db:test` passes
 - [ ] `npm run auth:check` passes against local Supabase
-- [ ] Manual checks M1–M15 recorded below (done, or "for the user", with the reason)
+- [ ] Manual checks M1–M16 recorded below (done, or "for the user", with the reason)
 - [ ] One commit on `feat/my-interests`: `T07: Account page link, auth:check, CLAUDE.md, manual checks`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 

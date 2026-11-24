@@ -4,7 +4,7 @@ Feature: my-interests
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T05
-Covers: AT1, AT6, AT13, AT15, AT17, AT18 (UI parts; manual checks run in T07)
+Covers: P4 (read-failure view), AT1, AT6, AT13, AT15, AT17, AT18 (UI parts; manual checks run in T07)
 
 ## Goal
 `/account/interests` renders: loading, unavailable, couldn't load (retry to this screen), signed out, and signed in with six tap-to-pick tiles, Save, and the saved, cleared and failed notices.
@@ -22,11 +22,22 @@ Covers: AT1, AT6, AT13, AT15, AT17, AT18 (UI parts; manual checks run in T07)
 - **`src/app/account/interests/page.tsx`**: the same static shell as `src/app/account/page.tsx` (`<main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center"><div className="flex w-full max-w-sm flex-col items-center gap-6"><Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>…`). `export const metadata = { title: "My interests · Swipe it out" }`. The async `InterestsScreen` in the same file does `const v = await loadInterestsView()` and switches:
   - `unavailable` → `<UnavailableView />`;
   - `unreachable` → `<UnreachableView retryHref={INTERESTS_PATH} />`;
+  - `load_failed` → `<InterestsLoadFailedView />`;
   - `signed_out` → `<SignedOutView googleFailed={false} />`;
   - `signed_in` → `<InterestsView saved={v.selected} />`.
 
   No `'use cache'` anywhere.
 - **`src/app/account/views/unreachable.tsx`**: add the prop `{ retryHref = "/account" }: { retryHref?: "/account" | "/account/interests" }`; the link becomes `<PrimaryLink href={retryHref} prefetch={false}>Try again</PrimaryLink>`. Nothing else changes. Update the existing test `couldn't check: copy and retry` in `src/app/account/account-copy.test.ts`: replace the needle `'href="/account"'` with `'retryHref = "/account"'` and `"href={retryHref}"`. Keep all its other assertions.
+- **`src/app/account/interests/load-failed.tsx`** (Server Component, no `on*` props; P4, user decision): `export function InterestsLoadFailedView()` renders:
+  ```tsx
+  <>
+    <ScreenHeader title="My interests" />
+    <p role="alert" className="text-body text-ink">{"Couldn't load your interests right now. Please try again."}</p>
+    <PrimaryLink href="/account/interests" prefetch={false}>Try again</PrimaryLink>
+    <Link href="/account" prefetch={false} className="text-body-sm text-ink-muted underline underline-offset-4">Back to your account</Link>
+  </>
+  ```
+  No tiles, no form, no cookie access.
 - **`src/app/account/interests/interests-view.tsx`** (Server Component, no `on*` props):
   ```tsx
   <>
@@ -70,7 +81,7 @@ Covers: AT1, AT6, AT13, AT15, AT17, AT18 (UI parts; manual checks run in T07)
   - No text input, `TextInput`, `TextField` or `<textarea>` (R6).
 
 ## Files
-- Create: `src/app/account/interests/page.tsx`, `src/app/account/interests/interests-view.tsx`, `src/app/account/interests/interests-form.tsx`, `src/app/account/interests/interests-copy.test.ts`
+- Create: `src/app/account/interests/page.tsx`, `src/app/account/interests/load-failed.tsx`, `src/app/account/interests/interests-view.tsx`, `src/app/account/interests/interests-form.tsx`, `src/app/account/interests/interests-copy.test.ts`
 - Modify: `src/app/account/views/unreachable.tsx`, `src/app/account/account-copy.test.ts` (the one needle above)
 
 ## Steps
@@ -88,7 +99,8 @@ File `src/app/account/interests/interests-copy.test.ts` (source tests reading fi
 - "AT13/AT17: failure copy only for failed": `interests-form.tsx` contains `notice === "failed" &&`, and the `"Saved."` text appears only inside the `notice === "saved"` branch (the substring `notice === "saved" ? "Saved."`).
 - "AT15: ref guard and disabled tiles": `interests-form.tsx` contains `const busy = useRef(false);`, `guardSubmit(busy, e)`, `<form action={formAction} onSubmit={guard}`, matches `/if \(!pending\) busy\.current = false;/`, and contains `disabled={pending}` at least twice (tiles and button).
 - "R13: the screen shows what was stored": `interests-form.tsx` contains `if (r.kind === "saved") setSelected(new Set(r.selected));`, `if (r.kind === "cleared") setSelected(new Set());` and `setDismissed(state)` inside `toggle`.
-- "R2/R5: page views": `page.tsx` contains `loadInterestsView()`, `<UnavailableView />`, `<UnreachableView retryHref={INTERESTS_PATH} />`, `<SignedOutView googleFailed={false} />` and `<InterestsView saved={v.selected} />`, has `<Suspense`, and contains no `use cache`.
+- "R2/R5: page views": `page.tsx` contains `loadInterestsView()`, `<UnavailableView />`, `<UnreachableView retryHref={INTERESTS_PATH} />`, `<SignedOutView googleFailed={false} />`, `<InterestsLoadFailedView />` and `<InterestsView saved={v.selected} />`, has `<Suspense`, and contains no `use cache`.
+- "P4: load-failed copy and retry": `load-failed.tsx` contains `Couldn't load your interests right now. Please try again.`, `role="alert"`, `href="/account/interests"`, `prefetch={false}`, `Try again`, `Back to your account`, and none of `<form`, `PickTile`, `cookies`, `"use client"`. `page.tsx` contains `<InterestsLoadFailedView />`. The interests screen never shows the account copy for a read failure: `load-failed.tsx` doesn't contain `Couldn't load your account`.
 - "AT18: reloads on restore": `interests-view.tsx` contains `<ReloadOnRestore />`.
 - "client-safe imports": `interests-form.tsx` starts with `"use client"` and doesn't contain `@/lib/core/account"`, `@/lib/auth`, `@/lib/db`, `console.`, `searchParams` or `localStorage`.
 

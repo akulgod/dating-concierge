@@ -4,7 +4,7 @@ Feature: my-interests
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02, T03
-Covers: AT2, AT3, AT5, AT7, AT8, AT9, AT10, AT11, AT12, AT13, AT14, AT17, AT25
+Covers: P4 (read failure), AT2, AT3, AT5, AT7, AT8, AT9, AT10, AT11, AT12, AT13, AT14, AT17, AT25
 
 ## Goal
 `src/lib/flows/interests.ts` holds the dependency-injected `loadInterests` and `handleSaveInterests`, unit-tested with fakes. Every access and failure rule of the screen and its Save is decided here.
@@ -19,7 +19,7 @@ Covers: AT2, AT3, AT5, AT7, AT8, AT9, AT10, AT11, AT12, AT13, AT14, AT17, AT25
 ## Design (copied from plan.md)
 ```ts
 import type { AuthPort } from "./account";
-export type InterestsView = { kind: "unavailable" } | { kind: "unreachable" } | { kind: "signed_out" } | { kind: "signed_in"; selected: InterestId[] };
+export type InterestsView = { kind: "unavailable" } | { kind: "unreachable" } | { kind: "load_failed" } | { kind: "signed_out" } | { kind: "signed_in"; selected: InterestId[] };
 export async function loadInterests(deps: {
   available: boolean;
   auth: Pick<AuthPort, "getUser"> | null;
@@ -40,7 +40,7 @@ export async function handleSaveInterests(deps: {
 2. `proxyCheck !== "ok"` → log `account_check_failed` → `{ kind: "unreachable" }`, **without calling `getUser()`**. The page can't write cookies, so it must never refresh tokens itself.
 3. `r = await auth.getUser()` (a throw → `{ kind: "unreachable" }` as the check result). `unreachable` → log `account_check_failed` → `unreachable`.
 4. `none`, or a `user` where `summariseAccount(r.user) === null` → `{ kind: "signed_out" }`.
-5. `raw = await read(r.user.id)`. A throw → log `interests_load_failed` → `{ kind: "unreachable" }`.
+5. `raw = await read(r.user.id)`. A throw → log `interests_load_failed` → `{ kind: "load_failed" }` (P4: its own view and copy, distinct from the sign-in check failure).
 6. → `{ kind: "signed_in", selected: visibleInterests(raw) }`.
 
 `handleSaveInterests`:
@@ -72,7 +72,7 @@ File `src/lib/flows/interests.test.ts`. Fixtures as in `account.test.ts`: `U = {
 - "AT2: saved set reloads": `read → ["eat","coffee","games"]` → `selected: ["eat","coffee","games"]`.
 - "AT14: stored retired value": `read → ["eat","nightclubs"]` → `selected: ["eat"]`.
 - "AT11: reads only the caller's row": `getUser → user(U)`, and `read` is a fake keyed by id (`{"u-1": ["eat"], "u-2": ["parks"]}`) → `selected: ["eat"]`; `read` called once with `"u-1"`.
-- "read fails": `read` throws `new Error("boom u-1")` → `{kind:"unreachable"}`, logs exactly `["interests_load_failed"]` (and the afterEach proves the message didn't leak).
+- "P4: read fails shows load_failed": `read` throws `new Error("boom u-1")` → `{kind:"load_failed"}` (not `unreachable`), logs exactly `["interests_load_failed"]` (and the afterEach proves the message didn't leak).
 
 `handleSaveInterests` (fake `write` recording calls into an in-memory map `store: Record<string, string[]>`, deleting the key on `[]`):
 - "AT2/AT3: saves the selection": input `["eat","coffee","games"]` → `{kind:"saved", selected:["eat","coffee","games"]}`, `store["u-1"]` equals it. Then `["eat","coffee","parks"]` → `store["u-1"]` = `["eat","coffee","parks"]`.
