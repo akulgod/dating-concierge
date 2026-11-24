@@ -1,4 +1,4 @@
-import { DAY_UNSURE, inCreateRange, isCalendarDate, type DayAnswer } from "./plan-day";
+import { DAY_UNSURE, formatDay, inCreateRange, isCalendarDate, type DayAnswer } from "./plan-day";
 
 export const OCCASIONS = [
   { id: "date", emoji: "💘", label: "Date" },
@@ -72,6 +72,7 @@ export function summaryLine(setup: StoredSetup, groupSize: number): string {
   const { emoji, label } = occasionInfo(setup.occasion);
   const size = groupSize === 1 ? "Just you" : `${groupSize} people`;
   let line = `${emoji} ${label} · ${size}`;
+  if (setup.day) line += ` · ${formatDay(setup.day)}`;
   if (setup.time) line += ` · ${formatWindow(setup.time.start, setup.time.end)}`;
   return line;
 }
@@ -124,12 +125,13 @@ export function prefillFrom(row: {
   groupSize: number;
 }): SetupPrefill {
   const area = row.areaText ?? "";
-  if (!row.setup) return { occasion: null, when: null, area, groupSize: null };
+  if (!row.setup) return { occasion: null, when: null, area, groupSize: null, day: null };
   const t = row.setup.time;
   const when: WhenAnswer = !t
     ? { kind: "none" }
     : t.block === "custom"
       ? { kind: "custom", start: t.start, end: t.end }
       : { kind: "block", id: t.block };
-  return { occasion: row.setup.occasion, when, area, groupSize: row.groupSize };
+  const day: DayAnswer | null = !t ? null : row.setup.day ? { kind: "date", day: row.setup.day } : { kind: "unsure" };
+  return { occasion: row.setup.occasion, when, area, groupSize: row.groupSize, day };
 }

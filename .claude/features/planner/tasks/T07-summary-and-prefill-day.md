@@ -1,7 +1,7 @@
 # T07: Summary line and Swipe again pre-fill show the day
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T06
 Covers: AT37 (summary), AT20 (summary part), AT40 (summary placement), AT41 (pre-fill part)

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { initialFlow } from "./setup-flow";
 import {
   NOT_SURE, OCCASIONS, PICK_OWN, TIME_BLOCKS, TIME_OPTIONS, formatTime, isValidWindow,
-  parseSetup, prefillFrom, summaryLine, windowMinutes,
+   parseSetup, prefillFrom, summaryLine, windowMinutes,
 } from "./setup";
 
 const NOW = new Date("2026-11-27T12:00:00Z");
@@ -114,12 +115,42 @@ describe("setup rules", () => {
     expect(prefillFrom({ setup: { occasion: "date", time: null, day: null }, areaText: null, groupSize: 4 }).groupSize).toBe(4);
   });
   it("AT59: pre-fill", () => {
-    expect(prefillFrom({ setup: null, areaText: "Pune", groupSize: 2 })).toEqual({ occasion: null, when: null, area: "Pune", groupSize: null });
+    expect(prefillFrom({ setup: null, areaText: "Pune", groupSize: 2 })).toEqual({ occasion: null, when: null, area: "Pune", groupSize: null, day: null });
     expect(prefillFrom({ setup: null, areaText: null, groupSize: 2 }).area).toBe("");
     expect(prefillFrom({ setup: { occasion: "date", time: null, day: null }, areaText: "x", groupSize: 2 }).when).toEqual({ kind: "none" });
     expect(prefillFrom({ setup: { occasion: "date", time: { block: "custom", start: 1260, end: 120 }, day: null }, areaText: null, groupSize: 2 }).when)
       .toEqual({ kind: "custom", start: 1260, end: 120 });
     expect(prefillFrom({ setup: { occasion: "date", time: { block: "night", start: 1140, end: 60 }, day: null }, areaText: null, groupSize: 2 }).when)
       .toEqual({ kind: "block", id: "night" });
+  });
+  const dinner = { block: "dinner", start: 1140, end: 1320 } as const;
+  it("AT37: summary with a day", () => {
+    expect(summaryLine({ occasion: "date", time: dinner, day: "2026-11-28" }, 2)).toBe("💘 Date · 2 people · Sat 28 Nov · 7 PM – 10 PM");
+  });
+  it("AT37/AT20: summary without a day", () => {
+    const line = summaryLine({ occasion: "date", time: dinner, day: null }, 2);
+    expect(line).toBe("💘 Date · 2 people · 7 PM – 10 PM");
+    expect(line).not.toContain("Not sure");
+  });
+  it("AT37: untimed summary", () => {
+    expect(summaryLine({ occasion: "date", time: null, day: null }, 2)).toBe("💘 Date · 2 people");
+  });
+  it("solo with a day", () => {
+    expect(summaryLine({ occasion: "solo", time: { block: "afternoon", start: 840, end: 1080 }, day: "2026-12-01" }, 1))
+      .toBe("🧭 Solo adventure · Just you · Tue 1 Dec · 2 PM – 6 PM");
+  });
+  it("AT41: pre-fill the day", () => {
+    const p = (setup: Parameters<typeof prefillFrom>[0]["setup"]) => prefillFrom({ setup, areaText: null, groupSize: 2 }).day;
+    expect(p({ occasion: "date", time: dinner, day: "2026-11-28" })).toEqual({ kind: "date", day: "2026-11-28" });
+    expect(p({ occasion: "date", time: dinner, day: null })).toEqual({ kind: "unsure" });
+    expect(p({ occasion: "date", time: null, day: null })).toBeNull();
+    expect(p(null)).toBeNull();
+  });
+  it("AT41: end to end pre-fill", () => {
+    const pre = prefillFrom({ setup: { occasion: "date", time: dinner, day: "2026-11-28" }, areaText: null, groupSize: 2 });
+    expect(initialFlow(pre, "2026-11-27").day).toEqual({ kind: "date", day: "2026-11-28" });
+    expect(initialFlow(pre, "2026-11-29").day).toBeNull();
+    const unsure = prefillFrom({ setup: { occasion: "date", time: dinner, day: null }, areaText: null, groupSize: 2 });
+    expect(initialFlow(unsure, "2026-11-27").day).toEqual({ kind: "unsure" });
   });
 });

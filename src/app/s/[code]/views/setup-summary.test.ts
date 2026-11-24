@@ -23,6 +23,10 @@ function walk(dir: string): string[] {
 }
 
 describe("plan-setup summary line and join occasion", () => {
+  it("AT40: the day only via the summary", () => {
+    expect(page).not.toMatch(/formatDay|plan_day|setup\.day/);
+    expect(join).not.toMatch(/day/i);
+  });
   it("AT11: summary on the six allowed views only", () => {
     for (const v of ["share", "picks", "waiting_picks", "waiting_pool", "waiting"]) {
       expect(block(v)).toMatch(/withSummary\(|<SummaryLine/);
