@@ -14,6 +14,17 @@ export type HoursVerdict = "open" | "closed" | "unknown";
 
 const DAY_MIN = 1440;
 const MAX_PERIODS = 100;
+// Google can report a midnight close as 23:59; read it as the next midnight so the spans join.
+const LAST_MINUTE = DAY_MIN - 1;
+
+function closeEnd(end: number, minute: number): number {
+  return minute === LAST_MINUTE ? end + 1 : end;
+}
+
+// The 24-hour sentinel: an untruncated open at Sunday 00:00 with no close.
+function isAlwaysOpen(p: HoursPeriod): boolean {
+  return p.close === null && !p.open.truncated && p.open.day === 0 && p.open.minute === 0;
+}
 
 type Span = [number, number];
 
@@ -84,8 +95,9 @@ export function currentCoverage(current: OpeningHours, fetchedAt: Date): { first
   let lo = u - 1;
   let hi = u + 1;
   // An untruncated open lies in [D0, D0 + 6]. Truncated and close points may lie outside it.
-  for (const { open } of current.periods) {
-    if (open.truncated) continue;
+  for (const p of current.periods) {
+    const { open } = p;
+    if (open.truncated || isAlwaysOpen(p)) continue;
     const x = dayNumber(open.date as string);
     lo = Math.max(lo, x - 6);
     hi = Math.min(hi, x);
@@ -96,9 +108,10 @@ export function currentCoverage(current: OpeningHours, fetchedAt: Date): { first
 }
 
 function currentSpans(current: OpeningHours): Span[] {
+  if (current.periods.some(isAlwaysOpen)) return [[-Infinity, Infinity]];
   return current.periods.map(({ open, close }) => [
     open.truncated ? -Infinity : abs(open),
-    close === null || close.truncated ? Infinity : abs(close),
+    close === null || close.truncated ? Infinity : closeEnd(abs(close), close.minute),
   ]);
 }
 
@@ -114,7 +127,7 @@ function regularSpans(regular: OpeningHours, firstT: number, lastT: number): Spa
       const start = d * DAY_MIN + open.minute;
       let end = (d + ((close.day - open.day + 7) % 7)) * DAY_MIN + close.minute;
       if (end <= start) end += 7 * DAY_MIN;
-      spans.push([start, end]);
+      spans.push([start, closeEnd(end, close.minute)]);
     }
   }
   return spans;

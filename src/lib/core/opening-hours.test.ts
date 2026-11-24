@@ -217,6 +217,32 @@ describe("current truncation", () => {
   });
 });
 
+describe("review fixes: 23:59 closes and the current 24-hour form", () => {
+  it("a regular 23:59 close joins the next day's midnight open", () => {
+    const h = reg(R(5, "00:00", 5, "23:59"), R(6, "00:00", 6, "23:59"));
+    expect(hoursVerdict(h, FRI, B2330, T27)).toBe("open");
+  });
+
+  it("a regular 23:59 close counts as open until midnight", () => {
+    expect(hoursVerdict(reg(R(5, "18:00", 5, "23:59")), FRI, { start: 1350, end: 1440 }, T27)).toBe("open");
+    expect(hoursVerdict(reg(R(5, "18:00", 5, "23:59")), FRI, B2330, T27)).toBe("closed");
+  });
+
+  it("current 23:59 closes join across midnight", () => {
+    const h = cur(C(FRI, "00:00", FRI, "23:59"), C(SAT, "00:00", SAT, "23:59"));
+    expect(hoursVerdict(h, FRI, B2330, T27)).toBe("open");
+  });
+
+  it("a current Sunday 00:00 open with no close is always open and doesn't narrow coverage", () => {
+    const nextSun = { day: 0, hour: 0, minute: 0, date: dateObj(SUN), truncated: false };
+    const h = cur({ open: nextSun });
+    expect(hoursVerdict(h, SAT, B19, T27)).toBe("open");
+    expect(hoursVerdict(h, "2026-12-01", B2330, T27)).toBe("open");
+    // Friday isn't surely covered from a Friday-UTC fetch: unknown (fits), never closed.
+    expect(hoursVerdict(h, FRI, B2330, T27)).toBe("unknown");
+  });
+});
+
 describe("empty periods = closed", () => {
   it("regular", () => {
     const h = reg();

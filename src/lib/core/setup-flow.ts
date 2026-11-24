@@ -1,4 +1,4 @@
-import { DAY_UNSURE, localDate, type DayAnswer } from "./plan-day";
+import { DAY_UNSURE, addDays, type DayAnswer } from "./plan-day";
 import type { OccasionId, SetupPrefill, WhenAnswer } from "./setup";
 
 export const SETUP_STEPS = ["occasion", "who", "when", "day", "where"] as const;
@@ -41,11 +41,13 @@ function whoFrom(n: number | null | undefined): FlowState["who"] {
   return { tile: "group", size: n };
 }
 
-export function initialFlow(prefill?: SetupPrefill, today: string = localDate(new Date())): FlowState {
+// `today` is the device's date (localDate), passed in by the client so this stays pure.
+export function initialFlow(prefill: SetupPrefill | undefined, today: string): FlowState {
   let day: DayAnswer | null = null;
   if (prefill?.when && prefill.when.kind !== "none") {
     day = prefill.day ?? null;
-    if (day?.kind === "date" && day.day < today) day = null;
+    // Only a day among the 7 tiles DayStep shows (today … today + 6) stays pre-selected.
+    if (day?.kind === "date" && (day.day < today || day.day > addDays(today, 6))) day = null;
   }
   return {
     step: 0,

@@ -4,10 +4,12 @@ import type { FlowState } from "./setup-flow";
 import type { DayAnswer } from "./plan-day";
 import type { WhenAnswer } from "./setup";
 
+const T0 = "2026-11-24";
+
 const night = { kind: "block", id: "night" } as const;
 
 function afterTwo(): FlowState {
-  let s = initialFlow();
+  let s = initialFlow(undefined, T0);
   s = setupReducer(s, { type: "occasion", id: "birthday" });
   s = setupReducer(s, { type: "who", tile: "double", size: 4 });
   return setupReducer(s, { type: "when", when: night });
@@ -28,7 +30,7 @@ describe("setup flow", () => {
   });
 
   it("who moves on and is kept on back", () => {
-    let s = setupReducer(initialFlow(), { type: "occasion", id: "birthday" });
+    let s = setupReducer(initialFlow(undefined, T0), { type: "occasion", id: "birthday" });
     s = setupReducer(s, { type: "who", tile: "double", size: 4 });
     expect(s.step).toBe(2);
     s = setupReducer(s, { type: "back" });
@@ -37,7 +39,7 @@ describe("setup flow", () => {
   });
 
   it("AT56: pre-fill N", () => {
-    const f = (groupSize: number | null) => initialFlow({ occasion: null, when: null, area: "", groupSize }).who;
+    const f = (groupSize: number | null) => initialFlow({ occasion: null, when: null, area: "", groupSize }, T0).who;
     expect(f(4)).toEqual({ tile: "double", size: 4 });
     expect(f(5)).toEqual({ tile: "group", size: 5 });
     expect(f(1)).toEqual({ tile: "me", size: 1 });
@@ -46,7 +48,7 @@ describe("setup flow", () => {
   });
 
   it("choosing moves on", () => {
-    let s = setupReducer(initialFlow(), { type: "occasion", id: "birthday" });
+    let s = setupReducer(initialFlow(undefined, T0), { type: "occasion", id: "birthday" });
     expect(s.step).toBe(1);
     expect(s.occasion).toBe("birthday");
     s = setupReducer(s, { type: "who", tile: "two", size: 2 });
@@ -65,7 +67,7 @@ describe("setup flow", () => {
   });
 
   it("back never goes below 0", () => {
-    expect(setupReducer(initialFlow(), { type: "back" }).step).toBe(0);
+    expect(setupReducer(initialFlow(undefined, T0), { type: "back" }).step).toBe(0);
   });
 
   it("caps the step at the last one", () => {
@@ -80,7 +82,7 @@ describe("setup flow", () => {
   });
 
   const nov28 = { kind: "date", day: "2026-11-28" } as const;
-  const base = () => setupReducer(setupReducer(initialFlow(), { type: "occasion", id: "date" }), { type: "who", tile: "two", size: 2 });
+  const base = () => setupReducer(setupReducer(initialFlow(undefined, T0), { type: "occasion", id: "date" }), { type: "who", tile: "two", size: 2 });
 
   it("AT35: Which day? follows a time", () => {
     let s = setupReducer(base(), { type: "when", when: { kind: "block", id: "dinner" } });
@@ -123,24 +125,24 @@ describe("setup flow", () => {
   });
 
   it("area", () => {
-    const s = setupReducer(initialFlow(), { type: "area", text: "Pune" });
+    const s = setupReducer(initialFlow(undefined, T0), { type: "area", text: "Pune" });
     expect(s.area).toBe("Pune");
     expect(s.step).toBe(0);
   });
 
   it("prefill", () => {
-    const s = initialFlow({ occasion: "date", when: { kind: "none" }, area: "Pune", groupSize: 2 });
+    const s = initialFlow({ occasion: "date", when: { kind: "none" }, area: "Pune", groupSize: 2 }, T0);
     expect(s).toEqual({ step: 0, occasion: "date", who: { tile: "two", size: 2 }, when: { kind: "none" }, day: null, area: "Pune" });
   });
 
   const withDay = (day: DayAnswer | null): FlowState => ({ ...afterTwo(), day, step: 4 });
 
   it("form fields", () => {
-    expect(setupFormFields(initialFlow())).toBeNull();
-    expect(setupFormFields(initialFlow({ occasion: "date", when: null, area: "", groupSize: null }))).toBeNull();
-    expect(setupFormFields(initialFlow({ occasion: null, when: { kind: "none" }, area: "", groupSize: null }))).toBeNull();
+    expect(setupFormFields(initialFlow(undefined, T0))).toBeNull();
+    expect(setupFormFields(initialFlow({ occasion: "date", when: null, area: "", groupSize: null }, T0))).toBeNull();
+    expect(setupFormFields(initialFlow({ occasion: null, when: { kind: "none" }, area: "", groupSize: null }, T0))).toBeNull();
     expect(setupFormFields(withDay(nov28))).toEqual({ occasion: "birthday", groupSize: "4", when: "night", day: "2026-11-28" });
-    expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: 2 }))).toEqual({
+    expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: 2 }, T0))).toEqual({
       occasion: "date",
       groupSize: "2",
       when: "none",
@@ -162,7 +164,7 @@ describe("setup flow", () => {
     });
     expect(setupFormFields({ ...withDay(nov28), when: { kind: "none" } })).not.toHaveProperty("day");
     expect(
-      initialFlow({ occasion: "date", when: { kind: "custom", start: 1260, end: 120 }, area: "", groupSize: 2 }).day,
+      initialFlow({ occasion: "date", when: { kind: "custom", start: 1260, end: 120 }, area: "", groupSize: 2 }, T0).day,
     ).toBeNull();
   });
 
@@ -174,6 +176,8 @@ describe("setup flow", () => {
     const past = initialFlow(pf(dinner, nov28), "2026-11-29");
     expect(past.day).toBeNull();
     expect(setupFormFields(past)).toBeNull();
+    expect(initialFlow(pf(dinner, nov28), "2026-11-21").day).toBeNull(); // beyond today + 6: no tile shows it
+    expect(initialFlow(pf(dinner, nov28), "2026-11-22").day).toEqual(nov28);
     expect(initialFlow(pf(dinner, { kind: "unsure" }), "2026-11-29").day).toEqual({ kind: "unsure" });
     expect(initialFlow(pf({ kind: "none" }, nov28), "2026-11-27").day).toBeNull();
     const s = setupReducer(initialFlow(pf({ kind: "none" }, nov28), "2026-11-27"), { type: "when", when: night });
@@ -184,6 +188,6 @@ describe("setup flow", () => {
 
   it("form fields carry the size", () => {
     expect(setupFormFields(withDay(nov28))).toHaveProperty("groupSize", "4");
-    expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: null }))).toBeNull();
+    expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: null }, T0))).toBeNull();
   });
 });
