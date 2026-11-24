@@ -69,7 +69,7 @@ describe("account copy", () => {
 
   it("couldn't check: copy and retry", () => {
     const u = read("views/unreachable.tsx");
-    for (const t of ["Couldn't load your account right now. Please try again.", 'href="/account"', "Try again"]) expect(u).toContain(t);
+    for (const t of ["Couldn't load your account right now. Please try again.", 'retryHref = "/account"', "href={retryHref}", "Try again"]) expect(u).toContain(t);
     for (const b of ["<form", "GoogleButton", "PasswordForm", "cookies", "setNotice"]) expect(u).not.toContain(b);
     expect(read("page.tsx")).toContain('"unreachable"');
   });

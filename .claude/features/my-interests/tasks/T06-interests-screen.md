@@ -1,7 +1,7 @@
 # T06: My interests screen
 
 Feature: my-interests
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T05
 Covers: P4 (read-failure view), AT1, AT6, AT13, AT15, AT17, AT18 (UI parts; manual checks run in T07)

@@ -1,14 +1,14 @@
 import { PrimaryLink, ScreenHeader } from "@/app/s/[code]/views/ui";
 import { BackToStart } from "./back-link";
 
-export function UnreachableView() {
+export function UnreachableView({ retryHref = "/account" }: { retryHref?: "/account" | "/account/interests" }) {
   return (
     <>
       <ScreenHeader title="Your account" />
       <p role="alert" className="text-body text-ink">
         {"Couldn't load your account right now. Please try again."}
       </p>
-      <PrimaryLink href="/account" prefetch={false}>
+      <PrimaryLink href={retryHref} prefetch={false}>
         Try again
       </PrimaryLink>
       <BackToStart />
