@@ -455,3 +455,8 @@ None. All earlier questions are answered (D1 to D12).
 - 2026-11-24 revised with the user's answer to question 1 (D12, option a):
   - Which day? has 8 tiles, the last "Not sure yet" (R28). The day is optional with a time window and refused without one; the server requires an explicit Which day? answer with a time window (R29, R30). "Not sure yet" stores no day, requests no hours and shows the generic note, the same path as older timed sessions (R14, R15, R17, A4). The summary line has no day part then (R32). Swipe again pre-selects "Not sure yet" for a timed session with no day, and nothing for a passed day (R33). The trigger also stops a day being added later (R31).
   - "Not sure yet" on When and on Which day? are now named apart throughout. New AT20a; AT21, AT25, AT26, AT35 to AT39 and AT41 revised; privacy review notes the day is optional. No open questions.
+- 2026-11-24 built (plan.md T01–T10); V1–V3 recorded in plan.md *Step 0*. The user accepted the V3 terms item (§3.2.3(c)) as a risk.
+- 2026-11-24 wording clarifications from the build (requirements unchanged):
+  - R16: "one opening period covers" is read as "one merged span covers": abutting periods merge (plan D-P6), so AT15's 6 PM–12 AM plus 12 AM–2 AM fits.
+  - R17: an empty `periods` list is a place that is never open, so it counts as closed, not unknown (plan D-P4).
+  - R19/AT23: results rows have no Try again (the card route serves only the swipe view), so R19 holds trivially; AT23 is covered by source tests (no retry on results rows, card route mask unchanged).

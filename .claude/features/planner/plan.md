@@ -5,7 +5,7 @@ Status: building <!-- draft → approved (user only) → building → done -->
 Branch: `feat/planner`
 
 ## Step 0: verify before building (spec V1 to V3)
-Checked by the senior-developer on 2026-11-24 against Google's live docs. V1 and V2 need no further work. V3 was accepted by the user as a risk on 2026-11-24 (question 1); nothing is blocked.
+Checked by the senior-developer on 2026-11-24 against Google's live docs. V1 and V2 need no further work. V3 was accepted by the user as a risk on 2026-11-24 (question 1); nothing is blocked. The user's answers on 2026-11-24: question 1 (a) V3 accepted as a risk; question 2 (a) keep D-P3, no `timeZone` field; question 3 (a) 📅 on every date tile, 🤷 on "Not sure yet".
 
 - **V1 price tier: verified, no price change.**
   - Places API (New) *Place Data Fields* (https://developers.google.com/maps/documentation/places/web-service/data-fields, page "Last updated 2026-11-09 UTC", read 2026-11-24): `currentOpeningHours` → "Place Details Enterprise", `regularOpeningHours` → "Place Details Enterprise". `rating`, `userRatingCount`, `priceLevel` and `priceRange` are also "Place Details Enterprise", so today's request already bills at Enterprise and stays there. Neither field is "Enterprise + Atmosphere".

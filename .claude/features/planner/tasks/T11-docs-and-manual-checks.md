@@ -1,7 +1,7 @@
 # T11: Docs, history lines and manual check list
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T10
 Covers: AT33 (regression check), the CLAUDE.md and earlier-spec changes the spec lists, and the PR's manual-check list (M1–M11, M-V2)
@@ -81,3 +81,12 @@ No new automated tests (docs only). The full suite must stay green. Manual check
 - Running `npx supabase db push` (the user does it).
 
 ## Notes / blocked reason
+Done. Docs only; edits as designed, dated 2026-11-24, with the user's answers to questions 1 to 3 recorded in plan.md *Step 0*. The spec wording notes (R16 merged span, R17 empty periods = closed, R19/AT23 no Try again on results rows) are recorded as clarifications in planner spec.md *History*; requirement text unchanged. No browser here, so M6 and M11 are unverified.
+
+Manual checks for the PR (all unverified unless noted; none could be run here):
+- M1 (AT1, AT2), M2 (AT8), M3 (AT22, AT32), M4 (AT29), M5 (AT30), M7 (AT34): steps in T10's *Manual checks*.
+- M8 (AT35, AT36): Which day? step, T05. M9 (AT37): stored day via psql, T06. M10 (AT37, AT40): summary line and visitor view, T07.
+- M6 (AT33, regression): (1) pair session, A likes X then B likes X: B gets "It's a match!" as today, A sees nothing; (2) on results with a plan tap Swipe again: pre-filled setup opens as today; (3) Start a new one: same pre-filled setup.
+- M11 (AT41): (1) session with a date 1 day ahead to results, Swipe again: that date ticked; (2) computer date +2 days, reload, Swipe again: nothing ticked and Where's Start disabled until a tile is tapped, then reset the date; (3) a "Not sure yet" on Which day? session: "Not sure yet" ticked; (4) "Not sure yet" on When, then change When to Night out: Which day? has nothing ticked; the URL never changes.
+- M-V2 (AT21, user with a real key, Preview or local): places session in a real city, Night out, Today, matching a bar, a restaurant and a museum. Expect the closed museum under "Also a match", the bar in a drinks block it is open for, and the note "Opening hours checked for <today>.". Optionally curl one overnight bar and one 24-hour place (`X-Goog-FieldMask: currentOpeningHours,regularOpeningHours`; overnight `close.day` is the next day; 24 hours is regular `open {day 0, hour 0, minute 0}` with no `close`). Report other shapes to the senior-developer (they read as unknown hours).
+- Deploy: `npx supabase db push` against hosted before merge. No env vars.

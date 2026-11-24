@@ -474,3 +474,4 @@ None. All questions are answered (D1 to D24).
   - Fixes: R16 names the places waiting screen rather than "Getting your cards ready…", and R8 names its screens. AT58 now matches a reload that returns to results. The generic create error is today's string. AT1 has a PR 1 variant.
   - R29 defines "shared" as chosen by at least min(2, N) people. This is a technical reading that keeps pair behaviour.
   - New ATs: AT58a, AT68 and AT69.
+- 2026-11-24 planner amends D14 (an optional date now exists), R5/R6 (a Which day? answer is required with a time window and refused without one), R8 (the summary line shows a stored day), R37 (Swipe again pre-fills Which day?), *Fixed lists* (a fifth step, `SETUP_STEPS`) and R42 (the day is deleted with the session); its out-of-scope 'splitting the time into blocks' is now the planner spec. R9 stays true.
