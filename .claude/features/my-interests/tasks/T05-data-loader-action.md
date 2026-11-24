@@ -1,7 +1,7 @@
 # T05: Data layer, loader and Save action
 
 Feature: my-interests
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T04
 Covers: AT9, AT11, AT18, AT25 (server wiring); prepares AT2–AT17 end to end
