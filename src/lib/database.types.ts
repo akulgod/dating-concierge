@@ -263,6 +263,7 @@ export type Database = {
           group_size: number;
           id: string;
           occasion: string | null;
+          plan_day: string | null;
           pool_claimed_at: string | null;
           pool_status: string | null;
           time_block: string | null;
@@ -286,6 +287,7 @@ export type Database = {
           group_size?: number;
           id?: string;
           occasion?: string | null;
+          plan_day?: string | null;
           pool_claimed_at?: string | null;
           pool_status?: string | null;
           time_block?: string | null;
@@ -308,6 +310,7 @@ export type Database = {
           group_size?: number;
           id?: string;
           occasion?: string | null;
+          plan_day?: string | null;
           pool_claimed_at?: string | null;
           pool_status?: string | null;
           time_block?: string | null;

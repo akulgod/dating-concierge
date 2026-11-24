@@ -1,7 +1,7 @@
 # T01: Schema: `sessions.plan_day`, check, immutability, pgTAP, types
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT37 (DB part), AT39, AT43, AT32 (DB part)
@@ -90,3 +90,5 @@ The existing `plan_setup.test.sql` and `plan_setup_groups.test.sql` must still p
 - `npx supabase db push` to hosted (user, before merge).
 
 ## Notes / blocked reason
+
+Migration `20261124112925_planner_day.sql`. `npx supabase migration new` hung past the timeout in this environment but created the file; filled by hand with the SQL from the design. Test file declares 15 assertions (design listed 14 items; item 1 is two assertions). db:types diff is +3 lines. No out-of-list files.
