@@ -35,7 +35,7 @@ const S: F[] = [
     "src/lib/place-view-loader.ts",
     "src/lib/photo-gate.ts",
   ].map(one),
-  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts"]),
+  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts"]),
   ...dir("src/lib/db", ["accounts.ts", "client.ts"]),
   ...dir("src/lib/places"),
   ...dir("src/lib/llm"),
@@ -67,9 +67,22 @@ describe("accounts separation scans", () => {
   it("AT5: session screens don't know about accounts", () => {
     expect(hits(dir("src/app/s"), ["sign in", "signed in", "sign-in", "account"], true)).toEqual([]);
   });
-  it("A2: one proxy, only for /account", () => {
+  it("A2: one proxy, only for the account page and My interests", () => {
     expect(existsSync(join(ROOT, "src/middleware.ts"))).toBe(false);
-    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account"\]/);
+    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account",\s*"\/account\/interests"\]/);
+  });
+  it("my-interests R16/AT19/AT20: session code never reads interests", () => {
+    expect(
+      hits(S, [
+        "@/lib/core/interests", "flows/interests", "auth/interests", "account_interests", "set_account_interests",
+        "readAccountInterests", "writeAccountInterests", "INTEREST_IDS", "INTERESTS_PATH", "/account/interests",
+      ]),
+    ).toEqual([]);
+  });
+  it("my-interests AT23: cleanup never names interests", () => {
+    const text = readFileSync(join(ROOT, "scripts/db-cleanup.mjs"), "utf8");
+    expect(text).not.toContain("account_interests");
+    expect(text).not.toContain("set_account_interests");
   });
   it("account cookies never on a session path", () => {
     const all = dir("src");

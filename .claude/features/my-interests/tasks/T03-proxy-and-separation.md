@@ -1,7 +1,7 @@
 # T03: Proxy matcher and separation scans
 
 Feature: my-interests
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT19, AT20, AT23 (source scans); D5 (proxy)

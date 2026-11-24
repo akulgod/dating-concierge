@@ -51,8 +51,8 @@ describe("proxy matcher", () => {
     }
   });
 
-  it("matcher is exactly one path", () => {
-    expect(config.matcher).toEqual(["/account"]);
+  it("matcher is exactly the account page and My interests", () => {
+    expect(config.matcher).toEqual(["/account", "/account/interests"]);
   });
 });
 
