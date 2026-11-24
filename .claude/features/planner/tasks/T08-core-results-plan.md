@@ -1,7 +1,7 @@
 # T08: Core: results plan composition and notes
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03, T04, T06
 Covers: AT1–AT5, AT6–AT9 (end to end), AT12, AT13, AT16, AT17 (plan and note), AT19 (placement), AT20, AT20a, AT21 (`wantsHours`), AT24, AT25, AT26, AT27, AT28 (no plan), AT31
@@ -123,3 +123,4 @@ Setups:
 - Fetching hours (T09) and rendering (T10).
 
 ## Notes / blocked reason
+Deviation: the AT17 test spec said that with order `[x2, x1]`, `rest` is `["x1"]`. `fillBlocks` (T03) puts x1 in the empty 7 PM block on a later pass (it's open from 5 PM), so `rest` is `[]` and `ids[0] === "x1"`. The test asserts that instead; `ids[2] === "x2"` and `ids[3] === null` still hold. No other files touched.
