@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { dayTiles } from "@/lib/core/plan-day";
 
 const dir = new URL("./", import.meta.url);
 const read = (f: string) => readFileSync(new URL(f, dir), "utf8");
@@ -14,6 +15,38 @@ describe("setup screens", () => {
     const s = read("when-step.tsx");
     for (const t of ["When are we doing this?", '"From"', '"Until"', "Lock it in", "Pick between 1 and 12 hours.", "formatWindow", "TIME_OPTIONS"])
       expect(s).toContain(t);
+  });
+
+  it("copy: Which day?", () => {
+    const s = read("day-step.tsx");
+    for (const t of ["Which day?", "dayTiles(", "DAY_UNSURE", "NOT_SURE", "localDate(new Date())", "useState(() =>", '"📅"'])
+      expect(s).toContain(t);
+    expect(s.startsWith('"use client"')).toBe(true);
+  });
+
+  it("AT36: eight tiles", () => {
+    expect(dayTiles("2026-11-24")).toHaveLength(7);
+    expect(read("day-step.tsx").split("NOT_SURE").length - 1).toBe(2); // import and the one options entry
+    expect(read("day-step.tsx").split("...NOT_SURE").length - 1).toBe(1);
+  });
+
+  it("Which day? is wired between When and Where", () => {
+    const s = read("setup-flow.tsx");
+    const w = s.indexOf('case "when":');
+    const d = s.indexOf('case "day":');
+    const h = s.indexOf('case "where":');
+    expect(w).toBeGreaterThan(-1);
+    expect(d).toBeGreaterThan(w);
+    expect(h).toBeGreaterThan(d);
+    const c = s.slice(d, h);
+    expect(c).toContain("<DayStep");
+    expect(c).toContain('dispatch({ type: "day", day })');
+  });
+
+  it("AT40: Which day? has no URL or storage", () => {
+    const s = read("day-step.tsx");
+    for (const b of ["useRouter", "router.", "history.", "useSearchParams", "localStorage", "sessionStorage", "document.title", "window.location"])
+      expect(s).not.toContain(b);
   });
 
   it("copy: Who", () => {

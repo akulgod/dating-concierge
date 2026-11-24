@@ -1,7 +1,7 @@
 # T05: Setup: the Which day? step (reducer and screen)
 
 Feature: planner
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02
 Covers: AT35, AT36 (flow and screen), AT41 (flow part), AT40 (setup has no URL or storage)
@@ -113,3 +113,5 @@ Manual check **M8** (for the PR; AT35, AT36):
 - Any new component in the design snapshot, or a date picker beyond the 8 tiles.
 
 ## Notes / blocked reason
+
+Done. No deviations. Manual check M8 not run (no browser); left for the PR. `setupFormFields` returns null for a timed answer without a day, so the Where form fields are empty until a day is chosen (unreachable via the UI). The server ignores `day` until T06.

@@ -1,3 +1,5 @@
+import type { DayAnswer } from "./plan-day";
+
 export const OCCASIONS = [
   { id: "date", emoji: "💘", label: "Date" },
   { id: "night_out", emoji: "🍻", label: "Night out with friends" },
@@ -33,6 +35,7 @@ export type SetupPrefill = {
   when: WhenAnswer | null;
   area: string;
   groupSize: number | null;
+  day?: DayAnswer | null;
 };
 
 export function windowMinutes(start: number, end: number): number {

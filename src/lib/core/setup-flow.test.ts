@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SETUP_STEPS, initialFlow, stepGroupSize, setupFormFields, setupReducer, stepIndicator } from "./setup-flow";
 import type { FlowState } from "./setup-flow";
+import type { DayAnswer } from "./plan-day";
+import type { WhenAnswer } from "./setup";
 
 const night = { kind: "block", id: "night" } as const;
 
@@ -12,10 +14,11 @@ function afterTwo(): FlowState {
 }
 
 describe("setup flow", () => {
-  it("four steps", () => {
-    expect([...SETUP_STEPS]).toEqual(["occasion", "who", "when", "where"]);
-    expect(stepIndicator(0)).toBe("1 of 4");
-    expect(stepIndicator(3)).toBe("4 of 4");
+  it("five steps", () => {
+    expect([...SETUP_STEPS]).toEqual(["occasion", "who", "when", "day", "where"]);
+    expect(stepIndicator(0)).toBe("1 of 5");
+    expect(stepIndicator(3)).toBe("4 of 5");
+    expect(stepIndicator(4)).toBe("5 of 5");
   });
 
   it("AT4: stepper bounds", () => {
@@ -70,6 +73,53 @@ describe("setup flow", () => {
     expect(s.step).toBe(3);
     s = setupReducer(s, { type: "when", when: night });
     expect(s.step).toBe(3);
+    s = setupReducer(s, { type: "day", day: { kind: "unsure" } });
+    expect(s.step).toBe(4);
+    s = setupReducer(s, { type: "day", day: { kind: "unsure" } });
+    expect(s.step).toBe(4);
+  });
+
+  const nov28 = { kind: "date", day: "2026-11-28" } as const;
+  const base = () => setupReducer(setupReducer(initialFlow(), { type: "occasion", id: "date" }), { type: "who", tile: "two", size: 2 });
+
+  it("AT35: Which day? follows a time", () => {
+    let s = setupReducer(base(), { type: "when", when: { kind: "block", id: "dinner" } });
+    expect(s.step).toBe(3);
+    expect(stepIndicator(s.step)).toBe("4 of 5");
+    s = setupReducer(s, { type: "day", day: nov28 });
+    expect(s.step).toBe(4);
+    expect(stepIndicator(s.step)).toBe("5 of 5");
+    s = setupReducer(s, { type: "back" });
+    expect(s.step).toBe(3);
+    expect(s.day).toEqual(nov28);
+  });
+
+  it("AT35: Not sure yet skips Which day?", () => {
+    let s = setupReducer(base(), { type: "when", when: { kind: "none" } });
+    expect(s.step).toBe(4);
+    expect(stepIndicator(s.step)).toBe("5 of 5");
+    s = setupReducer(s, { type: "back" });
+    expect(s.step).toBe(2);
+    s = setupReducer(s, { type: "back" });
+    expect(s.step).toBe(1);
+  });
+
+  it("AT36: keep and drop", () => {
+    let s = setupReducer(base(), { type: "when", when: { kind: "block", id: "dinner" } });
+    s = setupReducer(s, { type: "day", day: nov28 });
+    const custom = setupReducer(s, { type: "when", when: { kind: "custom", start: 1260, end: 120 } });
+    expect(custom.day).toEqual(nov28);
+    expect(custom.step).toBe(3);
+    const dropped = setupReducer(s, { type: "when", when: { kind: "none" } });
+    expect(dropped.day).toBeNull();
+    expect(dropped.step).toBe(4);
+    let u = setupReducer(base(), { type: "when", when: night });
+    u = setupReducer(u, { type: "day", day: { kind: "unsure" } });
+    expect(setupReducer(u, { type: "when", when: { kind: "block", id: "dinner" } }).day).toEqual({ kind: "unsure" });
+    expect(setupReducer(u, { type: "when", when: { kind: "none" } }).day).toBeNull();
+    const back = setupReducer(setupReducer(u, { type: "back" }), { type: "back" });
+    expect(back.step).toBe(2);
+    expect(back.day).toEqual({ kind: "unsure" });
   });
 
   it("area", () => {
@@ -80,26 +130,60 @@ describe("setup flow", () => {
 
   it("prefill", () => {
     const s = initialFlow({ occasion: "date", when: { kind: "none" }, area: "Pune", groupSize: 2 });
-    expect(s).toEqual({ step: 0, occasion: "date", who: { tile: "two", size: 2 }, when: { kind: "none" }, area: "Pune" });
+    expect(s).toEqual({ step: 0, occasion: "date", who: { tile: "two", size: 2 }, when: { kind: "none" }, day: null, area: "Pune" });
   });
+
+  const withDay = (day: DayAnswer | null): FlowState => ({ ...afterTwo(), day, step: 4 });
 
   it("form fields", () => {
     expect(setupFormFields(initialFlow())).toBeNull();
     expect(setupFormFields(initialFlow({ occasion: "date", when: null, area: "", groupSize: null }))).toBeNull();
     expect(setupFormFields(initialFlow({ occasion: null, when: { kind: "none" }, area: "", groupSize: null }))).toBeNull();
-    expect(setupFormFields(afterTwo())).toEqual({ occasion: "birthday", groupSize: "4", when: "night" });
+    expect(setupFormFields(withDay(nov28))).toEqual({ occasion: "birthday", groupSize: "4", when: "night", day: "2026-11-28" });
     expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: 2 }))).toEqual({
       occasion: "date",
       groupSize: "2",
       when: "none",
     });
+  });
+
+  it("form fields with a day", () => {
+    expect(setupFormFields(withDay(null))).toBeNull();
+    expect(setupFormFields(withDay({ kind: "unsure" }))).toHaveProperty("day", "unsure");
+    expect(setupFormFields(withDay(nov28))).toHaveProperty("day", "2026-11-28");
+    const custom: FlowState = { ...withDay(nov28), when: { kind: "custom", start: 1260, end: 120 } };
+    expect(setupFormFields(custom)).toEqual({
+      occasion: "birthday",
+      groupSize: "4",
+      when: "custom",
+      timeStart: "1260",
+      timeEnd: "120",
+      day: "2026-11-28",
+    });
+    expect(setupFormFields({ ...withDay(nov28), when: { kind: "none" } })).not.toHaveProperty("day");
     expect(
-      setupFormFields(initialFlow({ occasion: "date", when: { kind: "custom", start: 1260, end: 120 }, area: "", groupSize: 2 })),
-    ).toEqual({ occasion: "date", groupSize: "2", when: "custom", timeStart: "1260", timeEnd: "120" });
+      initialFlow({ occasion: "date", when: { kind: "custom", start: 1260, end: 120 }, area: "", groupSize: 2 }).day,
+    ).toBeNull();
+  });
+
+  it("AT41: pre-fill", () => {
+    const dinner = { kind: "block", id: "dinner" } as const;
+    const pf = (when: WhenAnswer | null, day?: DayAnswer | null) => ({ occasion: "date" as const, when, area: "", groupSize: 2, day });
+    expect(initialFlow(pf(dinner, nov28), "2026-11-27").day).toEqual(nov28);
+    expect(initialFlow(pf(dinner, nov28), "2026-11-28").day).toEqual(nov28);
+    const past = initialFlow(pf(dinner, nov28), "2026-11-29");
+    expect(past.day).toBeNull();
+    expect(setupFormFields(past)).toBeNull();
+    expect(initialFlow(pf(dinner, { kind: "unsure" }), "2026-11-29").day).toEqual({ kind: "unsure" });
+    expect(initialFlow(pf({ kind: "none" }, nov28), "2026-11-27").day).toBeNull();
+    const s = setupReducer(initialFlow(pf({ kind: "none" }, nov28), "2026-11-27"), { type: "when", when: night });
+    expect(s.day).toBeNull();
+    expect(s.step).toBe(3);
+    expect(initialFlow(pf(dinner), "2026-11-27").day).toBeNull();
   });
 
   it("form fields carry the size", () => {
-    expect(setupFormFields(afterTwo())).toHaveProperty("groupSize", "4");
+    expect(setupFormFields(withDay(nov28))).toHaveProperty("groupSize", "4");
     expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: null }))).toBeNull();
   });
 });

@@ -9,6 +9,7 @@ import { PrimaryButton, SecondaryButton } from "../s/[code]/views/ui";
 import { ChoiceScreen } from "./choice-screen";
 import { WhoStep } from "./who-step";
 import { WhenStep } from "./when-step";
+import { DayStep } from "./day-step";
 
 export function SetupLauncher({
   label,
@@ -67,6 +68,15 @@ export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromC
           stepLabel={stepLabel}
           value={s.when}
           onChoose={(when) => dispatch({ type: "when", when })}
+          onBack={back}
+        />
+      );
+    case "day":
+      return (
+        <DayStep
+          stepLabel={stepLabel}
+          value={s.day}
+          onChoose={(day) => dispatch({ type: "day", day })}
           onBack={back}
         />
       );
