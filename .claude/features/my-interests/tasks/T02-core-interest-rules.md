@@ -1,7 +1,7 @@
 # T02: Core interest rules and log events
 
 Feature: my-interests
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT4, AT13, AT14, AT15, AT17, AT25 (pure parts)
