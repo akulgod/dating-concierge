@@ -1,7 +1,7 @@
 # T01: V2 check: moved rows make no request; remember failed row photos
 
 Feature: plan-swap
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus <!-- investigation in a real browser whose result the plan can't predict; judging whether a request is a re-fetch needs care -->
 Depends on: none
 Covers: V2 (spec *Verify before building*); part of AT8, AT14
@@ -52,11 +52,11 @@ Settle V2 before any UI is built: confirm that a server-rendered result row (wit
 - Manual-scripted (V2), steps 3–5 above. Expected: each image URL requested once across 6 moves, the failing one once, no extra page/RSC request. Record the result; it goes in the PR's V2 line.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npx vitest run "src/app/s/[code]/views/place-photo.test.ts"` and `npm test` pass
-- [ ] `src/app/v2-check/` doesn't exist
-- [ ] One commit on the feature branch: `T01: V2 check: moved rows make no request; remember failed row photos`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason and counts below)
+- [x] `npm run check` passes
+- [x] `npx vitest run "src/app/s/[code]/views/place-photo.test.ts"` and `npm test` pass
+- [x] `src/app/v2-check/` doesn't exist
+- [x] One commit on the feature branch: `T01: V2 check: moved rows make no request; remember failed row photos`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason and counts below)
 
 ## Out of scope
 - Any swap UI, core rule or change to `results.tsx` (T02–T04).
@@ -65,3 +65,8 @@ Settle V2 before any UI is built: confirm that a server-rendered result row (wit
 - Adding Playwright or any other dependency.
 
 ## Notes / blocked reason
+**V2: pass** (2026-11-25). Headless Chromium 158.0.8127.36 (Playwright's bundled build, already on the machine), `npm run dev`, harness as in steps 3–5. Requests were counted from both the browser's request events and the dev-server log.
+- Final result (3 runs, plus 1 run with the 404 delayed 1.5 s so it lands after hydration): `img/1` ×1, `img/2` ×1, `img/bad` ×1, one `GET /v2-check` document, no RSC or other `/v2-check` request. Title `v2-done` reached after all 6 moves. Each row moved between the `<ol>` and the `<ul>` (remounted) several times. A loaded `private, no-store` photo was never re-requested on a remount, so F1 isn't needed.
+- First run, with only the designed hardening: `img/bad` ×2. Its 404 arrived before hydration (~100 ms), so React never ran `onError`. The second request came when that row first moved (step 2), and later moves made none. **Deviation (small, in `place-photo.tsx` only):** row images also get a ref callback that calls the same `fail()` when the element is already `complete` with `naturalWidth === 0`, so a failure before hydration is remembered too. Card size gets no ref and still never uses the set. Added a second test, "a row photo that failed before hydration is remembered too".
+- Side effect for the reviewer: a row photo that fails before hydration now shows the emoji tile instead of a broken image (rows only).
+- Not checked here: Safari and Firefox (M6 in T04). Harness `src/app/v2-check/` deleted; nothing else touched.
