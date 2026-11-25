@@ -1,7 +1,7 @@
 # T02: Plan carries per-block fit lists and match roles
 
 Feature: plan-swap
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT4, AT7, AT8, AT10, AT12 (server half); keeps AT19's no-plan cases
@@ -64,3 +64,4 @@ All in `src/lib/core/results-plan.test.ts`, new `describe("plan fit lists")`. Te
 - Changing which plan is generated, the notes, field masks or `page.tsx`.
 
 ## Notes / blocked reason
+No deviations. Only the two listed files changed. The new tests were written before the change; they fail without it because `blocks` and `matches` are absent.
