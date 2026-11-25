@@ -28,13 +28,13 @@ The issue holds two features: plan tiles with swapping (this spec) and updating 
 - Pairs, groups, solo; places sessions (built pool) and curated sessions (including round 2 and after a places fallback); timed plans with or without a stored day, and untimed plans.
 
 **Out of scope** (this feature)
-- Showing the issue's "we'll change it as your invitees change their interest profiles" promise, or anything implying the plan updates on its own (A4, #9).
+- Showing the issue's "we'll change it as your invitees change their interest profiles" promise, or anything implying the plan updates on its own (D1, #9).
 - Shared swaps (one person's swap changing what others see), storing swaps, a saved or shared plan.
-- Offering anything that isn't a match: near-misses, cards below the match threshold, unswiped or unseen cards, other catalogue activities, new Google searches (A3).
+- Offering anything that isn't a match: near-misses, cards below the match threshold, unswiped or unseen cards, other catalogue activities, new Google searches (D2).
 - Moving a planned match from one block to another, reordering blocks, adding or removing blocks, changing block times.
 - Changing the time window, the day or any setup answer from results.
 - Showing opening hours, "closed then", or why a match isn't offered for a block.
-- A "Reset plan" button (a reload resets; **Assumption A6**).
+- A "Reset plan" button (a reload resets; A3).
 - Any new request to our server, OpenAI or Google when swapping.
 - Any change to which plan is generated (planner rules unchanged).
 
@@ -91,19 +91,19 @@ The issue holds two features: plan tiles with swapping (this spec) and updating 
   - the plan note is unchanged (it describes the hours check, not the choice).
 - **R9** Swaps are unlimited and each one works on the current screen. Swapping the replaced match back into its block restores the earlier state.
 
-**Personal, unstored, no requests (A2)**
+**Personal, unstored, no requests (D3)**
 - **R10** A swap makes no request to our server, OpenAI or Google: no new Place Details, photo or card-route fetch, no Server Action, no navigation. A place row moves in the state it was loaded in (photo, couldn't-load row, attribution).
 - **R11** A swap changes only the swapper's screen in that browser tab. It is never sent to the server, stored (database, cookie, `localStorage`, `sessionStorage`, URL, history state, page title) or shown to another participant. A reload, a new visit or another device shows the generated plan (planner R20). Other participants' screens never change because of it.
 - **R12** Nothing about swaps is logged, counted or sent to analytics. No new `logEvent` name, analytics event or prop is added.
 
 **Inputs and hours**
-- **R13** The plan section carries an explanation line saying the plan is made from the group's matches (solo: your likes) and that swaps are only on this screen (*Proposed copy*). The screen must not say or imply that the plan is based on anyone's personal or account interests, or that it will change when others change their interests or profiles (A4).
+- **R13** The plan section carries an explanation line saying the plan is made from the group's matches (solo: your likes) and that swaps are only on this screen (*Proposed copy*). The screen must not say or imply that the plan is based on anyone's personal or account interests, or that it will change when others change their interests or profiles (D1).
 - **R14** The options for every tile depend only on the planner's inputs (planner R6): the time window, the matches in results order, their fixed roles, the stored day and that view's opening-hours results. Two views with identical inputs offer identical options, whatever the swipes behind the matches.
 - **R15** The browser receives, for each block, only which matches fit it and each match's role (enough to apply R3 to R7). It never receives opening hours, periods, open or close times, or a reason a match doesn't fit (amends planner R18; planner V3 terms item applies, see *Privacy & safety review*).
 
 **Compatibility and accessibility**
 - **R16** Without JavaScript, or before the page becomes interactive, the plan shows as the planner shows it today, with every match once and no options.
-- **R17** Each tile with options is a button whose accessible name reads its time or step line and its current content. Its options are a list of buttons, each named by the match's title (or "Free time"), plus "Keep this". Escape closes the options and returns focus to the tile. After a swap, the change is announced politely ("<line> is now <title>", *Proposed copy*). The plan stays an ordered list (planner R26). Tiles and options use design-system tokens and existing components (**Assumption A5**).
+- **R17** Each tile with options is a button whose accessible name reads its time or step line and its current content. Its options are a list of buttons, each named by the match's title (or "Free time"), plus "Keep this". Escape closes the options and returns focus to the tile. After a swap, the change is announced politely ("<line> is now <title>", *Proposed copy*). The plan stays an ordered list (planner R26). Tiles and options use design-system tokens and existing components, with no design-snapshot change (D4, A2).
 - **R18** Everything else is unchanged: live match (pairs), round 2, group counts, near-miss and zero-match screens, Swipe again (which pre-fills from setup, never from swaps), the nudge, the summary line, the plan's generation rules and its field masks.
 
 ## Data & visibility
@@ -119,7 +119,7 @@ Not collected or used: names, accounts, My interests, picks, free text, queries,
 
 ## Privacy & safety review
 1. **No personal data:** complies. Nothing new is collected or stored. Swaps stay in the swapper's tab. The issue's "interest profiles" don't exist in sessions; adding them would need its own spec and a principle 1 justification (#9, *Later*).
-2. **Nobody sees anyone else's individual swipes:** complies, because options are matches only (R3, A3). Every option is already on screen under "Also a match", so offering it reveals nothing new.
+2. **Nobody sees anyone else's individual swipes:** complies, because options are matches only (R3, D2). Every option is already on screen under "Also a match", so offering it reveals nothing new.
    - Offering near-misses when there are matches would break this. Today near-misses appear only when nothing matched (principle 2's "unattributed near-misses when there's no match"). They are the top-liked non-matches, so in a pair a near-miss you passed tells you the other person liked it. Ruled out (R3).
    - Offering non-matches or unseen cards would also leak. A card from someone else's deck shows what their picks produced, and offering cards someone passed on puts pressure on a "no". Ruled out.
    - Options never depend on counts or who liked (R14). In groups of 4 to 6 a match can include someone's pass, as today, and nobody learns who.
@@ -134,7 +134,7 @@ Abuse scenarios considered:
 - **Inferring individual swipes:** options are only matches already shown, and they depend on no count or participant input (R3, R14). AT10 checks this with unanimous vs one-pass groups.
 - **Pressure or retaliation:** swaps are personal (R11), so nobody can override the group's plan or tell who changed what. Nobody can push a card someone passed on, because only matches are offered. A screenshot of a swapped plan can be shared outside the app. That's the same as today's results.
 - **Stalking or locating someone:** no new data. The plan day, area, time and venues are visible to participants exactly as in the planner, and swaps add no data.
-- **Misleading promises:** the issue's copy would promise updates from "invitees' interest profiles" that don't exist. Showing it would mislead people about what's collected about them. Not shown (R13, A4).
+- **Misleading promises:** the issue's copy would promise updates from "invitees' interest profiles" that don't exist. Showing it would mislead people about what's collected about them. Not shown (R13, D1).
 - **Catfishing, fake profiles, sharing someone's data:** don't apply; there are no profiles and no personal data.
 - **Unsafe suggestions:** a closed place isn't offered for a block it's closed in (R4). Places with unknown hours, and curated cards, are offered as today's planner places them, under the unchanged note to check before going.
 
@@ -210,7 +210,7 @@ Abuse scenarios considered:
   - when no tile has options, the same line without "Tap a block to swap it."
 - Options heading: "Swap in:". Buttons: each match's title (place name, or activity title); "Free time"; "Keep this".
 - Announcement after a swap: "<time or step line> is now <title>", e.g. "7 PM – 8:30 PM is now Arcade Bar", or "… is now Free time".
-- Not used: the issue's "This plan is based on your interests, and we'll change it based on how your invitees change their interest profiles." (A4).
+- Not used: the issue's "This plan is based on your interests, and we'll change it based on how your invitees change their interest profiles." (D1).
 
 ## Changes to earlier specs (history lines in the build PR, after approval)
 - **planner** *Out of scope* "Editing, reordering, swapping or re-rolling blocks" and *Later* "Swapping a block's match": swapping a block's match is now this spec. Reordering and moving a match between blocks stay out of scope.
@@ -220,16 +220,14 @@ Abuse scenarios considered:
 
 ## Assumptions
 - **A1:** The issue's "Depends on #3" means the planner. plan-setup calls the planner "#3", and the shipped planner spec is issue #15. It is shipped, so nothing blocks this spec.
-- **A2:** Swaps are personal, unstored and per tab (R9 to R11). Shared swaps would need storage, a way to settle two people swapping the same block, polling to show others, and a decision on whether one person may override the group. That's more weight and more pressure than an early product needs (open question 3).
-- **A3:** Options are matches not in the plan ("Also a match"), filtered by hours and the meal rule, plus "Free time" for a filled timed block (open question 2). Moving a planned match to another block is *Later*.
-- **A4:** The issue's promise copy isn't shown. "Based on your interests" is false (the plan uses only the group's matches, and My interests is kept out of sessions, planner D2). "We'll change it based on how your invitees change their interest profiles" describes #9, which isn't built and would need interest profiles in sessions (open question 1).
-- **A5:** Tiles reuse the planner's block layout (time line above the existing row) and existing components (`SecondaryButton` for options and "Keep this"), with no design-snapshot change (open question 4).
-- **A6:** No "Reset plan" button. A reload restores the generated plan, and swapping back undoes a swap (R9).
-- **A7:** A swapped-in match takes the label for its own role at that block's start ("Something fun" at 7 PM), never the block's old label. Swaps aren't limited to the block's role, but the one-meal rule still holds (R5, open question 5).
-- **A8:** The plan stays visible even if swaps leave every block as Free time (R8). Hiding it mid-interaction would make the matches jump.
+- **A2:** Under D4, tiles keep the planner's block layout (time line above the existing row), and the options and "Keep this" use the existing `SecondaryButton`.
+- **A3:** No "Reset plan" button. A reload restores the generated plan, and swapping back undoes a swap (R9).
+- **A4:** The plan stays visible even if swaps leave every block as Free time (R8). Hiding it mid-interaction would make the matches jump.
 
 ## Open questions
-Ask one at a time, in this order.
+None. Questions 1–5 are answered (D1–D5). V1 (Google terms cover per-block options) and V2 (rows can move in the browser without refetching) are still to confirm before building.
+
+Answered questions, kept for the record (user, 2026-11-25; recommended option chosen each time):
 
 1. **The issue's line "This plan is based on your interests, and we'll change it based on how your invitees change their interest profiles."** The plan isn't based on anyone's interests, only on the group's matches. Sessions have no invitee profiles, and #9 isn't built, so showing the line now would promise something that doesn't happen and suggest we collect profiles. What should the plan say?
    - a) **(Recommended)** An honest line now: "Made from what you both said yes to. Tap a block to swap it. Swaps are just on your screen." The promise waits for #9 and its own privacy review.
@@ -258,3 +256,4 @@ Ask one at a time, in this order.
 
 ## History
 - 2026-11-25 draft written (issue #16): tiles with per-block options from unplaced matches only, personal and unstored swaps, no requests, hours used only to filter options, the issue's interest-profile promise not shown; open questions 1–5.
+- 2026-11-25 revised with the user's answers (recommended option each time): D1 plain explanation line, promise waits for #9; D2 options are unused "Also a match" matches that fit, plus Free time; D3 swaps only on the swapper's screen, in that tab, never stored or sent; D4 existing components, no design change; D5 any fitting match, label follows it, at most one meal. Old assumptions A2–A5 and A7 became decisions; the rest renumbered A1–A4. No open questions; V1 and V2 still to confirm.
