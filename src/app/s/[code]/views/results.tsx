@@ -11,7 +11,7 @@ import { GoogleLink, GoogleMapsText, PhotoCredit } from "./google-maps-attributi
 import { NudgeButton } from "./nudge-button";
 import { PlacePhoto } from "./place-photo";
 import type { ResultsPlan } from "@/lib/core/results-plan";
-import { PlanSection } from "./plan-section";
+import { SwappablePlan } from "./swappable-plan";
 import { ScreenHeader } from "./ui";
 
 function ActivityRow({ a, as: Tag = "li" }: { a: DeckActivity; as?: "li" | "div" }) {
@@ -132,29 +132,25 @@ export function ResultsView({
   const hasNearMisses = places ? places.nearMisses.length > 0 : nearMisses.length > 0;
   const areaLine = area ? <p className="text-body text-ink-muted">Ideas around {area}</p> : null;
   if (hasMatches) {
-    const rest = new Set(plan?.rest ?? []);
-    const plannedRows = new Map<string, ReactNode>();
-    if (plan) {
-      if (places) for (const v of places.matches) plannedRows.set(v.id, <PlaceRow view={v} photos={true} as="div" />);
-      else for (const a of matches) plannedRows.set(a.id, <ActivityRow a={a} as="div" />);
-    }
-    const restPlaces = places ? places.matches.filter((v) => rest.has(v.id)) : [];
-    const restActivities = matches.filter((a) => rest.has(a.id));
+    const rows: Record<string, ReactNode> = plan
+      ? places
+        // eslint-disable-next-line react/jsx-key -- tuple values, not array children
+        ? Object.fromEntries(places.matches.map((v) => [v.id, <PlaceRow view={v} photos={true} as="div" />]))
+        // eslint-disable-next-line react/jsx-key -- tuple values, not array children
+        : Object.fromEntries(matches.map((a) => [a.id, <ActivityRow a={a} as="div" />]))
+      : {};
+    const titles: Record<string, string> = plan
+      ? places
+        ? Object.fromEntries(places.matches.map((v) => [v.id, v.status === "ok" ? v.name : v.label]))
+        : Object.fromEntries(matches.map((a) => [a.id, a.title]))
+      : {};
     return (
       <SetupLauncher label="Start a new one" variant="secondary" fromCode={code} prefill={prefill}>
         {summaryEl}
         <ScreenHeader emoji="🎉" title={kind === "solo" ? "Your picks" : kind === "group" ? "Your group said yes to:" : "You both said yes to:"} />
         {areaLine}
         {plan ? (
-          <>
-            <PlanSection plan={plan} rows={plannedRows} />
-            {plan.rest.length > 0 && (
-              <>
-                <h2 className="w-full text-left text-row-title text-ink">Also a match</h2>
-                {places ? <PlaceRows items={restPlaces} photos={true} /> : <ActivityRows items={restActivities} />}
-              </>
-            )}
-          </>
+          <SwappablePlan plan={plan} kind={kind} rows={rows} titles={titles} />
         ) : places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
         {nudge && (
           <NudgeButton

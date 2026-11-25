@@ -6,7 +6,7 @@ import { NUDGE_RESULTS_MESSAGE } from "@/lib/core/nudge";
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const page = read("../page.tsx");
 const results = read("./results.tsx");
-const section = read("./plan-section.tsx");
+const section = read("./swappable-plan.tsx");
 const swipes = read("../../../../lib/db/swipes.ts");
 
 function block(view: string): string {
@@ -25,21 +25,20 @@ function walk(dir: string): string[] {
 
 describe("planner results wiring", () => {
   it("AT1/R10/AT34: plan section structure", () => {
-    for (const s of ["Your plan", "<ol", "<li", 'aria-labelledby="plan-heading"', "{item.line}", "{plan.note}", "FREE_TIME_SUBLINE"]) {
+    for (const s of ["Your plan", "<ol", "<li", 'aria-labelledby="plan-heading"', "tileLine(", "{plan.note}", "FREE_TIME_SUBLINE"]) {
       expect(section).toContain(s);
     }
-    expect(section.indexOf("{item.line}")).toBeLessThan(section.indexOf("rows.get("));
-    expect(section.trimStart().startsWith('"use client"')).toBe(false);
-    expect(section).not.toMatch(/\son[A-Z][A-Za-z]*=\{/);
+    expect(section.indexOf("tileLine(")).toBeLessThan(section.indexOf("rows[id]"));
+    expect(section.trimStart().startsWith('"use client"')).toBe(true);
   });
   it("AT2/R11: Also a match", () => {
-    expect(results).toContain("Also a match");
-    expect(results).toContain("plan.rest.length > 0");
+    expect(section).toContain("Also a match");
+    expect(section).toContain("also.length > 0");
     expect(results).toContain("<PlaceRows items={places.matches} photos={true} />");
     expect(results).toContain("<ActivityRows items={matches} />");
   });
   it("AT8: Free time", () => {
-    const i = section.indexOf("item.id === null ?");
+    const i = section.indexOf("id === null ?");
     expect(i).toBeGreaterThanOrEqual(0);
     expect(section.indexOf("FREE_TIME_SUBLINE", i)).toBeGreaterThan(i);
   });
@@ -58,9 +57,9 @@ describe("planner results wiring", () => {
     expect(body.replace(r, "")).not.toMatch(/Plan|hours/);
     const dir = fileURLToPath(new URL(".", import.meta.url));
     for (const f of walk(dir)) {
-      if (/(results\.tsx|plan-section\.tsx)$/.test(f) || /\.test\.ts$/.test(f)) continue;
+      if (/(results\.tsx|swappable-plan\.tsx)$/.test(f) || /\.test\.ts$/.test(f)) continue;
       const t = readFileSync(f, "utf8");
-      expect(t, f).not.toMatch(/PlanSection|results-plan|core\/planner/);
+      expect(t, f).not.toMatch(/PlanSection|SwappablePlan|results-plan|core\/planner|core\/plan-swap/);
     }
   });
   it("AT21: masks per row type", () => {

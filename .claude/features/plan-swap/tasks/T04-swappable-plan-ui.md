@@ -1,7 +1,7 @@
 # T04: Swappable plan on the results screen
 
 Feature: plan-swap
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01 (must be `done`, i.e. V2 passed), T03
 Covers: AT1, AT3, AT8, AT11, AT12, AT13, AT14, AT16, AT17, AT18, AT19, AT20, AT21, AT22, AT23 (UI halves and manual checks M1–M11)
@@ -105,3 +105,7 @@ On results with a plan, each block with options is a button that opens an inline
 - CLAUDE.md and spec history (T05).
 
 ## Notes / blocked reason
+
+- Built as designed. Deviations: the component props are declared as a `Props` type (the AT3 test needs the signature on one line); `results.tsx` has two `eslint-disable-next-line react/jsx-key` comments because the row-map tuples trip the rule though they are not array children.
+- Escape handling: tile and option list share one handler that closes and returns focus to the tile.
+- Manual checks M1-M11: not run (cloud session, no UI); list all for the PR. M6 in particular needs the three-browser re-check (fallback F1 if a browser re-requests a photo).
