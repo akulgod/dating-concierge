@@ -1,6 +1,6 @@
 # Plan swap: tap a block to swap what's in it
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: plan-swap
 Build order: new (GitHub issue #16; after the planner)
 Depends on: planner (shipped; GitHub #15, the "#3" the issue names, **Assumption A1**): "Your plan" on results, `splitWindow`, `fillBlocks`, `blockLabel`, the fixed roles, the opening-hours check and its plan day; real-places (place rows, Place Details fetched on every results view); plan-setup (time window, groups of 1 to 6, 70% match rule); core-loop, async-swipe, live-match. Not built and not used: GitHub #9 ("update the plan as invitees change their interest profiles") and any per-person interest profile in a session.
@@ -199,7 +199,7 @@ Abuse scenarios considered:
 | R18 | AT23 |
 
 ## Verify before building (first plan task; any conflict sends the spec back)
-- **V1 Terms.** Sending per-block fit lists to the browser is one more arrangement of places by Google opening hours, still with no hours shown. Confirm with the user that the planner's accepted §3.2.3(c) risk (planner V3, 2026-11-24) covers it, and record it there.
+- **V1 Terms.** Sending per-block fit lists to the browser is one more arrangement of places by Google opening hours, still with no hours shown. Confirmed by the user on 2026-11-25: covered by the planner's accepted §3.2.3(c) risk (planner V3, 2026-11-24); record it in CLAUDE.md's accepted risks in the build PR.
 - **V2 Rows are reusable.** The results rows are rendered on the server. Confirm a planned row and an "Also a match" row can move between a tile and the list on the client without refetching, re-rendering on the server or requesting a photo again (R10).
 
 ## Proposed copy
@@ -225,7 +225,7 @@ Abuse scenarios considered:
 - **A4:** The plan stays visible even if swaps leave every block as Free time (R8). Hiding it mid-interaction would make the matches jump.
 
 ## Open questions
-None. Questions 1–5 are answered (D1–D5). V1 (Google terms cover per-block options) and V2 (rows can move in the browser without refetching) are still to confirm before building.
+None. Questions 1–5 are answered (D1–D5). V1 confirmed by the user (2026-11-25). V2 (rows can move in the browser without refetching) is checked by the first build task.
 
 Answered questions, kept for the record (user, 2026-11-25; recommended option chosen each time):
 
@@ -257,3 +257,4 @@ Answered questions, kept for the record (user, 2026-11-25; recommended option ch
 ## History
 - 2026-11-25 draft written (issue #16): tiles with per-block options from unplaced matches only, personal and unstored swaps, no requests, hours used only to filter options, the issue's interest-profile promise not shown; open questions 1–5.
 - 2026-11-25 revised with the user's answers (recommended option each time): D1 plain explanation line, promise waits for #9; D2 options are unused "Also a match" matches that fit, plus Free time; D3 swaps only on the swapper's screen, in that tab, never stored or sent; D4 existing components, no design change; D5 any fitting match, label follows it, at most one meal. Old assumptions A2–A5 and A7 became decisions; the rest renumbered A1–A4. No open questions; V1 and V2 still to confirm.
+- 2026-11-25 V1 confirmed by the user (same accepted §3.2.3(c) risk); spec approved by the user.
