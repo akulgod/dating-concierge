@@ -1,5 +1,5 @@
-// llm-call-log prototype, best effort (spec R6, R7). A failed or slow write must never affect the
-// user. The session hash must never reach a log, error or return value (R18). Keep this file free
+// llm-call-log prototype, best effort. A failed or slow write must never affect the
+// user. The session hash must never reach a log, error or return value. Keep this file free
 // of server-only, db and next/server imports: dependencies are injected.
 import type { LogEvent } from "@/lib/core/log-event";
 import {
@@ -17,7 +17,7 @@ export type LlmCallLogDeps = {
   log(event: LogEvent): void; // production: logEvent
 };
 
-/** undefined unless isLlmCallLogOn(switchValue): then nothing is computed and no dep is touched (R9). */
+/** undefined unless isLlmCallLogOn(switchValue): then nothing is computed and no dep is touched. */
 export function llmCallRecorder(
   switchValue: string | undefined,
   sessionId: string,

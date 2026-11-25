@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Design tokens from .claude/features/design-system/reference/tokens.json.
-   design-tokens.test.ts (AT1) checks every value. Change a token there first. */
+   design-tokens.test.ts checks every value. Change a token there first. */
 @theme static {
   --color-*: initial;
   --radius-*: initial;

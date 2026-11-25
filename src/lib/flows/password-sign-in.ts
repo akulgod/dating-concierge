@@ -13,7 +13,7 @@ export type PasswordSignInDeps = {
 };
 
 /**
- * Password sign-in (accounts R16-R19, R39). Every failure returns a fresh `{ ok: false }`
+ * Password sign-in. Every failure returns a fresh `{ ok: false }`
  * after at least PASSWORD_FAIL_MIN_MS. Logs only fixed event names; never the email, the
  * password or a dependency's error. When Supabase can't be asked (`unreachable`), the reserved
  * attempt is forgotten so an outage never counts toward the lock; the reply is still the same.

@@ -20,7 +20,7 @@ select is(
   'sessions expire 7 days after creation by default (R16)'
 );
 
--- AT8: the deck is a snapshot; catalogue changes don't alter it.
+-- The deck is a snapshot; catalogue changes don't alter it.
 create temp table deck_before as
   select deck from public.sessions where id = 'aaaaaaaa-0000-0000-0000-000000000001';
 update public.activities set active = false, title = 'Changed' where position = 1;
@@ -32,7 +32,7 @@ select is(
   'AT8: session deck is unchanged after the catalogue changes'
 );
 
--- Code format (R3)
+-- Code format
 select throws_ok(
   $$insert into public.sessions (code, deck) values ('short', array[gen_random_uuid()])$$,
   '23514', null, 'codes shorter than 10 chars are rejected'
@@ -50,7 +50,7 @@ select throws_ok(
   '23514', null, 'a session needs a non-empty deck'
 );
 
--- Participants: one creator, one guest (R5)
+-- Participants: one creator, one guest
 insert into public.participants (id, session_id, role, token_hash) values
   ('bbbbbbbb-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'creator', repeat('a', 64)),
   ('bbbbbbbb-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'guest',   repeat('b', 64));

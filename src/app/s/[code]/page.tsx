@@ -50,7 +50,7 @@ async function SessionScreen({
   const { swipe } = await searchParams;
   const state = await loadSessionView(code, { skipShare: swipe === "1" });
 
-  // R8: the setup summary shows to participants on six views only.
+  // The setup summary shows to participants on six views only.
   const summary =
     state.view !== "not_found" && state.session.setup ? summaryLine(state.session.setup, state.session.groupSize) : null;
   const withSummary = (el: ReactNode) => (

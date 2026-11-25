@@ -23,7 +23,7 @@ import { loadSessionView } from "@/lib/session-view";
 const CodeSchema = z.string().refine(isValidCode);
 
 /**
- * Claim the guest spot (R4). Only acts when resolveView says 'join' for this
+ * Claim the guest spot. Only acts when resolveView says 'join' for this
  * caller; every other outcome (already a participant, full, expired, lost the
  * race) just goes back to the link, which then renders the right screen.
  */
@@ -77,8 +77,8 @@ const swipeDeps: RecordSwipeDeps = {
 };
 
 /**
- * Save one swipe (core-loop R8–R10). Logic in handleSwipe; the reply's `match`
- * is the live-match signal (live-match R1–R6).
+ * Save one swipe. Logic in handleSwipe; the reply's `match`
+ * is the live-match signal.
  */
 export async function recordSwipe(input: unknown): Promise<SwipeResult> {
   return handleSwipe(swipeDeps, input);
@@ -124,7 +124,7 @@ const picksDeps: SubmitPicksDeps = {
 };
 
 /**
- * Save picks once (preferences R3–R8, R25). Acts only when resolveView says
+ * Save picks once. Acts only when resolveView says
  * 'picks'. Never logs errors or text.
  */
 export async function submitPicks(

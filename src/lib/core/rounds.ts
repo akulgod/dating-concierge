@@ -1,5 +1,4 @@
-// Pure round rules for per-person decks (.claude/features/async-swipe/spec.md
-// R8–R11, R17; N-person versions: plan-setup R19–R22). No database, no I/O: callers pass decks, likes and timestamps.
+// Pure round rules for per-person decks, with N-person versions. No database, no I/O: callers pass decks, likes and timestamps.
 
 import { matchThreshold } from "./group";
 
@@ -19,7 +18,7 @@ export function round2CardsFor(index: number, decks: readonly (readonly string[]
   return out;
 }
 
-/** Pair case: otherDeck minus ownDeck, in otherDeck's order (R9). */
+/** Pair case: otherDeck minus ownDeck, in otherDeck's order. */
 export function round2Cards(ownDeck: readonly string[], otherDeck: readonly string[]): string[] {
   return round2CardsFor(0, [ownDeck, otherDeck]);
 }
@@ -44,7 +43,7 @@ export function hasRound1MatchIn(
   return false;
 }
 
-/** Pair case (R8). */
+/** Pair case. */
 export function hasRound1Match(
   creatorDeck: readonly string[],
   guestDeck: readonly string[],
@@ -54,7 +53,7 @@ export function hasRound1Match(
   return hasRound1MatchIn([creatorDeck, guestDeck], [creatorLiked, guestLiked], 2);
 }
 
-/** All decks concatenated, first occurrences only. Results pool (R11). */
+/** All decks concatenated, first occurrences only. Results pool. */
 export function unionAll(decks: readonly (readonly string[])[]): string[] {
   return [...new Set(decks.flat())];
 }
@@ -67,7 +66,7 @@ export function unionDecks(a: readonly string[], b: readonly string[]): string[]
 export type FinishTimes = { finishedAt: Date; round2FinishedAt: Date | null };
 
 /**
- * R17 for n people: whether the caller finished last. Only meaningful on results.
+ * For n people: whether the caller finished last. Only meaningful on results.
  * final(p) = round1Match ? p.finishedAt
  *          : p.round2FinishedAt ?? (p's round 2 empty ? max finishedAt over everyone : p.finishedAt)
  * Compare (final, finishedAt) lexicographically; the caller is last iff its key is >= everyone else's
@@ -79,7 +78,7 @@ export function isLastFinisherAmong(
   round1Match: boolean,
   round2Empty: readonly boolean[],
 ): boolean {
-  // An empty round 2 is finished the moment it starts: when the last person finished round 1 (R10).
+  // An empty round 2 is finished the moment it starts: when the last person finished round 1.
   const round2Start = Math.max(...people.map((p) => p.finishedAt.getTime()));
   const final = (p: FinishTimes, empty: boolean) => {
     if (round1Match) return p.finishedAt.getTime();
@@ -96,7 +95,7 @@ export function isLastFinisherAmong(
   });
 }
 
-/** Pair case (R17). */
+/** Pair case. */
 export function isLastFinisher(
   caller: FinishTimes,
   other: FinishTimes,

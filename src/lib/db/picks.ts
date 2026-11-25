@@ -51,7 +51,7 @@ export async function getPickDecks(participantIds: string[]): Promise<Map<string
   return new Map(data.map((row) => [row.participant_id, row.deck]));
 }
 
-/** When each of these participants submitted picks (R24 stuck check); no other pick data. */
+/** When each of these participants submitted picks (stuck-pool check); no other pick data. */
 export async function getPickSubmittedAt(participantIds: string[]): Promise<Date[]> {
   if (participantIds.length === 0) return [];
   const { data, error } = await db().from("picks").select("created_at").in("participant_id", participantIds);

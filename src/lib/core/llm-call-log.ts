@@ -1,9 +1,9 @@
-// llm-call-log prototype (spec R2, R9, R16). The session hash is the only
-// identifier allowed in a row; never log it or send it to a client (R18).
+// llm-call-log prototype. The session hash is the only
+// identifier allowed in a row; never log it or send it to a client.
 import { createHash } from "node:crypto";
 import type { LlmFailure } from "./log-event";
 
-/** Spec R2 plus "ok". Must equal the DB check list in the llm_calls migration. */
+/** Failure outcomes plus "ok". Must equal the DB check list in the llm_calls migration. */
 export const LLM_CALL_OUTCOMES = ["ok", "timeout", "network", "rate_limit", "quota", "auth",
   "server_error", "http_error", "invalid_response", "refusal", "truncated", "empty"] as const;
 export type LlmCallOutcome = (typeof LLM_CALL_OUTCOMES)[number];
@@ -26,12 +26,12 @@ export type LlmCallRecord = {
 };
 export type LlmCallRow = LlmCallRecord & { sessionHash: string };
 
-/** R9: logging is on only for the exact string "on". */
+/** Logging is on only for the exact string "on". */
 export function isLlmCallLogOn(value: string | undefined): boolean {
   return value === "on";
 }
 
-/** R16: lowercase hex SHA-256 of the session id's canonical text (lowercased), UTF-8. */
+/** Lowercase hex SHA-256 of the session id's canonical text (lowercased), UTF-8. */
 export function sessionIdHash(sessionId: string): string {
   return createHash("sha256").update(sessionId.toLowerCase(), "utf8").digest("hex");
 }

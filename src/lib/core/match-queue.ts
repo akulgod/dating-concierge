@@ -1,7 +1,7 @@
-// Pop-up queue for live "It's a match!" (live-match R8, R12).
-// R8: each match shows once per page load, one at a time, in deck order (saves drain in deck order).
-// R12: finishing (or refreshing) is deferred until the last pop-up closes.
-// Nothing is persisted (R14). Immutable and free of React.
+// Pop-up queue for live "It's a match!".
+// Each match shows once per page load, one at a time, in deck order (saves drain in deck order).
+// Finishing (or refreshing) is deferred until the last pop-up closes.
+// Nothing is persisted. Immutable and free of React.
 import type { SwipeResult } from "./swipe-input";
 
 export type AfterPopups = "none" | "done" | "refresh";

@@ -5,7 +5,7 @@ import { seededRandom, shuffle } from "./random";
 export const POOL_SIZE = 8;
 export const FAIR_MIN = 3;
 
-/** R19: refs that belong to a candidate, first occurrence only, in the model's order, at most POOL_SIZE. */
+/** Refs that belong to a candidate, first occurrence only, in the model's order, at most POOL_SIZE. */
 export function validRankRefs(refs: readonly number[], candidates: readonly Candidate[]): number[] {
   const known = new Set(candidates.map((c) => c.ref));
   const seen = new Set<number>();
@@ -44,12 +44,12 @@ export function preferenceOrder(candidates: readonly Candidate[], validRefs: rea
   return [...chosen, ...rotationOrder(candidates.filter((c) => !taken.has(c.ref)))];
 }
 
-/** R31: per-person fairness target; the targets always sum to at most POOL_SIZE. */
+/** Per-person fairness target; the targets always sum to at most POOL_SIZE. */
 export function fairTarget(n: number): number {
   return Math.min(FAIR_MIN, Math.floor(POOL_SIZE / n));
 }
 
-/** R21, R31: each person is served by at least min(k, available) cards, swapping out the least-preferred cards nobody needs. */
+/** Each person is served by at least min(k, available) cards, swapping out the least-preferred cards nobody needs. */
 export function enforceFairness(
   order: readonly Candidate[],
   people: readonly PersonKey[] = ["creator", "guest"],
@@ -104,7 +104,7 @@ export function selectPool(
 
 export type PoolCardInsert = { position: number; placeId: string; kind: PlaceKind };
 
-/** R29: only the place id, kind and position are stored. */
+/** Only the place id, kind and position are stored. */
 export function toPoolCards(cards: readonly Candidate[]): PoolCardInsert[] {
   return cards.map((c, i) => {
     if (!PLACE_ID_RE.test(c.place.id)) throw new Error("invalid place id");

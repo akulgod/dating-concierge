@@ -71,11 +71,11 @@ select col_type_is('public', 'sessions', 'pool_claimed_at', 'timestamp with time
 select has_column('public', 'picks', 'free_text', 'picks.free_text');
 select has_column('public', 'picks', 'place_query', 'picks.place_query');
 
--- 2. AT37
+-- 2.
 select columns_are('public', 'pool_cards', array['id','session_id','position','place_id','kind','created_at'],
   'AT37: pool_cards holds no Google content column');
 
--- 3. R38
+-- 3.
 select is((select chip_set from public.sessions where id = 'a1a1a1a1-0000-0000-0000-000000000003'), 'classic',
   'a session inserted without chip_set is classic (R38)');
 
@@ -238,7 +238,7 @@ select throws_ok($$insert into public.swipes (participant_id, activity_id, liked
   select 'b1b1b1b1-0000-0000-0000-000000000011', id, false from public.pool_cards
   where session_id = 'a1a1a1a1-0000-0000-0000-000000000001' and position = 2$$, '23505', null, 'a second swipe on the same pool card is rejected');
 
--- 29. AT15
+-- 29.
 insert into public.llm_calls (id, model, outcome, latency_ms, session_hash, request, response, chosen_slugs) values
   ('ffffffff-0000-0000-0000-0000000000a1', 'gpt-6-luna', 'ok', 100, 'cca577db39fb7e1edeb8da659b7804b096114f674fec90c1fe98c6638ecbef0e',
    '{"messages":[{"role":"developer","content":"p"},{"role":"user","content":"bowling"}]}'::jsonb, '{}', array['bowling']);
@@ -250,7 +250,7 @@ select results_eq($$select free_text, place_query from public.picks where partic
 select is((select count(*)::int from public.sessions where id = 'a1a1a1a1-0000-0000-0000-000000000005'), 1, 'AT15: the expired session row still exists');
 select is((select count(*)::int from public.llm_calls where id = 'ffffffff-0000-0000-0000-0000000000a1'), 1, 'AT15: llm_calls rows are untouched');
 
--- 30. AT57
+-- 30.
 select cmp_ok(public.erase_old_area_bounds(), '>=', 1, 'AT57: erase_old_area_bounds erased at least one session');
 select results_eq($$select area_south, area_west, area_north, area_east, area_bounds_at, area_text, area_place_id from public.sessions where id = 'a1a1a1a1-0000-0000-0000-000000000008'$$,
   $$values (null::double precision, null::double precision, null::double precision, null::double precision, null::timestamptz, 'Pune'::text, 'ChIJpune'::text)$$,
@@ -260,7 +260,7 @@ select results_eq($$select area_south, area_north, area_bounds_at is not null fr
 select is((select count(*)::int from public.sessions where id between 'a1a1a1a1-0000-0000-0000-000000000001' and 'a1a1a1a1-0000-0000-0000-000000000009'
   and area_bounds_at < now() - interval '30 days'), 0, 'AT57: no bound is older than 30 days');
 
--- 31. AT44
+-- 31.
 delete from public.sessions where id = 'a1a1a1a1-0000-0000-0000-000000000001';
 select is((select count(*)::int from public.pool_cards where session_id = 'a1a1a1a1-0000-0000-0000-000000000001'), 0, 'AT44: pool_cards cascade');
 select is((select count(*)::int from public.participants where session_id = 'a1a1a1a1-0000-0000-0000-000000000001'), 0, 'AT44: participants cascade');

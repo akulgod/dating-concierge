@@ -21,7 +21,7 @@ select lives_ok($$insert into public.sessions (id, code, deck, group_size) value
 select lives_ok($$insert into public.sessions (id, code, deck, group_size) values
   ('d6d6d6d6-0000-0000-0000-000000000013', 'GroupSize0013', null, 6)$$, 'group_size 6 inserts');
 
--- 3 AT14
+-- 3
 insert into public.sessions (id, code, deck, group_size) values
   ('d6d6d6d6-0000-0000-0000-000000000004', 'GroupSize0004', null, 4);
 select lives_ok($$insert into public.participants (session_id, role, token_hash) values
@@ -33,14 +33,14 @@ select throws_ok($$insert into public.participants (session_id, role, token_hash
   ('d6d6d6d6-0000-0000-0000-000000000004', 'guest', repeat('5', 64))$$, '23514', 'session_full', 'AT14: a 5th is refused');
 select is((select count(*)::int from public.participants where session_id = 'd6d6d6d6-0000-0000-0000-000000000004'), 4, 'AT14: count is 4');
 
--- 4 AT15
+-- 4
 select throws_ok($$insert into public.participants (session_id, role, token_hash) values
   ('d6d6d6d6-0000-0000-0000-000000000004', 'guest', repeat('6', 64))$$, '23514', 'session_full', 'AT15: racer one refused');
 select throws_ok($$insert into public.participants (session_id, role, token_hash) values
   ('d6d6d6d6-0000-0000-0000-000000000004', 'guest', repeat('7', 64))$$, '23514', 'session_full', 'AT15: racer two refused');
 select is((select count(*)::int from public.participants where session_id = 'd6d6d6d6-0000-0000-0000-000000000004'), 4, 'AT15: count stays 4');
 
--- 5 AT17
+-- 5
 insert into public.participants (session_id, role, token_hash) values
   ('d6d6d6d6-0000-0000-0000-000000000012', 'creator', repeat('8', 64));
 select throws_ok($$insert into public.participants (session_id, role, token_hash) values
@@ -57,7 +57,7 @@ select lives_ok($$insert into public.participants (session_id, role, token_hash)
   ('d6d6d6d6-0000-0000-0000-000000000003', 'guest', repeat('c', 64)),
   ('d6d6d6d6-0000-0000-0000-000000000003', 'guest', repeat('d', 64))$$, 'several guests allowed');
 
--- 8 AT12
+-- 8
 select throws_ok($$update public.sessions set group_size = 6 where id = 'd6d6d6d6-0000-0000-0000-000000000004'$$,
   '23514', null, 'AT12: group size can''t change');
 insert into public.sessions (id, code, deck, occasion) values
@@ -65,7 +65,7 @@ insert into public.sessions (id, code, deck, occasion) values
 select throws_ok($$update public.sessions set occasion = 'date' where id = 'd6d6d6d6-0000-0000-0000-000000000005'$$,
   '23514', null, 'AT12: occasion still immutable');
 
--- 9 AT47
+-- 9
 insert into public.sessions (id, code, deck, chip_set, area_text, area_place_id, pool_status, group_size) values
   ('d6d6d6d6-0000-0000-0000-000000000006', 'GroupSize0006', null, 'places', 'Pune', 'ChIJpune', 'pending', 4);
 insert into public.participants (id, session_id, role, token_hash) values
@@ -82,7 +82,7 @@ select is((select count(*)::int from public.picks k join public.participants p o
   where p.session_id = 'd6d6d6d6-0000-0000-0000-000000000006' and (k.free_text is not null or k.place_query is not null)),
   0, 'AT47: all four texts erased');
 
--- 10 AT53
+-- 10
 insert into public.sessions (id, code, deck, chip_set, area_text, area_place_id, pool_status, group_size, created_at, expires_at) values
   ('d6d6d6d6-0000-0000-0000-000000000007', 'GroupSize0007', null, 'places', 'Pune', 'ChIJpune', 'pending', 3,
     now() - interval '7 days 1 minute', now() - interval '1 minute');

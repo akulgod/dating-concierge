@@ -6,7 +6,7 @@ import { PlaceViewSchema, wantedPlaceIds, type PlaceCardBase, type PlaceView } f
 export type PlaceDeck = { bases: readonly PlaceCardBase[]; initial: readonly PlaceView[] };
 
 // Fresh place details for the current and next card. The server sends the first two; after each swipe
-// only the card after next is fetched. Views live in this component's memory only (R29, P16) and
+// only the card after next is fetched. Views live in this component's memory only and
 // nothing here logs: the responses are place data.
 export function usePlaceViews(code: string, deck: PlaceDeck | undefined, cardIds: readonly string[], index: number) {
   const [views, setViews] = useState<Record<string, PlaceView>>(() =>

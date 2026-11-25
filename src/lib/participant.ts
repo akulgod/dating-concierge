@@ -5,7 +5,7 @@ import { generateToken, hashToken, isWellFormedToken } from "@/lib/core/token";
 // Participant identity: a random token in an httpOnly cookie p_<sessionId>.
 // The database only ever sees hashToken(token).
 
-const MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // matches session expiry (R16)
+const MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // matches session expiry
 
 export const participantCookieName = (sessionId: string) => `p_${sessionId}`;
 

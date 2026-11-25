@@ -91,7 +91,7 @@ export function parseSetup(raw: {
   const groupSize = Number(raw.groupSize);
   const occ = OCCASIONS.find((o) => typeof raw.occasion === "string" && o.id === raw.occasion);
   if (!occ) return null;
-  // The day goes with a time window: required with one, refused without (planner R29).
+  // The day goes with a time window: required with one, refused without.
   const withDay = (time: TimeWindow | null): SetupAnswers | null => {
     if (time === null) {
       return raw.day !== null && raw.day !== undefined ? null : { occasion: occ.id, time, day: null, groupSize };

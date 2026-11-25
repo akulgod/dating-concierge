@@ -2,11 +2,11 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { z } from "zod";
 import type { PhotoSize } from "@/lib/core/places";
 
-// Sealed photo tokens (plan P15). Photo names and avatar URLs can't be stored (R29)
-// and must never appear in HTML (R26), so the page hands each one to the photo
+// Sealed photo tokens. Photo names and avatar URLs can't be stored
+// and must never appear in HTML, so the page hands each one to the photo
 // endpoint inside an AES-256-GCM token bound to the session, card and size.
 // No server-only: the key is injected (server.ts derives it from the Google key).
-// Never throws and never logs: a ref must not reach an error message (R33).
+// Never throws and never logs: a ref must not reach an error message.
 
 export type PhotoTokenPayload = { sessionId: string; cardId: string; size: PhotoSize; ref: string };
 export const PHOTO_TOKEN_MAX = 2048;

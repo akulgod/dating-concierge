@@ -60,7 +60,7 @@ select is(
   array(select id from public.activities where position between 1 and 5 order by position),
   'deck keeps the first 5 ids in order');
 
--- AT20: catalogue changes do not touch a stored deck
+-- Catalogue changes do not touch a stored deck
 create temp table deck_before as
   select deck from public.picks where participant_id = 'ffffffff-0000-0000-0000-000000000001';
 update public.activities set active = false where position = 1;
@@ -92,7 +92,7 @@ select ok((select relrowsecurity from pg_class where oid = 'public.picks'::regcl
 select ok((select relrowsecurity from pg_class where oid = 'public.participants'::regclass), 'RLS on participants');
 select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename in ('picks', 'participants')), 0, 'no policies on picks or participants');
 
--- AT28 cascade
+-- Cascade
 delete from public.sessions where id = 'eeeeeeee-0000-0000-0000-000000000001';
 select is((select count(*)::int from public.participants where id in ('ffffffff-0000-0000-0000-000000000001','ffffffff-0000-0000-0000-000000000002')), 0, 'participants deleted with the session');
 select is((select count(*)::int from public.picks where participant_id in ('ffffffff-0000-0000-0000-000000000001','ffffffff-0000-0000-0000-000000000002')), 0, 'picks (and decks) deleted with the session');

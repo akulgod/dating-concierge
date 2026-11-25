@@ -8,7 +8,7 @@ import { lookupArea, searchText, type PlacesResult } from "./google";
 import { openPhotoToken, photoTokenKey, sealPhotoToken, type PhotoTokenPayload } from "./photo-token";
 
 // Server-only. Never NEXT_PUBLIC_. GOOGLE_PLACES_API_KEY is read only here.
-// It is not set in CI or cloud sessions: everything then falls back to curated cards (R39).
+// It is not set in CI or cloud sessions: everything then falls back to curated cards.
 export function hasPlacesKey(): boolean {
   return Boolean(process.env.GOOGLE_PLACES_API_KEY);
 }
@@ -41,7 +41,7 @@ export function searchTextWithEnv(req: TextSearchRequest): Promise<PlacesResult<
   return searchText(req, { apiKey: process.env.GOOGLE_PLACES_API_KEY, fetch: globalThis.fetch });
 }
 
-// The photo-token key is derived from the Google key (plan P15): no key, no tokens, no photos.
+// The photo-token key is derived from the Google key: no key, no tokens, no photos.
 function photoKey(): Buffer | null {
   const apiKey = process.env.GOOGLE_PLACES_API_KEY;
   return apiKey ? photoTokenKey(apiKey) : null;

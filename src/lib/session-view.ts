@@ -40,12 +40,12 @@ export type SessionView =
       swipedIds: string[];
       /** Both participants. Server-side only: never pass to a client component. */
       participants: ParticipantRow[];
-      /** Results only: the caller finished last (R17). */
+      /** Results only: the caller finished last. */
       finishedLast: boolean;
       /** Results only: the overlap (matches, near-misses); null on other views. */
       results: { matches: string[]; nearMisses: string[] } | null;
       chipSet: ChipSet;
-      /** The area text, only while the pool is pending or built (R6, R23). */
+      /** The area text, only while the pool is pending or built. */
       area: string | null;
       /** The shared deck is a built place pool: card ids are pool_cards ids. */
       pool: boolean;
@@ -86,7 +86,7 @@ export async function loadSessionView(
   const ids = participants.map((p) => p.id);
   const now = new Date();
 
-  // Stuck (R24): a participant's load falls back to curated cards; visitors never trigger it.
+  // Stuck pool: a participant's load falls back to curated cards; visitors never trigger it.
   let poolStatus = session.poolStatus;
   if (poolStatus === "pending" && caller && now < session.expiresAt) {
     const times = await getPickSubmittedAt(ids);
@@ -109,7 +109,7 @@ export async function loadSessionView(
       ? await getPickDecks(ids)
       : new Map<string, string[] | null>();
 
-  // Repair (R4, R22): the caller's picks are in but their deck was never built (e.g. a failed build).
+  // Repair: the caller's picks are in but their deck was never built (e.g. a failed build).
   if (
     sharedDeck === null &&
     caller &&

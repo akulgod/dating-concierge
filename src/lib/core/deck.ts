@@ -1,4 +1,4 @@
-// Deck position helpers. Spec R6, R9: reopening a link resumes at the first unswiped card.
+// Deck position helpers: reopening a link resumes at the first unswiped card.
 
 /**
  * Index of the first deck card the participant hasn't swiped, or deck.length

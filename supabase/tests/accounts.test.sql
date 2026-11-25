@@ -5,7 +5,7 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(37);
 
--- Hook (AT7)
+-- Hook
 select is(public.hook_before_user_created('{"user":{"app_metadata":{"provider":"email","providers":["email"]}}}'::jsonb),
   '{"error":{"http_code":403,"message":"Sign-ups are closed."}}'::jsonb, 'hook rejects email sign-up');
 select is(public.hook_before_user_created('{"user":{"app_metadata":{"provider":"phone"}}}'::jsonb),
@@ -30,7 +30,7 @@ select is(has_function_privilege('anon', 'public.hook_before_user_created(jsonb)
 select is(has_function_privilege('authenticated', 'public.hook_before_user_created(jsonb)', 'execute'), false, 'authenticated cannot execute the hook');
 select is(has_function_privilege('supabase_auth_admin', 'public.hook_before_user_created(jsonb)', 'execute'), true, 'auth admin can execute the hook');
 
--- Photo stripping (AT16)
+-- Photo stripping
 insert into auth.users (id, instance_id, aud, role, email, is_anonymous, is_sso_user, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values ('aaaaaaaa-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
   't01@example.invalid', false, false, '{"provider":"google"}',
@@ -67,7 +67,7 @@ update auth.identities set identity_data = identity_data || '{"picture":"https:/
 select is((select identity_data ? 'picture' from auth.identities where id = 'aaaaaaaa-0000-0000-0000-0000000000a1'),
   false, 'identity update strips photo');
 
--- Flow state (AT17)
+-- Flow state
 insert into auth.flow_state (id, provider_type, authentication_method, email_optional, provider_access_token, provider_refresh_token, created_at, updated_at)
 values ('aaaaaaaa-0000-0000-0000-0000000000f1', 'google', 'oauth', false, 'ya29.x', '1//x', now(), now());
 select is((select provider_access_token is null and provider_refresh_token is null from auth.flow_state where id = 'aaaaaaaa-0000-0000-0000-0000000000f1'),
@@ -77,7 +77,7 @@ update auth.flow_state set provider_access_token = 'ya29.y', provider_refresh_to
 select is((select provider_access_token is null and provider_refresh_token is null from auth.flow_state where id = 'aaaaaaaa-0000-0000-0000-0000000000f1'),
   true, 'flow_state update drops Google tokens');
 
--- Separation and schema (AT2, AT43, AT41, AT39)
+-- Separation and schema
 select is((select count(*)::int from pg_constraint c join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
   where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and n.nspname = 'public'
   and c.conrelid <> 'public.account_interests'::regclass), 0, 'only account_interests references auth.users');
@@ -108,7 +108,7 @@ select is((select count(*)::int from public.sessions where id = 'eeeeeeee-0000-0
 select is((select count(*)::int from public.participants where id = 'ffffffff-0000-0000-0000-0000000000c2'), 1, 'participant survives auth user deletion');
 select is((select count(*)::int from public.swipes where participant_id = 'ffffffff-0000-0000-0000-0000000000c2'), 1, 'swipe survives auth user deletion');
 
--- Cascade rule (AT38)
+-- Cascade rule
 create table public.t02_owned (user_id uuid not null references auth.users(id) on delete cascade);
 alter table public.t02_owned enable row level security;
 insert into auth.users (id, instance_id, aud, role, email, is_anonymous, is_sso_user, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -118,7 +118,7 @@ insert into public.t02_owned values ('aaaaaaaa-0000-0000-0000-000000000003');
 delete from auth.users where id = 'aaaaaaaa-0000-0000-0000-000000000003';
 select is((select count(*)::int from public.t02_owned), 0, 'an account-owned row goes with the user');
 
--- Retention (AT40)
+-- Retention
 insert into auth.users (id, instance_id, aud, role, email, is_anonymous, is_sso_user, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, last_sign_in_at)
 values ('aaaaaaaa-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
   't04@example.invalid', false, false, '{}', '{}', now() - interval '401 days', now() - interval '401 days', now() - interval '400 days');

@@ -1,7 +1,7 @@
-// In order: erases stored free text and place queries of expired sessions (real-places R11), erases area bounds
-// older than 29 days (real-places R48), deletes sessions that expired more than a day ago (cascades to participants,
-// picks, pool cards and swipes) and purges llm-call-log rows older than 30 days (llm-call-log R11),
-// then purges password-attempt rows older than 15 minutes (accounts R39). It never touches `auth`.
+// In order: erases stored free text and place queries of expired sessions, erases area bounds
+// older than 29 days, deletes sessions that expired more than a day ago (cascades to participants,
+// picks, pool cards and swipes) and purges llm-call-log rows older than 30 days,
+// then purges password-attempt rows older than 15 minutes. It never touches `auth`.
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -7,8 +7,8 @@ import { rankPlaces, type RankCandidate, type RankPerson } from "./rank";
 import { matchInterests, matchPlacesInterests, type LlmCatalogueEntry } from "./interpret";
 
 // Server-only. Never NEXT_PUBLIC_. OPENAI_API_KEY and LLM_CALL_LOG are read only here.
-// OPENAI_API_KEY is not set in CI or cloud sessions: everything then uses the fallback (R24).
-// LLM_CALL_LOG: logs only when exactly "on" (llm-call-log R9). Not set in CI, cloud sessions or Preview.
+// OPENAI_API_KEY is not set in CI or cloud sessions: everything then uses the fallback.
+// LLM_CALL_LOG: logs only when exactly "on". Not set in CI, cloud sessions or Preview.
 function envOptions(sessionId: string) {
   return {
     apiKey: process.env.OPENAI_API_KEY,
@@ -37,7 +37,7 @@ export function matchPlacesInterestsWithEnv(
   return matchPlacesInterests(text, catalogue, envOptions(sessionId));
 }
 
-// The ranking call is never logged (real-places D18): no LLM_CALL_LOG, no recorder.
+// The ranking call is never logged: no LLM_CALL_LOG, no recorder.
 export function rankPlacesWithEnv(
   candidates: readonly RankCandidate[],
   people: readonly RankPerson[],

@@ -4,7 +4,7 @@ import { getPoolCards } from "@/lib/db/pool";
 import { loadPlaceViews } from "@/lib/place-view-loader";
 import { loadSessionView } from "@/lib/session-view";
 
-// One pool card's fresh view as JSON (R35). A Route Handler, not a Server Action, so a
+// One pool card's fresh view as JSON. A Route Handler, not a Server Action, so a
 // slow details fetch never queues behind recordSwipe replies. Every rejection is an
 // empty 404 and happens before any Google call; nothing is logged or stored.
 

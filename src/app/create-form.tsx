@@ -24,7 +24,7 @@ export function CreateForm({
   host: AreaSuggesterHost;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  // Move focus into the step when it opens (R2), like ChoiceScreen.
+  // Move focus into the step when it opens, like ChoiceScreen.
   useEffect(() => {
     formRef.current?.querySelector<HTMLInputElement>("#area")?.focus();
   }, []);

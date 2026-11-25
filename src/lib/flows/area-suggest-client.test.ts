@@ -203,7 +203,6 @@ describe("createAreaSuggester", () => {
     expect(last(h.snaps)).toMatchObject({ placeId: "ChIJkp", open: false, list: [] });
     await advance(1000);
     expect(h.calls).toHaveLength(1);
-    // AT12
     h.s.input("Koregaon Park, Pune, Maharashtra, Indi");
     expect(last(h.snaps).placeId).toBeNull();
   });

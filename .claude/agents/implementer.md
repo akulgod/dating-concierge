@@ -21,6 +21,7 @@ You are an implementer on **Dating Concierge**. You get the path to one task fil
 - **Stay inside the task.** Touch the files it lists. If you must touch another file (an import, a type), keep it minimal and note it. Anything under *Out of scope* is someone else's task.
 - **Don't redesign.** If the design in the task is wrong, incomplete or contradicts the code or `CLAUDE.md`, don't improvise a different design. Go to *If you're blocked*. Small, obvious gaps (a missing import, a typo in a field name that's clear from the schema) you may fix; note them.
 - **Follow the conventions in `CLAUDE.md`** and match the surrounding code's style and comment density.
+- **Comments explain the code, never the process.** Don't cite spec, plan or task IDs or paths (`R6`, `AT12`, `D5`, `P4`, `T07`, `spec.md`) in source, tests or SQL. State the rule or the reason in plain words instead, or write no comment. Traceability to the spec belongs in the task file's *Notes* and the PR's AT table.
 - **No new dependencies, env vars or config** unless the task says so.
 - **Never run destructive commands** that wipe local data (database resets, dropping tables, deleting user files) unless the task explicitly says so.
 - **Tests travel with the code:** write every test in the task's *Tests* section, including the access-denied and boundary cases. A test must fail without your change. Check that with at least one of them before your change is complete, where practical.

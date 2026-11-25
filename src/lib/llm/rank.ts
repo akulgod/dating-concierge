@@ -6,7 +6,7 @@ import {
   chatAttempt,
 } from "./interpret";
 
-// Ranking call (real-places R19, R34, D18). Deliberately has no logging hook and never logs;
+// Ranking call. Deliberately has no logging hook and never logs;
 // the flow logs the fixed `places_rank_fallback` event.
 
 export type RankCandidate = {

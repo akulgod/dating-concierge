@@ -1,6 +1,6 @@
 import { PrimaryLink, ScreenHeader } from "@/app/s/[code]/views/ui";
 
-// The confirmation after deletion (R32). Rendered by the page from the one-shot notice cookie, so it
+// The confirmation after deletion. Rendered by the page from the one-shot notice cookie, so it
 // survives the re-render that clearing the sign-in cookies causes.
 export function DeletedView({ google }: { google: boolean }) {
   return (

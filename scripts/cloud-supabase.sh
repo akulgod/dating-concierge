@@ -3,7 +3,7 @@
 # The keys written are the CLI's local-only defaults, never hosted project keys.
 #   scripts/cloud-supabase.sh            db + rest API (what the app uses), writes .env.local
 #   scripts/cloud-supabase.sh --db-only  just Postgres, for pgTAP and db:types
-# Needs supabase/config.toml and the supabase CLI dev dependency (added in core-loop T03).
+# Needs supabase/config.toml and the supabase CLI dev dependency.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # It overwrites .env.local and starts dockerd with sudo: never on your own machine.

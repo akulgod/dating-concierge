@@ -5,7 +5,7 @@ import { accountEnv } from "@/lib/auth/env";
 import { authPort, clearAccountCookies, clearNotice, setNotice } from "@/lib/auth/server";
 import { handleGoogleCallback } from "@/lib/flows/account";
 
-// Completes Google sign-in. Reads only `code`; always lands on /account with no query (R11).
+// Completes Google sign-in. Reads only `code`; always lands on /account with no query.
 
 const HEADERS = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } as const;
 

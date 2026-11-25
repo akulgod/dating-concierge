@@ -40,11 +40,11 @@ set local role anon;
 select throws_ok($$select public.is_distinct_text_array(array['a'])$$, '42501', null, 'anon cannot execute the helper');
 reset role;
 
--- Schema (R8 / AT21)
+-- Schema
 select columns_are('public', 'picks', array['participant_id', 'categories', 'matched_ids', 'created_at', 'deck', 'free_text', 'place_query'],
   'picks columns (real-places adds free_text, place_query)');
 
--- Deck nullable (R19, AT31)
+-- Deck nullable
 select lives_ok(
   $$insert into public.sessions (code, deck) values ('PicksTest0003', null)$$,
   'a session can start without a deck'
@@ -77,7 +77,7 @@ select is(
 select isnt((select deck from public.sessions where id = 'cccccccc-0000-0000-0000-000000000002'), null, 'legacy deck is still set (R19)');
 select is((select cardinality(deck) from public.sessions where id = 'cccccccc-0000-0000-0000-000000000002'), 3, 'legacy deck keeps its 3 ids (R19)');
 
--- Categories (AT23)
+-- Categories
 select lives_ok(
   $$insert into public.picks (participant_id, categories, matched_ids)
     values ('dddddddd-0000-0000-0000-000000000001', array['food-drink','outdoors','chill'], null)$$,
@@ -118,7 +118,7 @@ select lives_ok(
   'exactly 5 matched ids allowed'
 );
 
--- One row per participant (AT24, AT47)
+-- One row per participant
 select throws_ok(
   $$insert into public.picks (participant_id, categories)
     values ('dddddddd-0000-0000-0000-000000000001', array['culture','chill','active'])$$,
@@ -152,7 +152,7 @@ select is(
   'matched_ids filled once while pending; first value kept'
 );
 
--- Cascade (AT33, R18)
+-- Cascade
 delete from public.participants where id = 'dddddddd-0000-0000-0000-000000000002';
 select is((select count(*)::int from public.picks where participant_id = 'dddddddd-0000-0000-0000-000000000002'), 0, 'deleting a participant deletes their picks');
 delete from public.sessions where id = 'cccccccc-0000-0000-0000-000000000001';

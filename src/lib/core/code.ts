@@ -1,4 +1,4 @@
-// Share codes for session links (/s/<code>). Spec R3: at least 10 chars from
+// Share codes for session links (/s/<code>): at least 10 chars from
 // [A-Za-z0-9], unguessable. 12 chars of base62 is ~71 bits of randomness.
 
 export const CODE_ALPHABET =

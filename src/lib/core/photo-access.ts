@@ -2,7 +2,7 @@ import type { PhotoTokenPayload } from "@/lib/places/photo-token";
 import { isAvatarUrl } from "./place-view";
 import { PHOTO_NAME_RE } from "./places";
 
-// The photo endpoint's gate (R27, R35): a participant of a live session whose pool
+// The photo endpoint's gate: a participant of a live session whose pool
 // is built, a card in that pool, and a ref that is a photo of that card's place or
 // an avatar on Google's image host. Anything else is "not found", with no Google call.
 

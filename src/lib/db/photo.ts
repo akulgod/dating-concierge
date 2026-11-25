@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "./client";
 
-// Reads for the photo endpoint's gate (T14). Narrow rows, fixed errors only (R33):
+// Reads for the photo endpoint's gate. Narrow rows, fixed errors only:
 // the token hash is compared in the query and never returned.
 
 export async function getPhotoSession(

@@ -135,7 +135,6 @@ describe("recorder", () => {
     expect(JSON.stringify(row.request)).toBe(String(s.calls[0].init.body));
     expect((row.request as Msgs).messages[1].content).toBe("bowling or karaoke");
     expect(row.response).toBe(body);
-    // AT5
     expect(JSON.stringify(row)).not.toContain(S1);
     expect(Object.keys(row).sort()).toEqual([
       "chosenSlugs", "latencyMs", "model", "outcome", "request", "response", "sessionHash",
