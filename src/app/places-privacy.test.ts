@@ -31,7 +31,9 @@ describe("real-places privacy scans", () => {
       .map((f) => ({ path: f, text: readFileSync(join(SRC, f), "utf8") }));
     expect(hits(all, ["navigator.geolocation", "getCurrentPosition"])).toEqual([]);
   });
-  it("R33: the Google client never logs", () => {
-    expect(hits(files("lib/places"), ["console.", "logEvent"])).toEqual([]);
+  it("R33: the Google client never logs, except the beta call logger", () => {
+    const client = files("lib/places").filter((f) => !/logging-fetch(\.test)?\.ts$/.test(f.path));
+    expect(hits(client, ["console.", "logEvent"])).toEqual([]);
+    expect(hits(files("lib/places"), ["console."])).toEqual(["src/lib/places/logging-fetch.ts"]);
   });
 });
