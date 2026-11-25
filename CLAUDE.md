@@ -48,31 +48,31 @@ Sessions need no account. A participant is a random token in an httpOnly cookie,
 7. **Analytics is cookieless and URL-masked.** Vercel Web Analytics (`@vercel/analytics`, mounted in `src/app/analytics.tsx`) is the only third-party script. Session links are capability URLs, so `beforeSend` rewrites `/s/<code>` to `/s/[code]` via `maskAnalyticsUrl` before anything leaves the browser. Don't add custom events or props that carry codes or swipe data. It must be enabled in the Vercel dashboard and only reports in production. Analytics URLs also drop any query string and fragment (accounts).
 
 ## Current status
-Milestone 1 (**core-loop**) is shipped and live at https://dating-concierge-psi.vercel.app/ (Vercel Hobby + Supabase Free; Vercel auto-deploys on push to `main`). Its spec and plan are in `.claude/features/core-loop/`. It's a fixed deck of 25 hand-curated activities, with a reveal after both finish, near-misses and "Swipe again" on zero matches, and polling instead of realtime.
+Milestone 1 (**core-loop**) is shipped and live at https://dating-concierge-psi.vercel.app/ (Vercel Hobby + Supabase Free; Vercel auto-deploys on push to `main`). Its spec is in `.claude/features/core-loop/`. It's a fixed deck of 25 hand-curated activities, with a reveal after both finish, near-misses and "Swipe again" on zero matches, and polling instead of realtime.
 
 A daily GitHub Actions workflow (`.github/workflows/cleanup.yml`, repo secrets `SUPABASE_URL` and `SUPABASE_SECRET_KEY`) runs `db:cleanup` on the hosted database. Schema changes don't deploy with Vercel: run `npx supabase db push` against the hosted project first.
 
-The preferences feature (picks → 5-card shared deck) is shipped; its spec and plan are in `.claude/features/preferences/`.
+The preferences feature (picks → 5-card shared deck) is shipped; its spec is in `.claude/features/preferences/`.
 
-The design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) is shipped (merged); its spec and plan are in `.claude/features/design-system/`.
+The design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) is shipped (merged); its design snapshot is in `.claude/features/design-system/reference/`.
 
-The live match ("It's a match!" pop-up for whoever likes a card second, as the reply to their own swipe; no polling or storage) is shipped; its spec and plan are in `.claude/features/live-match/`.
+The live match ("It's a match!" pop-up for whoever likes a card second, as the reply to their own swipe; no polling or storage) is shipped; its spec is in `.claude/features/live-match/`.
 
-Async swipe (per-person decks, an automatic swap round on zero matches, results whenever the second person finishes, a share nudge) is built on this branch; its spec and plan are in `.claude/features/async-swipe/`.
+Async swipe (per-person decks, an automatic swap round on zero matches, results whenever the second person finishes, a share nudge) is built on this branch; its spec is in `.claude/features/async-swipe/`.
 
-The LLM call log (`LLM_CALL_LOG=on` stores free text and OpenAI responses in `llm_calls` for 30 days) is a prototype tool, to be removed once the owner has judged the model's accuracy; its spec and plan are in `.claude/features/llm-call-log/`.
+The LLM call log (`LLM_CALL_LOG=on` stores free text and OpenAI responses in `llm_calls` for 30 days) is a prototype tool, to be removed once the owner has judged the model's accuracy; its plan (with the owner's SQL) is in `.claude/features/llm-call-log/`.
 
-Real places (a typed area, a shared 8-card pool of Google places chosen from chip and free-text searches, ranked by OpenAI, details and photos fetched on every view; falls back to curated cards) is built on this branch; its spec and plan are in `.claude/features/real-places/`. Billing must be outside the EEA, the user's D28 launch gate applies (see principle 5), and the Google Maps logo is the plain one, at the bottom of every place card (user decision 2026-11-21). Its AT51 (live Google and OpenAI latency, currency and query review) is a manual check for the user, not yet run.
+Real places (a typed area, a shared 8-card pool of Google places chosen from chip and free-text searches, ranked by OpenAI, details and photos fetched on every view; falls back to curated cards) is built on this branch; its spec and plan were removed once built. Billing must be outside the EEA, the user's D28 launch gate applies (see principle 5), and the Google Maps logo is the plain one, at the bottom of every place card (user decision 2026-11-21). Its AT51 (live Google and OpenAI latency, currency and query review) is a manual check for the user, not yet run.
 
-Plan setup, PR 1 (occasion and time questions before Where, the summary line, the occasion on the join screen, and Swipe again opening the pre-filled setup; every session still a pair) is built on this branch; its spec and plan are in `.claude/features/plan-setup/`. PR 2 (sessions of 1 to 6 people, the 70% match rule, joined/finished/picked counts in groups; pairs unchanged) is built on branch `feat/plan-setup-groups`, stacked on PR 1.
+Plan setup, PR 1 (occasion and time questions before Where, the summary line, the occasion on the join screen, and Swipe again opening the pre-filled setup; every session still a pair) is built on this branch; its spec is in `.claude/features/plan-setup/`. PR 2 (sessions of 1 to 6 people, the 70% match rule, joined/finished/picked counts in groups; pairs unchanged) is built on branch `feat/plan-setup-groups`, stacked on PR 1.
 
-Area autocomplete (suggested cities and neighbourhoods on the first screen, picked by place ID, plain-field fallback) is built on this branch; its spec and plan are in `.claude/features/area-autocomplete/`, and the Autocomplete daily quota must be set before merge.
+Area autocomplete (suggested cities and neighbourhoods on the first screen, picked by place ID, plain-field fallback) is built on this branch; its spec is in `.claude/features/area-autocomplete/`, and the Autocomplete daily quota must be set before merge.
 
 Accounts (Google and owner-created password sign-in, account page, deletion) are built on this branch; their spec and plan are in `.claude/features/accounts/` (deploy order in its plan; the Google OAuth app stays in Testing mode; D28 gate applies).
 
-My interests (a tap-to-pick list of the 6 places chips saved to an account at `/account/interests`, never used in a session) is built on this branch; its spec and plan are in `.claude/features/my-interests/`. Deploy: `npx supabase db push` → `npm run auth:check` against hosted → merge.
+My interests (a tap-to-pick list of the 6 places chips saved to an account at `/account/interests`, never used in a session) is built on this branch; its spec and plan were removed once built. Deploy: `npx supabase db push` → `npm run auth:check` against hosted → merge.
 
-Planner (Which day? setup step storing an optional `sessions.plan_day`; "Your plan" on results: 1 to 4 ~90-minute blocks or an untimed order from the matches by fixed roles, Free time, "Also a match"; in places sessions with a stored day the results-row details fetch adds `currentOpeningHours,regularOpeningHours`, used for one response and never stored or sent to the browser) is built on this branch; its spec and plan are in `.claude/features/planner/`. Deploy: `npx supabase db push` → merge.
+Planner (Which day? setup step storing an optional `sessions.plan_day`; "Your plan" on results: 1 to 4 ~90-minute blocks or an untimed order from the matches by fixed roles, Free time, "Also a match"; in places sessions with a stored day the results-row details fetch adds `currentOpeningHours,regularOpeningHours`, used for one response and never stored or sent to the browser) is built on this branch; its spec is in `.claude/features/planner/`. Deploy: `npx supabase db push` → merge.
 
 Later candidates: a celebratory results reveal (live-match D3), movies and events, deck/category choice, "pick one for us".
 
@@ -131,7 +131,7 @@ Out of scope until a spec says otherwise: account features beyond Google and own
 
 ## Design system ("Swipe it out")
 - **Source of truth:** the snapshot in `.claude/features/design-system/reference/` (`brand-book.md`, `tokens.json`, `components/*.md`).
-  - If it disagrees with the live claude.ai artifact, the committed snapshot wins for builds (spec A1).
+  - If it disagrees with the live claude.ai artifact, the committed snapshot wins for builds (design-system spec A1, since removed).
   - Design changes arrive as a refreshed snapshot, committed in the PR that uses it.
   - `components/bundle.css` / `bundle.js` are a reference implementation: port them, never import or load them, because they pull Google Fonts and React from third parties.
 - **Tokens only:** every colour and shadow comes from a token in `src/app/globals.css`. Light values are in `@theme static`, and dark values in `@media (prefers-color-scheme: dark) { :root { … } }`.
