@@ -1,6 +1,6 @@
 # Plan swap: tap a block to swap what's in it
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: plan-swap
 Build order: new (GitHub issue #16; after the planner)
 Depends on: planner (shipped; GitHub #15, the "#3" the issue names, **Assumption A1**): "Your plan" on results, `splitWindow`, `fillBlocks`, `blockLabel`, the fixed roles, the opening-hours check and its plan day; real-places (place rows, Place Details fetched on every results view); plan-setup (time window, groups of 1 to 6, 70% match rule); core-loop, async-swipe, live-match. Not built and not used: GitHub #9 ("update the plan as invitees change their interest profiles") and any per-person interest profile in a session.

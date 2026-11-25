@@ -1,7 +1,7 @@
 # Plan swap: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 ## Design summary
 Everything stays inside the results page that already loads. The server (`resultsPlan` in `src/lib/core/results-plan.ts`) gains two plain fields on the plan it already returns: `blocks` (per block: the time or step lead, the block's start minute and the ids of the matches that fit it, worked out with that view's hours) and `matches` (every match's id and role, in results order). No hours, periods or verdicts are ever in it. A new pure, client-safe module `src/lib/core/plan-swap.ts` holds every swap rule: the options for a block (unplaced matches that fit, meal rule, Free time), the recomputed line, the announcement, the explanation copy and a reducer. A new client component `src/app/s/[code]/views/swappable-plan.tsx` replaces the server-only `plan-section.tsx` and the "Also a match" list. It gets the plan, the group kind, one server-rendered row per match (`ReactNode`, rendered once by `ResultsView`) and each match's title. It keeps the placement in `useReducer` state and moves the already-rendered rows between the plan and "Also a match". It makes no request, has no router, storage or logging, and renders exactly today's static plan until hydration, so R16 holds. Before any of that, T01 checks V2 (moving a server-rendered row between parents in the browser makes no request) and makes `PlacePhoto` remember failed row photos, so a remounted row never retries.
