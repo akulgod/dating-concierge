@@ -86,7 +86,7 @@ export const PHOTO_WIDTH: Record<PhotoSize, number> = { card: 800, row: 200, ava
 
 export type Bounds = { south: number; west: number; north: number; east: number };
 export type LatLng = { lat: number; lng: number };
-/** One Text Search result, held in memory during the pool build only (R19, R29). */
+/** One Text Search result, held in memory during the pool build only. */
 export type RawPlace = {
   id: string;
   name: string | null;
@@ -99,7 +99,7 @@ export type RawPlace = {
 };
 export type AreaCandidate = { id: string; types: string[]; viewport: Bounds | null };
 export type TextSearchRequest = { textQuery: string; includedType: string | null; bounds: Bounds };
-/** One Place Details response, used for one response only and never stored (R45). URLs are raw from Google. */
+/** One Place Details response, used for one response only and never stored. URLs are raw from Google. */
 export type PlaceDetails = {
   id: string | null;
   name: string | null;

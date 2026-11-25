@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PLACES_CHIP_IDS, type PlacesChipId } from "./places";
 
 // INTEREST_MAX must equal INTEREST_IDS.length (a test pins it). Any new id must not hint at
-// health, religion, sexuality or politics (my-interests D2) and must match ^[a-z][a-z0-9_]{0,31}$
+// health, religion, sexuality or politics and must match ^[a-z][a-z0-9_]{0,31}$
 // (the SQL shape check).
 export const INTEREST_IDS = PLACES_CHIP_IDS;
 export type InterestId = PlacesChipId;

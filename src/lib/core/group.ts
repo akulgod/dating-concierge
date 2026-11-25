@@ -1,4 +1,4 @@
-// Pure group-size rules (.claude/features/plan-setup/spec.md, Terms T(N), R17, D3).
+// Pure group-size rules.
 
 /** Share of the group that must like a card for it to match. Must satisfy isValidMatchShare. */
 export const MATCH_SHARE = 0.7;

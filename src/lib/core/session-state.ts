@@ -1,7 +1,5 @@
 // deriveSessionState: pure turn of raw session rows into what one caller sees
 // (view, round, their cards, group progress) plus the server-only decks.
-// Spec: R1, R4, R7–R15, R17, R21, R22 (.claude/features/async-swipe/spec.md);
-// N people: R13, R15, R18, R21, R22, R24–R26, R28, R33, D18, D19 (.claude/features/plan-setup/spec.md).
 import { groupKind, type GroupKind } from "./group";
 import { computeGroupResults, type Results } from "./results";
 import { hasRound1MatchIn, isLastFinisherAmong, round2CardsFor, unionAll } from "./rounds";
@@ -10,14 +8,14 @@ import { resolveView, type Role, type View } from "./view";
 export type StateParticipant = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
 
 export type SessionStateInput = {
-  /** groupSize is N (plan-setup R10). */
+  /** groupSize is N. */
   session: {
     expiresAt: Date;
     groupSize: number;
     sharedDeck: readonly string[] | null;
     poolPending?: boolean;
   } | null;
-  /** Everyone in the session, in join order (round 2 order depends on it, plan-setup R25). */
+  /** Everyone in the session, in join order (round 2 order depends on it). */
   participants: readonly StateParticipant[];
   callerId: string | null;
   /** participant id → their picks.deck (null = submitted, not built). Absent key = no picks. Ignored when sharedDeck is set. */
@@ -30,7 +28,7 @@ export type SessionStateInput = {
   skipShare: boolean;
 };
 
-/** Group-only progress counts (plan-setup R13, R33). Never says who. */
+/** Group-only progress counts. Never says who. */
 export type Progress = { size: number; here: number; count: number; kind: "finished" | "picked" };
 
 /** True while the pool builds and every seat has picked: nothing left to wait on or nudge. */
@@ -75,7 +73,7 @@ export function needsLikes(input: Omit<SessionStateInput, "likes">): boolean {
 }
 
 /**
- * R13, R33, D18: how many are here and how many finished the current round (or
+ * How many are here and how many finished the current round (or
  * picked, while the pool is pending). Groups of 3 or more only, on the screens
  * that show counts.
  */
@@ -91,7 +89,7 @@ export function groupProgress(i: {
   const size = i.groupSize;
   const here = i.participants.length;
   if (i.view === "waiting_pool") return { size, here, count: i.pickedCount, kind: "picked" };
-  // D18: the count restarts at 0 when round 2 starts.
+  // The count restarts at 0 when round 2 starts.
   const round2 = here === size && i.participants.every((p) => p.finishedAt !== null) && i.round1Match === false;
   const count = round2
     ? i.participants.filter((p) => p.round2FinishedAt !== null || p.round2Empty).length
@@ -144,7 +142,7 @@ export function deriveSessionState(input: SessionStateInput): SessionState {
   const cards = view === "swipe" ? [...(round === 1 ? (callerDeck ?? []) : r2[callerIndex])] : [];
   const remaining = cards.filter((id) => !swiped.has(id));
 
-  // R22: solo never gets the nudge. On results everyone has finishedAt (resolveView rule 8).
+  // Solo never gets the nudge. On results everyone has finishedAt (resolveView rule 8).
   const finishedLast =
     view === "results" && groupSize >= 2 && participants.every((p) => p.finishedAt !== null)
       ? isLastFinisherAmong(

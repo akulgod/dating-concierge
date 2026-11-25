@@ -1,4 +1,4 @@
-// Builds one participant's deck from their own picks (async-swipe R5, R6).
+// Builds one participant's deck from their own picks.
 // Pure and deterministic: the same inputs and seed always give the same deck.
 import { seededRandom } from "./random";
 
@@ -24,7 +24,7 @@ function shuffle<T>(items: readonly T[], rng: () => number): T[] {
   return out;
 }
 
-/** One person's deck from their own picks only (async-swipe R5, R6). */
+/** One person's deck from their own picks only. */
 export function selectDeck(
   catalogue: readonly DeckCandidate[],
   interest: Interest,

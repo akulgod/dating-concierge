@@ -1,4 +1,4 @@
-// Swipe rules. Spec R8–R10, AT11: no swipes after finishing, only deck cards count.
+// Swipe rules: no swipes after finishing, only deck cards count.
 import { nextCardIndex } from "./deck";
 
 export type SwipeCheck = "ok" | "finished" | "not_in_deck";

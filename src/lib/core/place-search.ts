@@ -34,7 +34,7 @@ export function classifyArea(best: AreaCandidate | null): AreaClass {
   return { kind: "not_found" };
 }
 
-/** R48, A13: Swipe again may copy bounds only if Google returned them at most 20 days ago. */
+/** Swipe again may copy bounds only if Google returned them at most 20 days ago. */
 export const BOUNDS_COPY_MAX_MS = 20 * 24 * 60 * 60 * 1000;
 export function canCopyBounds(boundsAt: Date | null, now: Date): boolean {
   return boundsAt !== null && now.getTime() - boundsAt.getTime() <= BOUNDS_COPY_MAX_MS;
@@ -103,7 +103,7 @@ export function planSearches(creator: SearchPerson, guest: SearchPerson, session
   return out;
 }
 
-/** R29-R32: the plan for 1 to 6 people (join order). Two people use the pair plan unchanged. */
+/** The plan for 1 to 6 people (join order). Two people use the pair plan unchanged. */
 export function planGroupSearches(people: readonly SearchPerson[], sessionId: string): PlannedSearch[] {
   if (people.length === 2) return planSearches(people[0], people[1], sessionId);
   const n = people.length;
