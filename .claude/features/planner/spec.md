@@ -42,7 +42,7 @@ What goes wrong today: the time window from plan-setup is shown in the summary l
 - Storing the plan, opening hours or anything derived from them (R22).
 - Showing opening hours, "open now", or why a place wasn't placed.
 - Hours for curated cards (they have none) and for untimed plans.
-- Editing, reordering, swapping or re-rolling blocks.
+- Editing, reordering or re-rolling blocks. (Swapping a block's match: plan-swap spec.)
 - Sharing or exporting the plan, or putting it in the nudge message.
 - Travel time, distance, booking.
 - Filling a block with something that isn't a match (near-misses, unswiped cards, extra Google results).
@@ -57,7 +57,7 @@ What goes wrong today: the time window from plan-setup is shown in the summary l
 - Group profiles feeding the planner (build order 8).
 - Block lengths and roles per occasion (e.g. Family time without drinks).
 - Showing a place's hours or an "open until" line on its row.
-- Swapping a block's match; "pick one for us".
+- "pick one for us". (Swapping a block's match is the plan-swap spec.)
 - Sharing the plan; saved plans (My Plans).
 
 ## User stories
@@ -147,7 +147,7 @@ What goes wrong today: the time window from plan-setup is shown in the summary l
   - the hours can't be read;
   - the session has no stored day (R14), in which case no hours were requested at all (R15).
   Unknown hours are never treated as closed and are never shown as "open".
-- **R18** The hours are used only to place blocks in that response. They are never stored, cached, logged, sent to the browser, put in page HTML or a client payload, or shown. The browser sees only the resulting placement and the note (naming the plan day when one was checked) (principle 5, real-places R29, R45).
+- **R18** The hours are used only to place blocks in that response. They are never stored, cached, logged, sent to the browser, put in page HTML or a client payload, or shown. The browser sees only the resulting placement and the note (naming the plan day when one was checked) (principle 5, real-places R29, R45). Amended by plan-swap R15: the browser also receives each block's list of fitting match ids and each match's role; the hours themselves still never leave the server.
 - **R19** Try again on a planned place row reloads that row as today (today's field mask, card route). It doesn't recompute or change the plan; the plan changes only on a new results load.
 
 **Consistency, privacy, data**
@@ -460,3 +460,4 @@ None. All earlier questions are answered (D1 to D12).
   - R16: "one opening period covers" is read as "one merged span covers": abutting periods merge (plan D-P6), so AT15's 6 PM–12 AM plus 12 AM–2 AM fits.
   - R17: an empty `periods` list is a place that is never open, so it counts as closed, not unknown (plan D-P4).
   - R19/AT23: results rows have no Try again (the card route serves only the swipe view), so R19 holds trivially; AT23 is covered by source tests (no retry on results rows, card route mask unchanged).
+- 2026-11-25 amended by plan-swap (GitHub #16): swapping a block's match is now that spec (out of scope and *Later* updated); R18 amended (per-block fit lists of match ids reach the browser, never hours); R11 still holds after every swap.

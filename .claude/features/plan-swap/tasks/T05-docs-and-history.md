@@ -1,7 +1,7 @@
 # T05: Docs: CLAUDE.md, accepted risk, planner spec history
 
 Feature: plan-swap
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T04
 Covers: V1 (recorded), spec *Changes to earlier specs*; no AT (docs only)
@@ -62,3 +62,4 @@ Exact edits. Keep the existing wording style. No principle changes.
 - The PR itself (`/ship`).
 
 ## Notes / blocked reason
+Done as designed. V2 result taken from T01 (Chromium pass); Firefox/Safari (M6) not run, so the new gotcha says so instead of "checked in Chrome, Firefox and Safari". Third hand check: the grep found nothing in the four plan-swap files.
