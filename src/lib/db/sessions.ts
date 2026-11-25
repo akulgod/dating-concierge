@@ -42,7 +42,7 @@ function toParticipant(row: {
 export async function getSessionByCode(code: string): Promise<SessionRow | null> {
   const { data, error } = await db()
     .from("sessions")
-    .select("id, code, deck, expires_at, chip_set, area_text, pool_status, group_size, occasion, time_block, time_start, time_end")
+    .select("id, code, deck, expires_at, chip_set, area_text, pool_status, group_size, occasion, time_block, time_start, time_end, plan_day")
     .eq("code", code)
     .maybeSingle();
   if (error) throw error;
@@ -58,13 +58,13 @@ export async function getSessionByCode(code: string): Promise<SessionRow | null>
     const occasion = OCCASIONS.find((o) => o.id === data.occasion);
     if (!occasion) throw new Error("unknown occasion");
     if (data.time_block === null) {
-      setup = { occasion: occasion.id, time: null };
+      setup = { occasion: occasion.id, time: null, day: null };
     } else {
       const block =
         data.time_block === "custom" ? "custom" : TIME_BLOCKS.find((b) => b.id === data.time_block)?.id;
       if (!block) throw new Error("unknown time_block");
       // The all-or-none check guarantees start and end are set with the block.
-      setup = { occasion: occasion.id, time: { block, start: data.time_start!, end: data.time_end! } };
+      setup = { occasion: occasion.id, time: { block, start: data.time_start!, end: data.time_end! }, day: data.plan_day };
     }
   }
   return {

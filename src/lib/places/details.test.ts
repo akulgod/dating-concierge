@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DETAILS_FIELD_MASK,
+  DETAILS_HOURS_FIELD_MASK,
   avatarUrlAtSize,
   fetchAvatar,
   fetchPhotoMedia,
@@ -407,5 +408,77 @@ describe("AT41: never logs", () => {
       }
     }
     spies.forEach((s) => expect(s).not.toHaveBeenCalled());
+  });
+});
+
+describe("hours fields", () => {
+  const o = (fetch: typeof globalThis.fetch) => ({ apiKey: KEY, fetch });
+  const regular = { periods: [{ open: { day: 5, hour: 17, minute: 0 }, close: { day: 6, hour: 2, minute: 0 } }] };
+
+  it("AT21: hours mask", async () => {
+    expect(DETAILS_HOURS_FIELD_MASK).toBe(
+      "id,displayName,addressComponents,rating,userRatingCount,priceLevel,priceRange,photos,currentOpeningHours,regularOpeningHours",
+    );
+    const { fetch, calls } = stub(() => json({ id: "ChIJabc" }));
+    await getPlaceDetails("ChIJabc", o(fetch), { hours: true });
+    expect(calls).toHaveLength(1);
+    const { url, init } = calls[0];
+    expect(url).toBe("https://places.googleapis.com/v1/places/ChIJabc?languageCode=en");
+    expect(init.method).toBe("GET");
+    expect(init.headers).toEqual({ "X-Goog-Api-Key": KEY, "X-Goog-FieldMask": DETAILS_HOURS_FIELD_MASK });
+    expect(init.redirect).toBe("error");
+    expect(init.body).toBeUndefined();
+    expect(init.cache).toBe("no-store");
+    const serialized = JSON.stringify(init).toLowerCase();
+    for (const k of ["2026", "day", "session"]) expect(serialized).not.toContain(k);
+  });
+
+  it("AT20a: default mask unchanged", async () => {
+    expect(DETAILS_FIELD_MASK).toBe("id,displayName,addressComponents,rating,userRatingCount,priceLevel,priceRange,photos");
+    for (const args of [[], [{ hours: false }]] as const) {
+      const { fetch, calls } = stub(() => json({ id: "ChIJabc" }));
+      await getPlaceDetails("ChIJabc", o(fetch), ...(args as [] | [{ hours: boolean }]));
+      expect((calls[0].init.headers as Record<string, string>)["X-Goog-FieldMask"]).toBe(DETAILS_FIELD_MASK);
+    }
+  });
+
+  it("hours parsed when asked", async () => {
+    const { fetch } = stub(() => json({ id: "ChIJabc", regularOpeningHours: regular }));
+    const r = await getPlaceDetails("ChIJabc", o(fetch), { hours: true });
+    if (!r.ok) throw new Error();
+    expect(r.value.hours).toEqual({
+      current: null,
+      regular: {
+        periods: [
+          {
+            open: { date: null, day: 5, minute: 1020, truncated: false },
+            close: { date: null, day: 6, minute: 120, truncated: false },
+          },
+        ],
+      },
+    });
+  });
+
+  it("AT19: no hours in the response", async () => {
+    const a = stub(() => json({ id: "ChIJabc", displayName: { text: "X" } }));
+    const r = await getPlaceDetails("ChIJabc", o(a.fetch), { hours: true });
+    if (!r.ok) throw new Error();
+    expect(r.value.hours).toEqual({ current: null, regular: null });
+    const b = stub(() => json({ id: "ChIJabc", displayName: { text: "X" }, regularOpeningHours: { periods: "x" } }));
+    const r2 = await getPlaceDetails("ChIJabc", o(b.fetch), { hours: true });
+    if (!r2.ok) throw new Error();
+    expect(r2.value.hours?.regular).toBeNull();
+    expect(r2.value.name).toBe("X");
+  });
+
+  it("hours not asked = not read", async () => {
+    const { fetch } = stub(() => json({ id: "ChIJabc", regularOpeningHours: regular }));
+    const r = await getPlaceDetails("ChIJabc", o(fetch));
+    if (!r.ok) throw new Error();
+    expect("hours" in r.value).toBe(false);
+  });
+
+  it("no logging", () => {
+    for (const s of spies) expect(s).not.toHaveBeenCalled();
   });
 });

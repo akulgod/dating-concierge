@@ -1,8 +1,10 @@
 import type { PlacesFailure } from "@/lib/core/log-event";
 import { AVATAR_HOST_RE, PHOTO_NAME_RE, PLACE_ID_RE, type PlaceDetails } from "@/lib/core/places";
+import { parseOpeningHours } from "@/lib/core/opening-hours";
 import { failureForStatus, parsePriceLevel, timedFetch, type PlacesOptions, type PlacesResult } from "./google";
 
 export const DETAILS_FIELD_MASK = "id,displayName,addressComponents,rating,userRatingCount,priceLevel,priceRange,photos";
+export const DETAILS_HOURS_FIELD_MASK = DETAILS_FIELD_MASK + ",currentOpeningHours,regularOpeningHours";
 export const DETAILS_TIMEOUT_MS = 3000;
 export const PHOTO_URI_TIMEOUT_MS = 3000; // hop 1 (JSON)
 export const MEDIA_TIMEOUT_MS = 4000; // hop 2 (photo bytes) and avatars
@@ -93,7 +95,11 @@ async function readText(res: Response): Promise<string | null> {
   }
 }
 
-export async function getPlaceDetails(placeId: string, o: PlacesOptions): Promise<PlacesResult<PlaceDetails>> {
+export async function getPlaceDetails(
+  placeId: string,
+  o: PlacesOptions,
+  opts: { hours: boolean } = { hours: false },
+): Promise<PlacesResult<PlaceDetails>> {
   if (!o.apiKey) return { ok: false, reason: "no_key" };
   if (!PLACE_ID_RE.test(placeId)) return { ok: false, reason: "invalid_response" };
   try {
@@ -101,7 +107,7 @@ export async function getPlaceDetails(placeId: string, o: PlacesOptions): Promis
       detailsUrl(placeId),
       {
         method: "GET",
-        headers: { "X-Goog-Api-Key": o.apiKey, "X-Goog-FieldMask": DETAILS_FIELD_MASK },
+        headers: { "X-Goog-Api-Key": o.apiKey, "X-Goog-FieldMask": opts.hours ? DETAILS_HOURS_FIELD_MASK : DETAILS_FIELD_MASK },
         // Keyed request: refuse redirects so the key never leaves places.googleapis.com.
         redirect: "error",
         cache: "no-store",
@@ -121,7 +127,15 @@ export async function getPlaceDetails(placeId: string, o: PlacesOptions): Promis
       return { ok: false, reason: "invalid_response" };
     }
     if (!json || typeof json !== "object" || Array.isArray(json)) return { ok: false, reason: "invalid_response" };
-    return { ok: true, value: parseDetails(json as Record<string, unknown>) };
+    const raw = json as Record<string, unknown>;
+    const value = parseDetails(raw);
+    if (opts.hours) {
+      value.hours = {
+        current: parseOpeningHours(raw.currentOpeningHours, "current"),
+        regular: parseOpeningHours(raw.regularOpeningHours, "regular"),
+      };
+    }
+    return { ok: true, value };
   } catch {
     return { ok: false, reason: "invalid_response" };
   }

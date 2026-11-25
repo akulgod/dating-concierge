@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SetupLauncher } from "@/app/setup/setup-flow";
 import type { GroupKind } from "@/lib/core/group";
 import { SummaryLine } from "./summary-line";
@@ -9,37 +10,42 @@ import { categoryArt } from "./activity-card";
 import { GoogleLink, GoogleMapsText, PhotoCredit } from "./google-maps-attribution";
 import { NudgeButton } from "./nudge-button";
 import { PlacePhoto } from "./place-photo";
+import type { ResultsPlan } from "@/lib/core/results-plan";
+import { PlanSection } from "./plan-section";
 import { ScreenHeader } from "./ui";
+
+function ActivityRow({ a, as: Tag = "li" }: { a: DeckActivity; as?: "li" | "div" }) {
+  return (
+    <Tag className="flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink">
+      <span
+        aria-hidden
+        className={`flex size-14 shrink-0 items-center justify-center rounded-tile text-3xl leading-none ${categoryArt(a.category)}`}
+      >
+        {a.emoji}
+      </span>
+      <div className="min-w-0">
+        <p className="text-row-title">{a.title}</p>
+        <p className="text-body-sm text-ink-muted">{a.blurb}</p>
+      </div>
+    </Tag>
+  );
+}
 
 function ActivityRows({ items }: { items: DeckActivity[] }) {
   return (
     <ul className="flex w-full flex-col gap-3">
       {items.map((a) => (
-        <li
-          key={a.id}
-          className="flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink"
-        >
-          <span
-            aria-hidden
-            className={`flex size-14 shrink-0 items-center justify-center rounded-tile text-3xl leading-none ${categoryArt(a.category)}`}
-          >
-            {a.emoji}
-          </span>
-          <div className="min-w-0">
-            <p className="text-row-title">{a.title}</p>
-            <p className="text-body-sm text-ink-muted">{a.blurb}</p>
-          </div>
-        </li>
+        <ActivityRow key={a.id} a={a} />
       ))}
     </ul>
   );
 }
 
-function PlaceRow({ view, photos }: { view: PlaceView; photos: boolean }) {
+function PlaceRow({ view, photos, as: Tag = "li" }: { view: PlaceView; photos: boolean; as?: "li" | "div" }) {
   const frame = "flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink";
   if (view.status === "unavailable") {
     return (
-      <li className={frame}>
+      <Tag className={frame}>
         <PlacePhoto src={null} emoji={view.emoji} art={view.art} size="row" />
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-row-title text-ink">{view.label}</p>
@@ -48,7 +54,7 @@ function PlaceRow({ view, photos }: { view: PlaceView; photos: boolean }) {
             <GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>
           </p>
         </div>
-      </li>
+      </Tag>
     );
   }
   const price = view.price;
@@ -58,7 +64,7 @@ function PlaceRow({ view, photos }: { view: PlaceView; photos: boolean }) {
     price ? <span key="price" aria-label={price.label}>{price.text}</span> : null,
   ].filter((p) => p !== null && p !== "");
   return (
-    <li className={frame}>
+    <Tag className={frame}>
       {photos ? (
         <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="row" />
       ) : (
@@ -84,7 +90,7 @@ function PlaceRow({ view, photos }: { view: PlaceView; photos: boolean }) {
         )}
         <GoogleMapsText />
       </div>
-    </li>
+    </Tag>
   );
 }
 
@@ -108,6 +114,7 @@ export function ResultsView({
   area,
   prefill,
   summary,
+  plan,
 }: {
   code: string;
   kind: GroupKind;
@@ -118,18 +125,37 @@ export function ResultsView({
   area: string | null;
   prefill: SetupPrefill;
   summary: string | null;
+  plan: ResultsPlan | null;
 }) {
   const summaryEl = summary ? <SummaryLine text={summary} /> : null;
   const hasMatches = places ? places.matches.length > 0 : matches.length > 0;
   const hasNearMisses = places ? places.nearMisses.length > 0 : nearMisses.length > 0;
   const areaLine = area ? <p className="text-body text-ink-muted">Ideas around {area}</p> : null;
   if (hasMatches) {
+    const rest = new Set(plan?.rest ?? []);
+    const plannedRows = new Map<string, ReactNode>();
+    if (plan) {
+      if (places) for (const v of places.matches) plannedRows.set(v.id, <PlaceRow view={v} photos={true} as="div" />);
+      else for (const a of matches) plannedRows.set(a.id, <ActivityRow a={a} as="div" />);
+    }
+    const restPlaces = places ? places.matches.filter((v) => rest.has(v.id)) : [];
+    const restActivities = matches.filter((a) => rest.has(a.id));
     return (
       <SetupLauncher label="Start a new one" variant="secondary" fromCode={code} prefill={prefill}>
         {summaryEl}
         <ScreenHeader emoji="🎉" title={kind === "solo" ? "Your picks" : kind === "group" ? "Your group said yes to:" : "You both said yes to:"} />
         {areaLine}
-        {places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
+        {plan ? (
+          <>
+            <PlanSection plan={plan} rows={plannedRows} />
+            {plan.rest.length > 0 && (
+              <>
+                <h2 className="w-full text-left text-row-title text-ink">Also a match</h2>
+                {places ? <PlaceRows items={restPlaces} photos={true} /> : <ActivityRows items={restActivities} />}
+              </>
+            )}
+          </>
+        ) : places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
         {nudge && (
           <NudgeButton
             code={code}

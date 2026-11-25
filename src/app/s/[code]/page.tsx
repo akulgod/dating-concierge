@@ -3,7 +3,9 @@ import { occasionInfo, prefillFrom, summaryLine } from "@/lib/core/setup";
 import { placeCardBase, placeDeckActivity } from "@/lib/core/place-view";
 import { getPoolCards } from "@/lib/db/pool";
 import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipes";
-import { loadPlaceViews } from "@/lib/place-view-loader";
+import { roleForKind, roleForSlug } from "@/lib/core/planner";
+import { resultsPlan, wantsHours } from "@/lib/core/results-plan";
+import { loadPlaceDetailsViews, loadPlaceViews } from "@/lib/place-view-loader";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
 import { JoinView } from "./views/join";
@@ -116,21 +118,29 @@ async function SessionScreen({
       if (state.pool) {
         const sid = state.session.id;
         const [mRefs, nRefs] = await Promise.all([getPoolCards(sid, matches), getPoolCards(sid, nearMisses)]);
-        const [mViews, nViews] = await Promise.all([
-          loadPlaceViews({ code, sessionId: sid, cards: mRefs, photo: "row" }),
+        const setup = state.session.setup;
+        const fetchedAt = new Date();
+        const [mLoaded, nViews] = await Promise.all([
+          loadPlaceDetailsViews({ code, sessionId: sid, cards: mRefs, photo: "row", hours: wantsHours(setup, mRefs.length) }),
           loadPlaceViews({ code, sessionId: sid, cards: nRefs, photo: "none" }),
         ]);
+        const plan = resultsPlan({
+          setup,
+          fetchedAt,
+          matches: mRefs.map((r, i) => ({ id: r.id, role: roleForKind(r.kind), place: true, hours: mLoaded[i].hours })),
+        });
         return (
           <ResultsView
             code={code}
             kind={kind}
             matches={[]}
             nearMisses={[]}
-            places={{ matches: mViews, nearMisses: nViews }}
+            places={{ matches: mLoaded.map((x) => x.view), nearMisses: nViews }}
             nudge={state.finishedLast}
             area={state.area}
             prefill={prefill}
             summary={summary}
+            plan={plan}
           />
         );
       }
@@ -138,6 +148,11 @@ async function SessionScreen({
         getActivitiesInCatalogueOrder(matches),
         getActivitiesInCatalogueOrder(nearMisses),
       ]);
+      const plan = resultsPlan({
+        setup: state.session.setup,
+        fetchedAt: new Date(),
+        matches: matchCards.map((a) => ({ id: a.id, role: roleForSlug(a.slug), place: false, hours: null })),
+      });
       return (
         <ResultsView
           code={code}
@@ -149,6 +164,7 @@ async function SessionScreen({
           area={state.area}
           prefill={prefill}
           summary={summary}
+          plan={plan}
         />
       );
     }

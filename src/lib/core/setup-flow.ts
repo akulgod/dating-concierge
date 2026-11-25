@@ -1,6 +1,7 @@
+import { DAY_UNSURE, addDays, type DayAnswer } from "./plan-day";
 import type { OccasionId, SetupPrefill, WhenAnswer } from "./setup";
 
-export const SETUP_STEPS = ["occasion", "who", "when", "where"] as const;
+export const SETUP_STEPS = ["occasion", "who", "when", "day", "where"] as const;
 
 export type WhoTile = "me" | "two" | "double" | "group";
 
@@ -20,6 +21,7 @@ export type FlowState = {
   occasion: OccasionId | null;
   who: { tile: WhoTile; size: number } | null;
   when: WhenAnswer | null;
+  day: DayAnswer | null;
   area: string;
 };
 
@@ -27,6 +29,7 @@ export type FlowAction =
   | { type: "occasion"; id: OccasionId }
   | { type: "who"; tile: WhoTile; size: number }
   | { type: "when"; when: WhenAnswer }
+  | { type: "day"; day: DayAnswer }
   | { type: "area"; text: string }
   | { type: "back" };
 
@@ -38,12 +41,20 @@ function whoFrom(n: number | null | undefined): FlowState["who"] {
   return { tile: "group", size: n };
 }
 
-export function initialFlow(prefill?: SetupPrefill): FlowState {
+// `today` is the device's date (localDate), passed in by the client so this stays pure.
+export function initialFlow(prefill: SetupPrefill | undefined, today: string): FlowState {
+  let day: DayAnswer | null = null;
+  if (prefill?.when && prefill.when.kind !== "none") {
+    day = prefill.day ?? null;
+    // Only a day among the 7 tiles DayStep shows (today … today + 6) stays pre-selected.
+    if (day?.kind === "date" && (day.day < today || day.day > addDays(today, 6))) day = null;
+  }
   return {
     step: 0,
     occasion: prefill?.occasion ?? null,
     who: whoFrom(prefill?.groupSize),
     when: prefill?.when ?? null,
+    day,
     area: prefill?.area ?? "",
   };
 }
@@ -57,10 +68,14 @@ export function setupReducer(s: FlowState, a: FlowAction): FlowState {
     case "who":
       return { ...s, who: { tile: a.tile, size: a.size }, step: next(s.step) };
     case "when":
-      return { ...s, when: a.when, step: next(s.step) };
+      if (a.when.kind === "none") return { ...s, when: a.when, day: null, step: 4 };
+      return { ...s, when: a.when, step: 3 };
+    case "day":
+      return { ...s, day: a.day, step: 4 };
     case "area":
       return { ...s, area: a.text };
     case "back":
+      if (s.step === 4) return { ...s, step: s.when?.kind === "none" ? 2 : 3 };
       return { ...s, step: Math.max(s.step - 1, 0) };
   }
 }
@@ -72,6 +87,9 @@ export function stepIndicator(step: number): string {
 export function setupFormFields(s: FlowState): Record<string, string> | null {
   if (!s.occasion || !s.when || !s.who) return null;
   const groupSize = String(s.who.size);
+  if (s.when.kind === "none") return { occasion: s.occasion, groupSize, when: "none" };
+  if (s.day === null) return null;
+  const day = s.day.kind === "unsure" ? DAY_UNSURE : s.day.day;
   if (s.when.kind === "custom") {
     return {
       occasion: s.occasion,
@@ -79,7 +97,8 @@ export function setupFormFields(s: FlowState): Record<string, string> | null {
       when: "custom",
       timeStart: String(s.when.start),
       timeEnd: String(s.when.end),
+      day,
     };
   }
-  return { occasion: s.occasion, groupSize, when: s.when.kind === "none" ? "none" : s.when.id };
+  return { occasion: s.occasion, groupSize, when: s.when.id, day };
 }
