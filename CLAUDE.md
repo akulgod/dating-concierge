@@ -207,6 +207,7 @@ Database (local Supabase, needs Docker). This project uses ports **553xx** (API 
 - `import 'server-only'` in anything that touches the secret key. Validate Server Action input with Zod.
 - Avoid central files that every task edits (registries, giant constants); parallel sessions should rarely conflict.
 - No new dependencies, env vars or hosted services without the user's OK.
+- Comments explain the code, never the process: no spec, plan or task IDs or paths (`R6`, `AT12`, `D5`, `T07`, `spec.md`) in source, tests or SQL. State the rule or reason in plain words, or write no comment. Traceability lives in the PR's AT table and git history.
 
 ## Cloud sessions (most AI work runs here)
 Many Claude sessions run in parallel in the cloud (claude.ai/code): a fresh Ubuntu VM per session, cloned from GitHub, with `CLAUDE_CODE_REMOTE=true`. The setup below is ported from the user's Vouch project, where it's proven to work.
