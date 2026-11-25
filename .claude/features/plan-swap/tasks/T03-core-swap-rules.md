@@ -1,7 +1,7 @@
 # T03: Core swap rules (`plan-swap.ts`)
 
 Feature: plan-swap
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02
 Covers: AT1, AT2, AT3, AT4, AT5, AT6, AT7, AT8, AT9, AT10, AT11, AT15, AT16, AT17, AT18, AT20 (rule halves)
@@ -104,3 +104,4 @@ Assert each fixture's placed/rest first (guards the fixtures). Cases:
 - Changing `resultsPlan` (T02) or `fillBlocks`.
 
 ## Notes / blocked reason
+P7 fixture rest is ["b2","b3","b4"] (task listed only placed). Mutation check skipped; tests assert concrete expected lines and ids.
