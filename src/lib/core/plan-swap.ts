@@ -18,6 +18,26 @@ export function initialSwap(plan: ResultsPlan): SwapState {
   return { placed: plan.items.map((i) => i.id), open: null, said: "" };
 }
 
+// Titles must tell the buttons apart: repeats get " 2", " 3"… so two failed same-kind matches stay distinct.
+export function uniqueTitles(entries: readonly { id: string; title: string }[]): Record<string, string> {
+  const taken = new Set(entries.map((e) => e.title));
+  const seen = new Map<string, number>();
+  const out: Record<string, string> = {};
+  for (const { id, title } of entries) {
+    const n = (seen.get(title) ?? 0) + 1;
+    seen.set(title, n);
+    let t = title;
+    if (n > 1) {
+      let k = n;
+      while (taken.has(`${title} ${k}`)) k++;
+      t = `${title} ${k}`;
+      taken.add(t);
+    }
+    out[id] = t;
+  }
+  return out;
+}
+
 export function alsoMatches(plan: ResultsPlan, placed: readonly (string | null)[]): string[] {
   const used = new Set(placed);
   return plan.matches.filter((m) => !used.has(m.id)).map((m) => m.id);

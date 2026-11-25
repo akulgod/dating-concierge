@@ -53,5 +53,6 @@ describe("swappable plan wiring", () => {
     ]) {
       expect(swap).toContain(s);
     }
+    expect(swap).toContain("aria-controls={state.open === b ? `swap-${b}` : undefined}");
   });
 });

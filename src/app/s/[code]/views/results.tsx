@@ -10,6 +10,7 @@ import { categoryArt } from "./activity-card";
 import { GoogleLink, GoogleMapsText, PhotoCredit } from "./google-maps-attribution";
 import { NudgeButton } from "./nudge-button";
 import { PlacePhoto } from "./place-photo";
+import { uniqueTitles } from "@/lib/core/plan-swap";
 import type { ResultsPlan } from "@/lib/core/results-plan";
 import { SwappablePlan } from "./swappable-plan";
 import { ScreenHeader } from "./ui";
@@ -141,7 +142,7 @@ export function ResultsView({
       : {};
     const titles: Record<string, string> = plan
       ? places
-        ? Object.fromEntries(places.matches.map((v) => [v.id, v.status === "ok" ? v.name : v.label]))
+        ? uniqueTitles(places.matches.map((v) => ({ id: v.id, title: v.status === "ok" ? v.name : v.label })))
         : Object.fromEntries(matches.map((a) => [a.id, a.title]))
       : {};
     return (

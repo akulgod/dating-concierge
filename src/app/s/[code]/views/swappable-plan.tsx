@@ -48,14 +48,16 @@ export function SwappablePlan({ plan, kind, rows, titles }: Props) {
     (tileRefs.current[b] ?? headingRef.current)?.focus();
   }, [state]);
 
-  const close = (b: number) => {
-    focusAfter.current = b;
+  // Focus follows only a real transition: a no-op dispatch would leave a stale target behind.
+  const close = () => {
+    if (state.open === null) return;
+    focusAfter.current = state.open;
     dispatch({ type: "close" });
   };
-  const onEscape = (b: number) => (e: KeyboardEvent) => {
+  const onEscape = (e: KeyboardEvent) => {
     if (e.key === "Escape" && state.open !== null) {
       e.stopPropagation();
-      close(b);
+      close();
     }
   };
 
@@ -80,9 +82,9 @@ export function SwappablePlan({ plan, kind, rows, titles }: Props) {
                       tileRefs.current[b] = el;
                     }}
                     aria-expanded={state.open === b}
-                    aria-controls={`swap-${b}`}
+                    aria-controls={state.open === b ? `swap-${b}` : undefined}
                     onClick={() => dispatch({ type: "toggle", block: b })}
-                    onKeyDown={onEscape(b)}
+                    onKeyDown={onEscape}
                     className="flex w-full items-center justify-between gap-3 text-left text-body-sm text-ink"
                   >
                     <span>{line}</span>
@@ -94,7 +96,7 @@ export function SwappablePlan({ plan, kind, rows, titles }: Props) {
                 )}
                 {id === null ? <p className="text-body-sm text-ink-muted">{FREE_TIME_SUBLINE}</p> : rows[id]}
                 {state.open === b && (
-                  <div id={`swap-${b}`} className="flex flex-col gap-2" onKeyDown={onEscape(b)}>
+                  <div id={`swap-${b}`} className="flex flex-col gap-2" onKeyDown={onEscape}>
                     <p id={`swap-${b}-label`} className="text-body-sm text-ink-muted">{SWAP_IN}</p>
                     <ul aria-labelledby={`swap-${b}-label`} className="flex flex-col gap-2">
                       {opts.map((pick) => (
@@ -111,7 +113,7 @@ export function SwappablePlan({ plan, kind, rows, titles }: Props) {
                         </li>
                       ))}
                       <li>
-                        <SecondaryButton type="button" onClick={() => close(b)}>
+                        <SecondaryButton type="button" onClick={close}>
                           {KEEP_THIS}
                         </SecondaryButton>
                       </li>

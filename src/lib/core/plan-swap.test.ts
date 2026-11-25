@@ -10,6 +10,7 @@ import {
   initialSwap,
   planExplanation,
   swapOptions,
+  uniqueTitles,
   swapReducer,
   tileLine,
   type SwapAction,
@@ -54,6 +55,7 @@ function plan(setup: StoredSetup | null, matches: PlanMatch[]): ResultsPlan {
 }
 const lines = (p: ResultsPlan) => p.items.map((i) => i.line);
 const ids = (p: ResultsPlan) => p.items.map((i) => i.id);
+const unplaced = (p: ResultsPlan) => p.matches.map((m) => m.id).filter((id) => !ids(p).includes(id));
 
 const titles: Record<string, string> = {
   r: "Luigi's",
@@ -115,7 +117,7 @@ describe("fixtures", () => {
   it("place what the cases expect", () => {
     const check = (p: ResultsPlan, placed: (string | null)[], rest: string[]) => {
       expect(ids(p)).toEqual(placed);
-      expect(p.rest).toEqual(rest);
+      expect(alsoMatches(p, placed)).toEqual(rest);
     };
     check(P1(), ["r", "a", "b", "c"], ["m"]);
     check(P2(), ["r", "a", "b", null], ["m"]);
@@ -134,7 +136,7 @@ describe("plan-swap", () => {
     for (const p of [P1(), P2(), P6(), P7(), P8(), P9(), U5(), C4(), N1()]) {
       const { placed } = initialSwap(p);
       expect(placed).toEqual(ids(p));
-      expect(alsoMatches(p, placed)).toEqual(p.rest);
+      expect(alsoMatches(p, placed)).toEqual(unplaced(p));
       p.items.forEach((it, i) => expect(tileLine(p, placed, i)).toBe(it.line));
     }
   });
@@ -288,7 +290,7 @@ describe("plan-swap", () => {
     const p = P1();
     const s = run(p, [...swap(1, "m"), ...swap(1, "a")]);
     expect(s.placed).toEqual(ids(p));
-    expect(alsoMatches(p, s.placed)).toEqual(p.rest);
+    expect(alsoMatches(p, s.placed)).toEqual(unplaced(p));
     p.items.forEach((it, i) => expect(tileLine(p, s.placed, i)).toBe(it.line));
   });
 
@@ -364,5 +366,26 @@ describe("plan-swap", () => {
     expect(src).toMatch(/^import type \{ GroupKind \} from "\.\/group";$/m);
     expect(src).toMatch(/^import type \{ ResultsPlan \} from "\.\/results-plan";$/m);
     expect(src).not.toMatch(/fetch\(|console\.|logEvent|server-only|localStorage|sessionStorage|document\./);
+  });
+});
+
+describe("uniqueTitles", () => {
+  it("suffixes repeated titles and keeps distinct ones", () => {
+    expect(
+      uniqueTitles([
+        { id: "a", title: "Restaurant" },
+        { id: "b", title: "Cafe" },
+        { id: "c", title: "Restaurant" },
+        { id: "d", title: "Restaurant" },
+      ]),
+    ).toEqual({ a: "Restaurant", b: "Cafe", c: "Restaurant 2", d: "Restaurant 3" });
+  });
+  it("never collides with an existing title", () => {
+    const t = uniqueTitles([
+      { id: "a", title: "Bar" },
+      { id: "b", title: "Bar 2" },
+      { id: "c", title: "Bar" },
+    ]);
+    expect(new Set(Object.values(t)).size).toBe(3);
   });
 });

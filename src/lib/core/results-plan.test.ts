@@ -49,6 +49,7 @@ function plan(setup: StoredSetup | null, matches: PlanMatch[], fetchedAt = T): R
 }
 const lines = (p: ResultsPlan) => p.items.map((i) => i.line);
 const ids = (p: ResultsPlan) => p.items.map((i) => i.id);
+const unplaced = (p: ResultsPlan) => p.matches.map((m) => m.id).filter((id) => !ids(p).includes(id));
 
 describe("resultsPlan", () => {
   it("AT1", () => {
@@ -61,8 +62,8 @@ describe("resultsPlan", () => {
   it("AT2", () => {
     const input = [place("r", "meal"), place("b", "activity"), place("x", "drinks")];
     const p = plan(dinner, input);
-    expect(p.rest).toEqual(["x"]);
-    expect([...ids(p).filter((i) => i !== null), ...p.rest].sort()).toEqual(["b", "r", "x"]);
+    expect(unplaced(p)).toEqual(["x"]);
+    expect([...ids(p).filter((i) => i !== null), ...unplaced(p)].sort()).toEqual(["b", "r", "x"]);
   });
 
   it("AT3", () => {
@@ -70,7 +71,7 @@ describe("resultsPlan", () => {
     expect(ids(p)).toEqual(["r", "a", "x1", "x2"]);
     expect(lines(p)[3]).toBe("11:30 PM – 1 AM · Late-night drinks");
     expect(lines(p)[2]).toBe("10 PM – 11:30 PM · Drinks");
-    expect(p.rest).toEqual([]);
+    expect(unplaced(p)).toEqual([]);
   });
 
   it("AT4", () => {
@@ -122,7 +123,7 @@ describe("resultsPlan", () => {
   it("AT9", () => {
     const p = plan(night, [place("r1", "meal"), place("r2", "meal")]);
     expect(ids(p)).toEqual(["r1", null, null, null]);
-    expect(p.rest).toEqual(["r2"]);
+    expect(unplaced(p)).toEqual(["r2"]);
   });
 
   it("AT12: all Free time gives no plan", () => {
@@ -151,7 +152,7 @@ describe("resultsPlan", () => {
       place("x", "drinks", daily("21:00", "03:00")),
     ]);
     expect(ids(p)).toEqual(["r", null, "x", null]);
-    expect(p.rest).toEqual(["m"]);
+    expect(unplaced(p)).toEqual(["m"]);
     expect(p.note.startsWith("Opening hours checked for Fri 27 Nov.")).toBe(true);
     for (const l of lines(p)) expect(l).not.toMatch(/closed|museum|hours|open/i);
   });
@@ -168,7 +169,7 @@ describe("resultsPlan", () => {
     expect(ids(q)[3]).toBeNull();
     // x1 (open from 5 PM) takes the empty 7 PM block in a later pass, so nothing is left over.
     expect(ids(q)[0]).toBe("x1");
-    expect(q.rest).toEqual([]);
+    expect(unplaced(q)).toEqual([]);
     expect(plan(night, [x1, x2], new Date("2026-11-27T20:00:00Z"))).toEqual(
       plan(night, [x1, x2], new Date("2026-11-30T09:00:00Z")),
     );
@@ -220,7 +221,7 @@ describe("resultsPlan", () => {
     expect(ids(c)[3]).toBe("x");
     const strip = (p: ResultsPlan) => ({
       items: p.items.map((i) => (i.id === "x" ? null : i.id === null ? "free" : i)),
-      rest: p.rest.filter((r) => r !== "x"),
+      rest: unplaced(p).filter((r) => r !== "x"),
     });
     const sa = strip(a).items.filter((i) => i !== null && i !== "free");
     const sc = strip(c).items.filter((i) => i !== null && i !== "free");
@@ -253,7 +254,7 @@ describe("resultsPlan", () => {
     expect(p.items.length).toBe(4);
     expect(ids(p).filter((i) => i === "r1" || i === "r2").length).toBe(1);
     expect(ids(p)).toEqual(["r1", "bw", "x", "ar"]);
-    expect(p.rest).toEqual(["r2", "c"]);
+    expect(unplaced(p)).toEqual(["r2", "c"]);
     expect(lines(plan(untimed, [place("c", "treat")]))).toEqual(["1 · Coffee & sweets"]);
   });
 
@@ -308,7 +309,7 @@ describe("resultsPlan", () => {
     it("plan-swap AT1 fixture", () => {
       const p = plan(night, nightMatches());
       expect(ids(p)).toEqual(["r", "a", "b", "c"]);
-      expect(p.rest).toEqual(["m"]);
+      expect(unplaced(p)).toEqual(["m"]);
       expect(p.blocks[1].fits).toEqual(["r", "a", "b", "c", "m"]);
       expect(p.blocks[2].fits).toEqual(["r", "a", "b", "c"]);
       expect(p.blocks[3].fits).toEqual(["r", "a", "b", "c"]);
@@ -324,7 +325,7 @@ describe("resultsPlan", () => {
       ]);
       expect(lines(p)).toEqual(["1 · Something fun", "2 · Something fun", "3 · Drinks", "4 · Something fun"]);
       expect(ids(p)).toEqual(["bowl", "arc", "bar", "mus"]);
-      expect(p.rest).toEqual(["cafe"]);
+      expect(unplaced(p)).toEqual(["cafe"]);
       expect(p.blocks.map((b) => b.lead)).toEqual(["1", "2", "3", "4"]);
       expect(p.blocks.map((b) => b.start)).toEqual([1140, 1230, 1320, 1410]);
       for (const b of p.blocks) expect(b.fits).toEqual(["bar", "bowl", "cafe", "arc", "mus"]);
@@ -333,7 +334,7 @@ describe("resultsPlan", () => {
     it("plan-swap AT4: curated cards fit every block", () => {
       const p = plan(dinner, [curated("nr", "meal"), curated("bowl", "activity"), curated("sf", "meal"), curated("cb", "drinks")]);
       expect(ids(p)).toEqual(["nr", "bowl"]);
-      expect(p.rest).toEqual(["sf", "cb"]);
+      expect(unplaced(p)).toEqual(["sf", "cb"]);
       for (const b of p.blocks) expect(b.fits).toEqual(["nr", "bowl", "sf", "cb"]);
     });
 
@@ -347,7 +348,7 @@ describe("resultsPlan", () => {
       ]);
       expect(p.blocks[0].fits).toEqual(["b1", "b3"]);
       expect(ids(p)).toEqual(["b1"]);
-      expect(p.rest).toEqual(["b2", "b3", "b4"]);
+      expect(unplaced(p)).toEqual(["b2", "b3", "b4"]);
     });
 
     it("plan-swap AT8: unknown hours fit every block", () => {
@@ -380,10 +381,10 @@ describe("resultsPlan", () => {
         plan(night, nightMatches()),
       ];
       for (const p of plans) {
-        expect(Object.keys(p).sort()).toEqual(["blocks", "items", "kind", "matches", "note", "rest"]);
+        expect(Object.keys(p).sort()).toEqual(["blocks", "items", "kind", "matches", "note"]);
         for (const b of p.blocks) expect(Object.keys(b).sort()).toEqual(["fits", "lead", "start"]);
         for (const m of p.matches) expect(Object.keys(m).sort()).toEqual(["id", "role"]);
-        expect(JSON.stringify({ items: p.items, blocks: p.blocks, matches: p.matches, rest: p.rest })).not.toMatch(
+        expect(JSON.stringify({ items: p.items, blocks: p.blocks, matches: p.matches })).not.toMatch(
           /periods|truncated|hours|"open"|"close"|"place"|"day"|minute/i,
         );
         expect([noteChecked("2026-11-27"), NOTE_GENERIC]).toContain(p.note);
