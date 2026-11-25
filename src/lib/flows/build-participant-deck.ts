@@ -1,4 +1,4 @@
-// Builds one participant's deck from their own picks, exactly once (async-swipe R3, R4).
+// Builds one participant's deck from their own picks, exactly once.
 // No server-only import and no db imports: dependencies are injected so this is unit-testable.
 import type { LogEvent } from "@/lib/core/log-event";
 import { toCatalogueCategories } from "@/lib/core/places";

@@ -24,7 +24,7 @@ import { accountEnv } from "./env";
 import { makeAccountClient } from "./supabase";
 
 // The real AuthPort over the account client and Next's cookie store. Adapters never throw, never
-// return or log Supabase error objects, and never read provider tokens (R14, R36).
+// return or log Supabase error objects, and never read provider tokens.
 
 async function accountClient(): Promise<SupabaseClient | null> {
   const store = await cookies();
@@ -64,7 +64,7 @@ export async function authPort(): Promise<AuthPort | null> {
           user: { id: u.id, email: u.email ?? null, created_at: u.created_at, user_metadata: u.user_metadata, app_metadata: u.app_metadata },
         };
       }),
-    // scopes "openid": GoTrue's Google provider asks only for `email profile` (T01 F5, P14).
+    // scopes "openid": GoTrue's Google provider asks only for `email profile`.
     startGoogle: (redirectTo) =>
       safely<string | null>(null, async () => {
         const r = await c.auth.signInWithOAuth({

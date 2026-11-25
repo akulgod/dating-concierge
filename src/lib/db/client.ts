@@ -22,7 +22,7 @@ export function db(): SupabaseClient<Database> {
 }
 
 // A server-side secret derived from the secret key, one per label, so this file stays the
-// only reader of SUPABASE_SECRET_KEY (accounts P7).
+// only reader of SUPABASE_SECRET_KEY.
 export function derivedSecret(label: string): Buffer {
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!key) throw new Error(MISSING);

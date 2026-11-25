@@ -17,7 +17,7 @@ export type SessionRow = {
   areaText: string | null;
   poolStatus: PoolStatus | null;
   groupSize: number;
-  /** null for a pre-deploy session (R35). */
+  /** null for a pre-deploy session. */
   setup: StoredSetup | null;
 };
 export type ParticipantRow = { id: string; role: Role; finishedAt: Date | null; round2FinishedAt: Date | null };
@@ -117,7 +117,7 @@ export async function getSwipedActivityIds(participantId: string): Promise<strin
 
 /**
  * Claim a guest spot. 'taken' when the capacity trigger says the session is
- * full, i.e. someone else joined first (R11 race).
+ * full, i.e. someone else joined first (a race).
  */
 export async function insertGuest(sessionId: string, tokenHash: string): Promise<"ok" | "taken"> {
   const { error } = await db()

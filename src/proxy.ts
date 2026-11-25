@@ -6,10 +6,10 @@ import { makeAccountClient } from "@/lib/auth/supabase";
 // Refreshes the account tokens before /account renders, so a rotated refresh token reaches the
 // browser (a Server Component can't set cookies). It runs for the account page and the My interests
 // screen (page loads and their Server Action POSTs), by exact path: the Google start and callback
-// handlers manage their own cookies, and session pages never see account cookies (R3).
+// handlers manage their own cookies, and session pages never see account cookies.
 // Every new account sub-screen must be added to the matcher by name (never /account/:path*).
 // It tells the page whether its check reached Supabase (PROXY_CHECK_HEADER); the page never
-// refreshes on its own, so a failed refresh here shows the couldn't-check view (R43).
+// refreshes on its own, so a failed refresh here shows the couldn't-check view.
 // An account page load also expires the one-shot notice cookie: the page still reads it from this
 // request. My interests never shows the notice, so its loads leave the cookie alone.
 export const config = { matcher: ["/account", "/account/interests"] };

@@ -46,7 +46,7 @@ export async function getDeckActivities(ids: string[]): Promise<DeckActivity[]> 
   });
 }
 
-/** Activities for these ids in catalogue order (A1). Retired activities are included. */
+/** Activities for these ids in catalogue order. Retired activities are included. */
 export async function getActivitiesInCatalogueOrder(ids: string[]): Promise<ResultActivity[]> {
   if (ids.length === 0) return [];
   const { data, error } = await db()

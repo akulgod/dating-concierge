@@ -1,6 +1,6 @@
 // Builds a session's place pool from every participant's complete picks: exactly one outcome, 8 place ids or a fallback.
 // No server-only import and no db imports: dependencies are injected so this is unit-testable.
-// Search results live in memory only; nothing here logs anything but fixed event names (R29).
+// Search results live in memory only; nothing here logs anything but fixed event names.
 import type { LogEvent, PlacesFailure } from "@/lib/core/log-event";
 import { collectCandidates, planGroupSearches, toTextSearch } from "@/lib/core/place-search";
 import {

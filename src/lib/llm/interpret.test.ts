@@ -267,7 +267,7 @@ describe("timeout and key", () => {
   });
 });
 
-// Server logs only. The database part of preferences R8 is superseded when LLM_CALL_LOG is on (llm-call-log spec D7): the text may then be stored in llm_calls, never logged.
+// Server logs only. The database part of the free-text rule is superseded when LLM_CALL_LOG is on: the text may then be stored in llm_calls, never logged.
 describe("AT21: never logged", () => {
   const TEXT = "call me on 07700 900123";
   const check = (out: string[]) => {

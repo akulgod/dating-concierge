@@ -1,8 +1,8 @@
-// Latency and quality check for the preferences feature (AT51). Sends 20 sample texts to OpenAI
+// Latency and quality check for the preferences feature. Sends 20 sample texts to OpenAI
 // one at a time, then prints timings, the model's answers and a pass/fail summary.
 // Needs a real OPENAI_API_KEY in .env.local. Never run it in CI or with a cloud env var key.
 
-// Measurement defaults. Keep in sync with LLM_MODEL in src/lib/llm/interpret.ts (T07); after a model change, update both and re-run (AT51).
+// Measurement defaults. Keep in sync with LLM_MODEL in src/lib/llm/interpret.ts; after a model change, update both and re-run.
 const DEFAULTS = { model: "gpt-6-luna", effort: "none", maxTokens: 500, timeoutMs: 3000 };
 
 const USAGE =

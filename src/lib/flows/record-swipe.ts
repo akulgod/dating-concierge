@@ -30,10 +30,10 @@ export type RecordSwipeDeps = {
 
 /**
  * Save one swipe and say whether it completed a live match. Acts only when
- * resolveView says `swipe`; the match follows saved answers only (live-match R2)
- * and goes only to the second liker (R1, R3); a pass never reads anything (R4);
- * a failed read gives `match: false` (R11); nothing is logged (R14). Only pairs
- * have a live match: in a group or solo nothing of anyone else is read (plan-setup R27).
+ * resolveView says `swipe`; the match follows saved answers only
+ * and goes only to the second liker; a pass never reads anything;
+ * a failed read gives `match: false`; nothing is logged. Only pairs
+ * have a live match: in a group or solo nothing of anyone else is read.
  */
 export async function handleSwipe(deps: RecordSwipeDeps, input: unknown): Promise<SwipeResult> {
   const parsed = SwipeInputSchema.safeParse(input);

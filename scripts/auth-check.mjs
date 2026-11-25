@@ -1,5 +1,5 @@
-// Proves the Supabase Auth rules the accounts feature relies on, against any project (accounts R6, R39, AT7, AT8,
-// AT26, AT29, AT30, AT35, AT41; my-interests AT22, AT24). Plain fetch. Prints only PASS/FAIL lines (a FAIL may carry an HTTP status), never
+// Proves the Supabase Auth rules the accounts feature relies on, against any project. Plain fetch.
+// Prints only PASS/FAIL lines (a FAIL may carry an HTTP status), never
 // emails, passwords, tokens or response bodies. Throwaway users are deleted in a finally.
 import { randomBytes } from "node:crypto";
 

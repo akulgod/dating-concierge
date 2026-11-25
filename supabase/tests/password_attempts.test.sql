@@ -1,4 +1,4 @@
--- accounts R39/A11: password-attempt limit table and functions. Own fixture keys only.
+-- Password-attempt limit table and functions. Own fixture keys only.
 begin;
 create extension if not exists pgtap with schema extensions;
 

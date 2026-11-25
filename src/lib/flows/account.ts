@@ -45,7 +45,7 @@ async function attempt(f: () => Promise<boolean>): Promise<boolean> {
 
 // `proxyCheck` is the proxy's PROXY_CHECK_HEADER. The page can't write cookies, so it must never
 // refresh tokens itself: unless the proxy's check (and refresh) reached Supabase, it shows the
-// couldn't-check view without asking Supabase again (R43).
+// couldn't-check view without asking Supabase again.
 export async function loadAccount(deps: {
   available: boolean;
   auth: Pick<AuthPort, "getUser"> | null;
@@ -59,7 +59,7 @@ export async function loadAccount(deps: {
     const account = summariseAccount(r.user);
     if (account) return { kind: "signed_in", account };
   }
-  // Just deleted (R32): the confirmation, even if Supabase is down, unless someone is signed in again.
+  // Just deleted: the confirmation, even if Supabase is down, unless someone is signed in again.
   if (deps.notice === "deleted" || deps.notice === "deleted_google") return { kind: "deleted", google: deps.notice === "deleted_google" };
   if (r.kind === "unreachable") {
     deps.log("account_check_failed");

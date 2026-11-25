@@ -4,8 +4,8 @@ import type { PlaceHours } from "@/lib/core/opening-hours";
 import { photoSrc, toPlaceView, type PlaceView, type PoolCardRef } from "@/lib/core/place-view";
 import { getPlaceDetailsWithEnv, sealPhotoRefWithEnv } from "@/lib/places/server";
 
-// Fresh Place Details per card, never stored or cached (R29). A failed card is an
-// "unavailable" view plus one fixed log event; nothing about the place or error is logged (R33).
+// Fresh Place Details per card, never stored or cached. A failed card is an
+// "unavailable" view plus one fixed log event; nothing about the place or error is logged.
 // Hours (when asked) come back beside the view, never inside it.
 export async function loadPlaceDetailsViews(i: {
   code: string;

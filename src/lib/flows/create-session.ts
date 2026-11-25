@@ -33,7 +33,7 @@ const PlaceIdSchema = z.string().regex(PLACE_ID_RE);
 const AreaFieldSchema = z.string().max(500).nullish();
 
 /**
- * Create a places session (real-places R1-R5, R32, R48; plan-setup R6, R7, R37). Validates
+ * Create a places session. Validates
  * the setup answers first, then resolves the typed area once with Google, or on "Swipe
  * again" copies the old session's area only when the posted text equals the stored text. Never logs
  * or throws the area text or any caught error.
@@ -53,7 +53,7 @@ export async function handleCreateSession(
   },
 ): Promise<CreateOutcome> {
   try {
-    // Setup answers are checked before anything else, so a bad post touches nothing (R6).
+    // Setup answers are checked before anything else, so a bad post touches nothing.
     const now = deps.now();
     const setup = parseSetup(
       {
@@ -78,7 +78,7 @@ export async function handleCreateSession(
       if (!field.success) return { ok: false, error: "area_invalid" };
       const p = parseArea(field.data ?? "");
       if (!p.ok) return { ok: false, error: p.error === "empty" ? "area_empty" : "area_invalid" };
-      // area-autocomplete R10/R11: a picked suggestion's ID is resolved first; any
+      // A picked suggestion's ID is resolved first; any
       // lookup failure falls back to the text lookup below.
       let resolvedById = false;
       const id = PlaceIdSchema.safeParse(placeId);

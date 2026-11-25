@@ -159,7 +159,7 @@ describe("source scans", () => {
       const s = read(p);
       expect(s, p).toContain('import "server-only"');
       expect(s, p).not.toContain("console.");
-      // loadAccountView hands logEvent to the T07 flow as its logger; the adapters never call it.
+      // loadAccountView hands logEvent to the flow as its logger; the adapters never call it.
       expect(s, p).not.toMatch(/logEvent\s*\(/);
       expect(s, p).not.toContain("provider_token");
       expect(s, p).not.toMatch(/error\s*\.\s*(message|code|status|name)/);
