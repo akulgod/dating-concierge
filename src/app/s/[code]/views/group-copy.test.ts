@@ -79,7 +79,7 @@ describe("group copy (T19)", () => {
       expect(src).not.toContain("RefreshPoller");
       expect(src).not.toContain("setInterval(");
     }
-    // Today's count in swipe-deck.tsx (recorded in T19): 3.
+    // Today's count in swipe-deck.tsx: 3.
     expect(deck.split("router.refresh()").length - 1).toBe(3);
   });
 

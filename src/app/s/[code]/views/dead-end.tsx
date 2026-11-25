@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { SetupLauncher } from "@/app/setup/setup-flow";
 import { ScreenHeader } from "./ui";
 
-// not_found, expired and full: a message plus "Start a new one" (R5, R16, R17).
+// not_found, expired and full: a message plus "Start a new one".
 
 function DeadEnd({ emoji, title, children }: { emoji: string; title: string; children: ReactNode }) {
   return (

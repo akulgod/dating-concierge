@@ -34,7 +34,7 @@ function Form({ saved }: { saved: InterestId[] }) {
     try {
       r = await saveInterests(prev, fd);
     } catch (err) {
-      // A redirect (signed out) must still happen; a failed request keeps the selection (R12).
+      // A redirect (signed out) must still happen; a failed request keeps the selection.
       unstable_rethrow(err);
       return { kind: "failed" };
     }

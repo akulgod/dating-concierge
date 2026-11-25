@@ -5,7 +5,7 @@ import { accountEnv } from "@/lib/auth/env";
 import { authPort, googleRedirectTo, setNotice } from "@/lib/auth/server";
 import { handleGoogleStart } from "@/lib/flows/account";
 
-// Starts Google sign-in. POST only, so a link or prefetch can't start a flow (accounts R10).
+// Starts Google sign-in. POST only, so a link or prefetch can't start a flow.
 
 const HEADERS = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } as const;
 

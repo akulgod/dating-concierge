@@ -1,6 +1,6 @@
 "use client";
 
-// live-match R7-R10: the match modal. Shown only to the person whose own like
+// The match modal. Shown only to the person whose own like
 // completed the match; says nothing about the other person's progress.
 import { useEffect, useRef } from "react";
 import type { DeckActivity } from "@/lib/db/swipes";

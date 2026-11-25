@@ -6,9 +6,9 @@ import { PHOTO_WIDTH } from "@/lib/core/places";
 import { loadPhotoGate } from "@/lib/photo-gate";
 import { fetchAvatarWithEnv, fetchPhotoMediaWithEnv, openPhotoRefWithEnv } from "@/lib/places/server";
 
-// Photo and avatar endpoint (R27, R35). Lives under /s/<code> so the participant
+// Photo and avatar endpoint. Lives under /s/<code> so the participant
 // cookie (path /s/<code>) is sent. Every rejection is an empty 404 with no Google
-// call; nothing about the token, ref or error is logged (R33).
+// call; nothing about the token, ref or error is logged.
 
 const HEADERS = {
   "Cache-Control": "private, no-store",

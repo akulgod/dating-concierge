@@ -84,8 +84,8 @@ export function SwipeDeck({
   const [popupId, setPopupId] = useState<string | null>(null);
 
   // Sequential save queue: one recordSwipe at a time, in order, so the last call is the one that finishes.
-  // The reply may carry `match` (live-match R1): pop-ups are queued in matchQ in deck order, and a
-  // pending finish or refresh waits until the last one closes (R8, R12).
+  // The reply may carry `match`: pop-ups are queued in matchQ in deck order, and a
+  // pending finish or refresh waits until the last one closes.
   const queue = useRef<Pending[]>([]);
   const running = useRef(false);
   const lastFinished = useRef(false);
@@ -99,7 +99,7 @@ export function SwipeDeck({
   const matchQ = useRef<MatchQueue>(EMPTY_MATCH_QUEUE);
   const likeRef = useRef<HTMLButtonElement>(null);
   const hadPopup = useRef(false);
-  // A ref read, so a key press landing before the pop-up renders is still blocked (R9).
+  // A ref read, so a key press landing before the pop-up renders is still blocked.
   const popupOpen = useCallback(() => currentMatch(matchQ.current) !== null, []);
 
   useEffect(() => {
@@ -180,7 +180,7 @@ export function SwipeDeck({
     runAfter(runNow);
   }, [runAfter]);
 
-  // R9: once the last pop-up closes, focus goes back to the deck's Like button.
+  // Once the last pop-up closes, focus goes back to the deck's Like button.
   useEffect(() => {
     if (popupId === null && hadPopup.current) {
       hadPopup.current = false;
@@ -263,7 +263,7 @@ export function SwipeDeck({
   const overlay = Math.min(Math.abs(dx) / THRESHOLD_PX, 1);
   const found = popupId ? (cards.find((c) => c.id === popupId) ?? null) : null;
   const popupView = found && places ? pv.viewOf(found.id) : null;
-  // A loaded place shows its name; otherwise the kind's label (R31).
+  // A loaded place shows its name; otherwise the kind's label.
   const popupCard = found && popupView?.status === "ok" ? { ...found, title: popupView.name } : found;
 
   return (

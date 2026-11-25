@@ -1,7 +1,7 @@
 import { joinSession } from "../actions";
 import { PrimaryButton, ScreenHeader } from "./ui";
 
-// R4: one tap to become the guest.
+// one tap to become the guest.
 export function JoinView({
   code,
   occasion,

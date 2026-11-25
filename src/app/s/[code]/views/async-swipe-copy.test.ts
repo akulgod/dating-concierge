@@ -79,7 +79,7 @@ describe("async-swipe copy", () => {
   it("AT31: results nudge only when finishedLast", () => {
     expect(page).toContain("nudge={state.finishedLast}");
     expect(results).toMatch(/\{nudge && \(/);
-    expect(results).toContain('"Tell them the results are in"'); // T19: pair label, inside the kind ternary
+    expect(results).toContain('"Tell them the results are in"'); // pair label, inside the kind ternary
     expect(results).toContain("NUDGE_RESULTS_MESSAGE");
   });
 
