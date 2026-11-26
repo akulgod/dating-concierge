@@ -1,6 +1,6 @@
 # Bottom navigation: the app shell (Plans, My interests, My account)
 
-Status: approved <!-- draft → approved (user only) → building → shipped -->
+Status: building <!-- draft → approved (user only) → building → shipped -->
 Slug: bottom-nav
 Build order: owner's build order 5 of 10 (GitHub issue #17)
 Depends on: plan-setup (landing page with `SetupLauncher`), accounts (`/account`), My interests (`/account/interests`), design-system (tokens, components; **a design snapshot refresh is needed before building**: the snapshot has no tab bar or bottom nav component, so the owner adds a BottomNav component to the design artifact (D5)). Later: My Plans (owner's #6, GitHub issue #18) adds a second destination under Plans.
@@ -144,6 +144,7 @@ Abuse scenarios considered:
 - Tab labels: "Plans", "My interests", "My account". (Issue text; "My account" rather than today's "Account" link, which this replaces.)
 - Navigation landmark name (screen readers only): "Main".
 - Optional tab icons, if the refreshed snapshot's BottomNav uses them (its design decides): emoji to match the app's style and avoid an icon dependency, e.g. 🎲 Plans (the landing hero's emoji), ✨ My interests, 👤 My account. Icons are decorative (hidden from screen readers); the text label is always shown.
+  - **Superseded (2026-11-26):** the refreshed snapshot's `BottomNav` uses inline SVG line icons (a die, a four-pointed sparkle, a head and shoulders; 2px stroke in `currentColor`, filled on the current tab), chosen by the user over emoji. No icon library or font. They stay decorative (`aria-hidden`), with the text label always shown.
 
 ## Assumptions
 - **A3:** The existing "Back to start" and "Back to your account" links on the account screens stay for now; removing them is a later clean-up.
@@ -157,3 +158,4 @@ None. All seven questions from the first draft were answered on 2026-11-25 (D1 t
 ## History
 - 2026-11-25 draft written (GitHub issue #17).
 - 2026-11-25 revised: the user answered all seven open questions with the recommended options; recorded as D1 to D7, open questions removed. Still draft, awaiting approval.
+- 2026-11-26 design snapshot refreshed with `BottomNav` (D5). The user chose its SVG line icons over the emoji suggested under *Proposed copy* (noted there). The snapshot pins `position: sticky` as the last child of a full-height page rather than A4's "fixed"; same visible result, never covers content (R11).
