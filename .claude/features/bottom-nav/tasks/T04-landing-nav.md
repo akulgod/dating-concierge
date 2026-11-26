@@ -1,7 +1,7 @@
 # T04: Nav on the landing page, hidden while setup is open; drop the Account link
 
 Feature: bottom-nav
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02
 Covers: AT1, AT4 (Plans side), AT7, AT8 and AT9 (landing part), AT12, AT13, AT14 (landing, manual)
@@ -100,3 +100,4 @@ Manual (for the PR): M1, M3 step 2, M5 and M8 step 1 (landing) from `plan.md`.
 - CLAUDE.md (T05).
 
 ## Notes / blocked reason
+Done as designed. `/` stays static (○), same as before. Manual checks M1, M3 step 2, M5 and M8 step 1 not run (no browser here); list them as manual in the PR. `setup-flow.tsx` gained one import line besides the handler change.

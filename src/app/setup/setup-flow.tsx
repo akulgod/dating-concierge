@@ -7,6 +7,7 @@ import { localDate } from "@/lib/core/plan-day";
 import { useAreaSuggesterHost } from "../use-area-suggestions";
 import { CreateForm } from "../create-form";
 import { PrimaryButton, SecondaryButton } from "../s/[code]/views/ui";
+import { useSetupOpened } from "../shell/landing-shell";
 import { ChoiceScreen } from "./choice-screen";
 import { WhoStep } from "./who-step";
 import { WhenStep } from "./when-step";
@@ -25,13 +26,17 @@ export function SetupLauncher({
   fromCode?: string;
   children?: ReactNode;
 }) {
+  const opened = useSetupOpened();
   const [open, setOpen] = useState(false);
   if (open) return <SetupFlow prefill={prefill} fromCode={fromCode} />;
   const Button = variant === "primary" ? PrimaryButton : SecondaryButton;
   return (
     <>
       {children}
-      <Button type="button" onClick={() => setOpen(true)}>
+      <Button type="button" onClick={() => {
+          setOpen(true);
+          opened();
+        }}>
         {label}
       </Button>
     </>
