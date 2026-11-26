@@ -1,7 +1,7 @@
 # T05: Docs: CLAUDE.md and the accounts spec amendment
 
 Feature: bottom-nav
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03, T04
 Covers: none directly (records the design, the D7 amendment and the manual checks)
@@ -49,3 +49,4 @@ CLAUDE.md describes the app shell so future sessions put new shell screens and c
 - Any code change.
 
 ## Notes / blocked reason
+Docs only. CLAUDE.md had no landing "Account" link wording to change, so step 2 only added the nav.ts entry.
