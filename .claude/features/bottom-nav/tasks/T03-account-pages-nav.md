@@ -1,7 +1,7 @@
 # T03: Nav on the account page and My interests
 
 Feature: bottom-nav
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02
 Covers: AT2, AT3, AT4 (account side), AT5, AT14 (account pages, manual)
