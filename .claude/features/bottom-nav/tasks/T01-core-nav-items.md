@@ -1,7 +1,7 @@
 # T01: Core nav items and current-tab rule
 
 Feature: bottom-nav
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT1, AT2, AT3, AT4 (current-tab rule), AT19
@@ -63,3 +63,4 @@ File `src/lib/core/nav.test.ts`, `describe("bottom nav items")`:
 - Importing `ACCOUNT_PATH` or `INTERESTS_PATH` into `nav.ts`.
 
 ## Notes / blocked reason
+No deviations. Only the two listed files were created.
