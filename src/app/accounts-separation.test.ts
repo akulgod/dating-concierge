@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { NAV_ITEMS } from "@/lib/core/nav";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
@@ -23,6 +24,8 @@ const S: F[] = [
   ...[
     "src/app/actions.ts",
     "src/app/page.tsx",
+    "src/app/shell/landing-shell.tsx",
+    "src/app/shell/column.ts",
     "src/app/create-form.tsx",
     "src/app/area-combobox.tsx",
     "src/app/use-area-suggestions.ts",
@@ -59,10 +62,13 @@ describe("accounts separation scans", () => {
   it("R37: no account data to OpenAI or Google Places", () => {
     expect(hits([...dir("src/lib/llm"), ...dir("src/lib/places")], ["@/lib/auth", "@/lib/core/account", "@/lib/flows/account"])).toEqual([]);
   });
-  it("AT1/A1: the landing page is static and links to the account", () => {
+  it("the landing page is static and reaches the account only through the nav", () => {
     const page = one("src/app/page.tsx");
-    for (const n of ['href="/account"', "prefetch={false}", ">Account<"]) expect(page.text).toContain(n);
+    expect(page.text).toContain('<AppNav current="/" />');
+    for (const n of ['href="/account"', ">Account<", "next/link", "Account"]) expect(page.text).not.toContain(n);
     expect(hits([page], ["next/headers", "cookies(", "@/lib/auth", '"use client"'])).toEqual([]);
+    expect(NAV_ITEMS).toContainEqual(expect.objectContaining({ href: "/account", label: "My account" }));
+    expect(one("src/app/shell/bottom-nav.tsx").text).toContain("prefetch={false}");
   });
   it("AT5: session screens don't know about accounts", () => {
     expect(hits(dir("src/app/s"), ["sign in", "signed in", "sign-in", "account"], true)).toEqual([]);

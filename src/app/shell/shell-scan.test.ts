@@ -1,0 +1,131 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
+const NAV_FILES = [
+  "src/lib/core/nav.ts",
+  "src/app/shell/column.ts",
+  "src/app/shell/bottom-nav.tsx",
+  "src/app/shell/app-nav.tsx",
+];
+const NAV = "src/app/shell/bottom-nav.tsx";
+const APP = "src/app/shell/app-nav.tsx";
+
+describe("bottom nav source", () => {
+  it("the nav reads nothing and sends nothing", () => {
+    const banned = [
+      "@/lib/auth", "@supabase", "@/lib/db", "next/headers", "cookies(", "headers(", "fetch(",
+      '"use server"', "useActionState", "startTransition", "localStorage", "sessionStorage",
+      "document.", "window.", "history.", "location.", "logEvent", "console.",
+      "@vercel/analytics", "track(", "usePathname", "useSearchParams", "useRouter", "<form",
+    ];
+    for (const f of NAV_FILES) {
+      const text = read(f);
+      for (const b of banned) expect(text, `${f} contains ${b}`).not.toContain(b);
+    }
+  });
+
+  it("the nav is a server component with no handlers", () => {
+    for (const f of [NAV, APP]) {
+      const text = read(f);
+      expect(text).not.toMatch(/^\s*["']use client["']/m);
+      expect(text).not.toMatch(/\son[A-Z][A-Za-z]*=\{/);
+      expect(text).not.toMatch(/\buse[A-Z]\w*\(/);
+    }
+  });
+
+  it("plain links, never prefetched", () => {
+    const text = read(NAV);
+    expect(text).toContain('from "next/link"');
+    expect(text.split("<Link").length - 1).toBe(1);
+    expect(text).toContain("href={item.href}");
+    expect(text).toContain("prefetch={false}");
+    expect(text).not.toContain("<a ");
+    expect(text).not.toContain("href={`");
+  });
+
+  it("landmark, list, current page and tap size", () => {
+    const text = read(NAV);
+    for (const s of [
+      "<nav aria-label={label}", "<ul", "<li key={item.href}>",
+      'aria-current={item.current ? "page" : undefined}', 'aria-hidden="true"',
+      'focusable="false"', "min-h-12", "min-w-12",
+    ]) expect(text).toContain(s);
+    for (const s of ["outline-none", "focus:", "focus-visible:"]) expect(text).not.toContain(s);
+    const app = read(APP);
+    expect(app).toContain('label="Main"');
+    expect(app).toContain("items={NAV_ITEMS}");
+  });
+
+  it("sticky, safe-area aware, full-height column", () => {
+    const text = read(NAV);
+    for (const s of ["sticky", "bottom-0", "env(safe-area-inset-bottom"]) expect(text).toContain(s);
+    expect(text).not.toMatch(/(?<![\w-])fixed(?![\w-])/);
+    const col = read("src/app/shell/column.ts");
+    expect(col).toContain("min-h-dvh");
+    expect(col).toContain("flex-col");
+    const app = read(APP);
+    expect(app).toContain("className={SHELL_COLUMN}");
+    expect(app).toContain("<AppNav current={current} />");
+    const body = app.slice(app.indexOf("function AppShell"));
+    expect(body.indexOf("{children}")).toBeGreaterThan(-1);
+    expect(body.indexOf("{children}")).toBeLessThan(body.indexOf("<AppNav current={current} />"));
+    const layout = read("src/app/layout.tsx");
+    expect(layout).toContain('viewportFit: "cover"');
+    expect(layout).toContain('colorScheme: "light dark"');
+  });
+
+  it("labels are never truncated, hyphenation has a language", () => {
+    const text = read(NAV);
+    expect(text).toContain("text-caption");
+    expect(text).toContain("hyphens-auto");
+    for (const s of ["truncate", "whitespace-nowrap", "line-clamp", "overflow-hidden"])
+      expect(text).not.toContain(s);
+    expect(read("src/app/layout.tsx")).toContain('<html lang="en"');
+  });
+
+  it("never the brand, gradient or focus colours", () => {
+    const text = read(NAV);
+    expect(text).not.toMatch(
+      /(?<![\w-])(?:text|bg|from|to|via|fill|stroke|border|ring|outline)-(?:brand|brand-end|focus|on-brand)(?![\w-])/,
+    );
+    expect(text).not.toContain("bg-linear");
+    expect(text).not.toContain("shadow-");
+    for (const s of ["bg-surface-raised", "border-line", "bg-surface-sunken", "text-ink-muted", "text-ink"])
+      expect(text).toContain(s);
+  });
+
+  it("no className prop and no own copy", () => {
+    const text = read(NAV);
+    const props = text.slice(text.indexOf("export function BottomNav"), text.indexOf("return ("));
+    expect(props).not.toMatch(/className\??\s*:/);
+    for (const s of ['"Plans"', '"My interests"', '"My account"', '"Main"']) expect(text).not.toContain(s);
+  });
+
+  it("icons follow the snapshot", () => {
+    const text = read(NAV);
+    for (const s of [
+      "M12 3c.6 4.9 4.1 8.4 9 9-4.9.6-8.4 4.1-9 9-.6-4.9-4.1-8.4-9-9 4.9-.6 8.4-4.1 9-9z",
+      "M4.5 20.5c.6-3.9 3.6-6.5 7.5-6.5s6.9 2.6 7.5 6.5z",
+      "fill-surface-sunken", "strokeWidth={2}", 'stroke="currentColor"',
+    ]) expect(text).toContain(s);
+  });
+
+  it("session screens and the root layout never render the nav", () => {
+    const files: string[] = [];
+    for (const d of ["src/app/s", "src/app/setup"]) {
+      for (const f of readdirSync(join(process.cwd(), d), { recursive: true }) as string[]) {
+        if (/\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && statSync(join(process.cwd(), d, f)).isFile())
+          files.push(join(d, f));
+      }
+    }
+    files.push("src/app/layout.tsx");
+    expect(files.length).toBeGreaterThan(20);
+    for (const f of files) {
+      const text = read(f);
+      for (const n of ["AppNav", "BottomNav", "AppShell", "LandingShell", "shell/app-nav", "shell/bottom-nav"])
+        expect(text, `${f} names ${n}`).not.toContain(n);
+    }
+  });
+});

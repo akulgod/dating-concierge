@@ -6,8 +6,8 @@
   font-family: var(--font-sans);
   box-sizing: border-box;
 }
-.sio-pick, .sio-field { font-family: var(--font-sans); box-sizing: border-box; }
-.sio-btn:focus-visible, .sio-action:focus-visible, .sio-pick:focus-visible, .sio-field-control:focus-visible {
+.sio-pick, .sio-field, .sio-nav { font-family: var(--font-sans); box-sizing: border-box; }
+.sio-btn:focus-visible, .sio-action:focus-visible, .sio-pick:focus-visible, .sio-field-control:focus-visible, .sio-nav-tab:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -264,3 +264,70 @@
 .sio-field-control:focus { border-color: var(--ink); }
 .sio-field-control[disabled] { opacity: 0.5; }
 .sio-field-help { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+
+/* BottomNav */
+/* Sticky, as the last child of a full-height page: pinned to the viewport's bottom while
+   scrolling, and in flow at the end, so it never covers the last item at any height. */
+.sio-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  background: var(--surface-raised);
+  padding: var(--space-2) var(--space-6) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+}
+.sio-nav-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  max-width: var(--size-column);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.sio-nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: var(--size-tap);
+  min-height: var(--size-tap);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sio-nav-tab[aria-current="page"] { color: var(--ink); }
+@media (hover: hover) {
+  .sio-nav-tab:hover { color: var(--ink); }
+}
+.sio-nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  transition: transform 120ms ease-out;
+}
+.sio-nav-tab[aria-current="page"] .sio-nav-icon { background: var(--surface-sunken); }
+.sio-nav-icon svg { display: block; width: 24px; height: 24px; }
+.sio-nav-pip { fill: currentColor; }
+.sio-nav-tab[aria-current="page"] .sio-nav-fill { fill: currentColor; }
+.sio-nav-tab[aria-current="page"] .sio-nav-pip { fill: var(--surface-sunken); }
+.sio-nav-label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  transition: transform 120ms ease-out;
+}
+.sio-nav-tab:active .sio-nav-icon, .sio-nav-tab:active .sio-nav-label { transform: scale(0.95); }
+@media (prefers-reduced-motion: reduce) {
+  .sio-nav-icon, .sio-nav-label { transition: none; }
+  .sio-nav-tab:active .sio-nav-icon, .sio-nav-tab:active .sio-nav-label { transform: none; }
+}

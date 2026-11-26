@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"SwipeItOut","components":[{"name":"Button"},{"name":"ActionButton"},{"name":"Chip"},{"name":"ActivityCard"},{"name":"SwipeDeck"},{"name":"ResultRow"},{"name":"LinkBox"},{"name":"ScreenHeader"},{"name":"PickTile"},{"name":"TextField"}]} */
+/* @ds-bundle: {"format":4,"namespace":"SwipeItOut","components":[{"name":"Button"},{"name":"ActionButton"},{"name":"Chip"},{"name":"ActivityCard"},{"name":"SwipeDeck"},{"name":"ResultRow"},{"name":"LinkBox"},{"name":"ScreenHeader"},{"name":"PickTile"},{"name":"TextField"},{"name":"BottomNav"}]} */
 (function () {
   "use strict";
   var R = function () { return window.React; };
@@ -286,6 +286,66 @@
     );
   }
 
+  // BottomNav icons: 24 x 24 line drawings in currentColor, so they take the label's colour.
+  // On the current tab, shapes marked "sio-nav-fill" fill in and the die's pips cut out of it.
+  var NAV_ICONS = {
+    plans: [
+      ["rect", { className: "sio-nav-fill", x: 4, y: 4, width: 16, height: 16, rx: 4 }],
+      ["circle", { className: "sio-nav-pip", cx: 9, cy: 9, r: 1.5, stroke: "none" }],
+      ["circle", { className: "sio-nav-pip", cx: 12, cy: 12, r: 1.5, stroke: "none" }],
+      ["circle", { className: "sio-nav-pip", cx: 15, cy: 15, r: 1.5, stroke: "none" }]
+    ],
+    interests: [
+      ["path", { className: "sio-nav-fill", d: "M12 3c.6 4.9 4.1 8.4 9 9-4.9.6-8.4 4.1-9 9-.6-4.9-4.1-8.4-9-9 4.9-.6 8.4-4.1 9-9z" }]
+    ],
+    account: [
+      ["circle", { className: "sio-nav-fill", cx: 12, cy: 8, r: 4 }],
+      ["path", { className: "sio-nav-fill", d: "M4.5 20.5c.6-3.9 3.6-6.5 7.5-6.5s6.9 2.6 7.5 6.5z" }]
+    ]
+  };
+
+  function NavIcon(props) {
+    var parts = NAV_ICONS[props.name] || [];
+    return h.apply(null, [
+      "svg",
+      {
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 2,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        "aria-hidden": true,
+        focusable: "false"
+      }
+    ].concat(parts.map(function (p, i) { return h(p[0], Object.assign({ key: i }, p[1])); })));
+  }
+
+  function BottomNav(props) {
+    var items = props.items || [];
+    return h(
+      "nav",
+      { className: "sio-nav", "aria-label": props.label },
+      h(
+        "ul",
+        { className: "sio-nav-list" },
+        items.map(function (item) {
+          var here = item.href === props.current;
+          return h(
+            "li",
+            { key: item.href },
+            h(
+              "a",
+              { href: item.href, className: "sio-nav-tab", "aria-current": here ? "page" : undefined },
+              h("span", { className: "sio-nav-icon" }, h(NavIcon, { name: item.icon })),
+              h("span", { className: "sio-nav-label" }, item.label)
+            )
+          );
+        })
+      )
+    );
+  }
+
   var api = {
     Button: Button,
     ActionButton: ActionButton,
@@ -296,7 +356,8 @@
     LinkBox: LinkBox,
     ScreenHeader: ScreenHeader,
     PickTile: PickTile,
-    TextField: TextField
+    TextField: TextField,
+    BottomNav: BottomNav
   };
   window.SwipeItOut = Object.assign(window.SwipeItOut || {}, api);
 })();

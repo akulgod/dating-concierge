@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "Two people swipe through activities and find what they both want to do.",
 };
 
-export const viewport: Viewport = { colorScheme: "light dark" };
+export const viewport: Viewport = { colorScheme: "light dark", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
