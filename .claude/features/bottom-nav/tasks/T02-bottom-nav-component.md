@@ -1,7 +1,7 @@
 # T02: BottomNav component, AppNav/AppShell and safe-area viewport
 
 Feature: bottom-nav
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
 Covers: AT6, AT7 (scan part), AT8 and AT9 (nav part), AT10, AT14 (source part), AT15, AT16, AT17, AT18 (source part), AT21
@@ -88,3 +88,6 @@ File `src/app/shell/shell-scan.test.ts`. Read files with `readFileSync(join(proc
 - Any token change (the snapshot adds none).
 
 ## Notes / blocked reason
+- The compiled CSS (`.next/static/chunks/*.css`) contains `safe-area-inset-bottom`, so the `--spacing(2)` arbitrary value compiled as designed.
+- To satisfy the "nav-aria-label on one line" scan, `<nav aria-label={label}` is kept on one line.
+- Route symbols after the build: `/` static, `/account` and `/account/interests` partial prerender (unchanged; no page renders the nav yet).
