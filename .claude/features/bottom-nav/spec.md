@@ -1,6 +1,6 @@
 # Bottom navigation: the app shell (Plans, My interests, My account)
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: bottom-nav
 Build order: owner's build order 5 of 10 (GitHub issue #17)
 Depends on: plan-setup (landing page with `SetupLauncher`), accounts (`/account`), My interests (`/account/interests`), design-system (tokens, components; **a design snapshot refresh is needed before building**: the snapshot has no tab bar or bottom nav component, so the owner adds a BottomNav component to the design artifact (D5)). Later: My Plans (owner's #6, GitHub issue #18) adds a second destination under Plans.
