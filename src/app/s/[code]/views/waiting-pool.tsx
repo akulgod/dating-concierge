@@ -4,6 +4,7 @@ import { GroupProgress } from "./group-progress";
 import { NudgeButton } from "./nudge-button";
 import { RefreshPoller } from "./refresh-poller";
 import { ShareControls } from "./share-controls";
+import { SaveButton } from "./save-button";
 import { ScreenHeader } from "./ui";
 
 // Shown to whoever has picked while the shared cards aren't ready. It knows
@@ -29,6 +30,7 @@ export function WaitingPoolView({ code, full, group, progress, area }: { code: s
         {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
         {group && progress && <GroupProgress progress={progress} />}
         <ShareControls code={code} showStart={false} />
+        <SaveButton code={code} />
         <RefreshPoller />
       </div>
     );
@@ -47,6 +49,7 @@ export function WaitingPoolView({ code, full, group, progress, area }: { code: s
         {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
         {progress && <GroupProgress progress={progress} />}
         {!allPicked && <NudgeButton code={code} label="Nudge them" message={NUDGE_PICKED_MESSAGE} variant="primary" />}
+        <SaveButton code={code} />
         <RefreshPoller />
       </div>
     );
@@ -57,6 +60,7 @@ export function WaitingPoolView({ code, full, group, progress, area }: { code: s
       <p className="text-body text-ink-muted">{"Your cards appear once they've picked too. Come back to this link on this browser."}</p>
       {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
       <NudgeButton code={code} label="Nudge them" message={NUDGE_PICKED_MESSAGE} variant="primary" />
+      <SaveButton code={code} />
       <RefreshPoller />
     </div>
   );

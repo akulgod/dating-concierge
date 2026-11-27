@@ -1,7 +1,7 @@
 # T07: Save button on four session screens
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T06
 Covers: AT1 (UI part), AT2 (UI part), AT15
@@ -57,3 +57,4 @@ A "Save to My Plans" button shows on the share, done (waiting), places waiting a
 - The hand-off route and My Plans (T09, T11). Moving any existing element.
 
 ## Notes / blocked reason
+The button inlines its busy-ref guard instead of importing `guardSubmit`, because the import path contains "account" and the separation scan forbids that in session code. The form wrapper is `flex w-full flex-col items-center gap-2` so the status line sits under the button. M1 and M2 need T08-T11.

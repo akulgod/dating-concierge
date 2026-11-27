@@ -13,6 +13,7 @@ import { PlacePhoto } from "./place-photo";
 import { uniqueTitles } from "@/lib/core/plan-swap";
 import type { ResultsPlan } from "@/lib/core/results-plan";
 import { SwappablePlan } from "./swappable-plan";
+import { SaveButton } from "./save-button";
 import { ScreenHeader } from "./ui";
 
 function ActivityRow({ a, as: Tag = "li" }: { a: DeckActivity; as?: "li" | "div" }) {
@@ -153,6 +154,7 @@ export function ResultsView({
         {plan ? (
           <SwappablePlan plan={plan} kind={kind} rows={rows} titles={titles} />
         ) : places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
+        <SaveButton code={code} />
         {nudge && (
           <NudgeButton
             code={code}
@@ -187,6 +189,7 @@ export function ResultsView({
           </p>
         </>
       )}
+      <SaveButton code={code} />
       {nudge && (
         <NudgeButton
           code={code}

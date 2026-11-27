@@ -4,6 +4,7 @@ import { GroupProgress } from "./group-progress";
 import { NudgeButton } from "./nudge-button";
 import { RefreshPoller } from "./refresh-poller";
 import { ShareControls } from "./share-controls";
+import { SaveButton } from "./save-button";
 import { ScreenHeader } from "./ui";
 
 export function WaitingView({ code, full, group, progress }: { code: string; full: boolean; group: boolean; progress: Progress | null }) {
@@ -25,6 +26,7 @@ export function WaitingView({ code, full, group, progress }: { code: string; ful
         />
         {group && progress && <GroupProgress progress={progress} />}
         <ShareControls code={code} showStart={false} />
+        <SaveButton code={code} />
         <RefreshPoller />
       </div>
     );
@@ -36,6 +38,7 @@ export function WaitingView({ code, full, group, progress }: { code: string; ful
         {progress && <GroupProgress progress={progress} />}
         <p className="text-body text-ink-muted">Come back to this link on this browser to see the results.</p>
         <NudgeButton code={code} label="Nudge them" message={NUDGE_DONE_MESSAGE} variant="primary" />
+        <SaveButton code={code} />
         <RefreshPoller />
       </div>
     );
@@ -45,6 +48,7 @@ export function WaitingView({ code, full, group, progress }: { code: string; ful
       <ScreenHeader emoji="✅" title="You're done." subtitle="They haven't finished yet." />
       <p className="text-body text-ink-muted">Come back to this link on this browser to see what you both liked.</p>
       <NudgeButton code={code} label="Nudge them" message={NUDGE_DONE_MESSAGE} variant="primary" />
+      <SaveButton code={code} />
       <RefreshPoller />
     </div>
   );
