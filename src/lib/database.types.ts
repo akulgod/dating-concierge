@@ -270,6 +270,25 @@ export type Database = {
           },
         ];
       };
+      plan_match_requests: {
+        Row: {
+          created_at: string;
+          id: number;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       pool_cards: {
         Row: {
           created_at: string;
@@ -302,6 +321,63 @@ export type Database = {
             columns: ["session_id"];
             isOneToOne: false;
             referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      saved_plans: {
+        Row: {
+          group_size: number;
+          id: string;
+          match_ids: string[] | null;
+          match_kinds: string[] | null;
+          match_source: string | null;
+          occasion: string | null;
+          participant_id: string | null;
+          plan_day: string | null;
+          saved_at: string;
+          time_block: string | null;
+          time_end: number | null;
+          time_start: number | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          group_size: number;
+          id?: string;
+          match_ids?: string[] | null;
+          match_kinds?: string[] | null;
+          match_source?: string | null;
+          occasion?: string | null;
+          participant_id?: string | null;
+          plan_day?: string | null;
+          saved_at?: string;
+          time_block?: string | null;
+          time_end?: number | null;
+          time_start?: number | null;
+          user_id: string;
+        };
+        Update: {
+          group_size?: number;
+          id?: string;
+          match_ids?: string[] | null;
+          match_kinds?: string[] | null;
+          match_source?: string | null;
+          occasion?: string | null;
+          participant_id?: string | null;
+          plan_day?: string | null;
+          saved_at?: string;
+          time_block?: string | null;
+          time_end?: number | null;
+          time_start?: number | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "saved_plans_participant_id_fkey";
+            columns: ["participant_id"];
+            isOneToOne: true;
+            referencedRelation: "participants";
             referencedColumns: ["id"];
           },
         ];
@@ -415,6 +491,7 @@ export type Database = {
     };
     Functions: {
       begin_password_attempt: { Args: { p_key: string }; Returns: number };
+      begin_plan_match_request: { Args: { p_user: string }; Returns: boolean };
       begin_plan_save: { Args: { p_code_hash: string; p_participant: string }; Returns: string };
       decide_pool_built: { Args: { p_cards: Json; p_session_id: string }; Returns: boolean };
       decide_pool_fallback: { Args: { p_session_id: string }; Returns: boolean };
@@ -433,9 +510,22 @@ export type Database = {
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
       interest_ids_ok: { Args: { a: string[] }; Returns: boolean };
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
+      plan_match_ids_ok: { Args: { a: string[] }; Returns: boolean };
+      plan_snapshot_pending: { Args: { p_session: string }; Returns: boolean };
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
       purge_old_password_attempts: { Args: Record<PropertyKey, never>; Returns: number };
       purge_plan_handoffs: { Args: Record<PropertyKey, never>; Returns: number };
+      record_plan_matches: {
+        Args: { p_ids: string[]; p_kinds: string[]; p_session: string; p_source: string };
+        Returns: number;
+      };
+      redeem_plan_save: {
+        Args: { p_code_hash: string; p_user: string };
+        Returns: {
+          result: string;
+          session_id: string;
+        }[];
+      };
       set_account_interests: {
         Args: { p_interests: string[]; p_user: string };
         Returns: undefined;

@@ -1,7 +1,7 @@
 # T02: Schema: saved plans and snapshot
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Covers: AT13 (DB), AT14 (DB), AT18, AT21, AT22, AT26 (DB), AT27 (seat link), AT28 (match requests), AT29 (DB), AT30, AT31
@@ -103,3 +103,7 @@ Functions (all `security invoker set search_path = ''`, `revoke execute from pub
 - TypeScript data layer (T05, T08). The move functions and `moved_tokens` (T14).
 
 ## Notes / blocked reason
+- Migration: `supabase/migrations/20261127170000_my_plans_saved.sql`.
+- Deviation: the id regex is `^[A-Za-z0-9_-]{1,255}$`, not `{1,300}`: Postgres rejects repetition counts above 255 ("invalid repetition count(s)"). Place IDs are far shorter. T03 core rules should use the same 255 bound.
+- Files touched outside the list: `supabase/tests/accounts.test.sql` (the "only account-owned tables reference auth.users" and "no account columns" checks now also allow `saved_plans` and `plan_match_requests`) and `supabase/tests/planner_day.test.sql` (`plan_day` now lives on `sessions` and `saved_plans`, so the column count is 2).
+- The test replaces bare `begin_plan_save` calls with `do` blocks because a bare `select` prints `ok`, which pgTAP's runner reads as a test line.
