@@ -230,8 +230,8 @@ Abuse scenarios considered:
 - **AT4** (R1, R2) Given anyone on `/`, Then one "My Plans" link shows below Start, and the landing page is byte-identical signed in and signed out. When they tap it, Then `/account/plans` opens with the "Plans" tab current.
 - **AT5** (R13) Given a holder whose device date is Thu 3 Dec with live saved plans for Wed 2 Dec, Thu 3 Dec, Sat 5 Dec and one with no day, plus an ended plan for Sat 28 Nov, Then Upcoming lists Thu 3 Dec, Sat 5 Dec, then the no-day plan, and Past lists Wed 2 Dec then Sat 28 Nov. When the device date becomes Fri 4 Dec, Then Thu 3 Dec moves to Past. When the no-day plan's session expires, Then it moves to Past, placed by its saved date.
 - **AT6** (R14) Given a saved live pair plan, When both have finished, Then the row shows "Results are in"; Given zero matches and the swap round started, Then the holder's row shows "Your turn" again while they have round-2 cards.
-- **AT7** (R21) Given a saved live plan, When the holder taps Open then "Open here" on the browser that holds the seat, Then the session opens with the view it shows that seat today, and the seat's secret is unchanged (another tab on that browser keeps working).
-- **AT8** (R21, R22, R26) Given a group of 4 with 3 joined where the holder's seat is on phone A and the holder has finished round 1, When the holder signs in on laptop B, taps Open then "Open here", Then laptop B shows the seat's done screen, and phone A on reload shows the join screen with the occasion; Given the same with a full group, Then phone A shows the full screen.
+- **AT7** (R21) Given a saved live plan, When the holder taps Open, Then the confirmation "Open this plan here? If it's open on another phone or browser, it moves here and stops working there." shows with "Open here" and "Cancel", on every Open; When they tap Cancel, Then it closes, no move code is created and nothing changes. When they tap Open then "Open here" on the browser that holds the seat, Then the session opens with the view it shows that seat today, and the seat's secret is unchanged (another tab on that browser keeps working).
+- **AT8** (R21, R22, R26) Given a group of 4 with 3 joined where the holder's seat is on phone A and the holder has finished round 1, When the holder signs in on laptop B, taps Open then "Open here", Then laptop B shows the seat's done screen, and phone A on reload shows the moved screen: the occasion, "This plan is now open on another phone or browser." and "Start a plan", with no join button. Given the same with a full group, Then phone A's moved screen is byte-identical to the open-seats one.
 - **AT9** (R17) Given a saved live Upcoming plan of 4 with 2 joined, Then the row offers Invite, and the copied link and share text equal those of the session's share screen. Given the session fills up, Then Invite is gone on the next load. Given a solo plan, a full pair or a Past plan, Then there is no Invite.
 - **AT10** (R18) Given a saved live plan, When the holder taps Remove, Then it leaves the list with "Removed from My Plans. The plan itself isn't affected.", the session and every participant's view are unchanged, and tapping Save on the session again saves it anew. Given an ended plan, When the holder taps Remove, Then "Remove this plan? You can't get it back." asks first; Cancel keeps it, Remove deletes the saved plan and its snapshot.
 - **AT11** (R19) Given a holder with no saved plans, Then My Plans shows the empty state and a link to `/`.
@@ -245,7 +245,7 @@ Abuse scenarios considered:
 - **AT17** (R5, R11) Given someone who has only the session link (no seat cookie), When they try to start a save (crafted request), Then no save code is created and nothing is saved.
 - **AT18** (R8) Given a seat saved to account A, When account B (same browser, later) completes a save for that seat, Then nothing is saved and B sees the generic failure, with no mention of another account. Given A saves again, Then "Already in My Plans." and still one row.
 - **AT19** (R23, R27) Given A's saved plan, When account B (signed in, no saved plan for that seat) crafts a request to start a move for it, Then no move code is created. Given a browser with no move cookie, or a forged one, When it requests the session's move route, Then nothing moves and it sees what the link shows it today.
-- **AT20** (R24) Given laptop B already holds guest seat 3 in a session, When the holder of seat 2 taps "Open here" on laptop B, Then seat 2 doesn't move, seat 2's original browser keeps it, laptop B opens as seat 3 with "This browser already has its own place in this plan."
+- **AT20** (R24) Given laptop B already holds guest seat 3 in a session, When the holder of seat 2 taps "Open here" on laptop B, Then seat 2 doesn't move, seat 2's original browser keeps it, laptop B opens as seat 3 with "This browser already has its own place in this plan.", and the move code is used up. Given laptop B instead holds only a replaced secret of seat 3 (seat 3 moved away earlier), Then seat 2 moves to laptop B and seat 3 is unaffected on its current browser.
 
 **Limits and boundaries**
 - **AT21** (R5, R7) Given a save code created at 12:00:00, When it is used signed in at 12:09:59, Then the plan is saved; When a second code from 12:00:00 is used at 12:10:01, Then nothing is saved and the generic failure shows.
@@ -255,7 +255,7 @@ Abuse scenarios considered:
 - **AT25** (R25) Given a seat, When 5 moves are started within an hour, Then all 5 work; When a 6th is started inside that hour, Then My Plans shows "Too many tries. Try again in a while." and no code is created.
 - **AT26** (R16) Given an account, When Show matches and Try again are tapped 20 times within an hour, Then 20 detail requests reach Google; the 21st shows "Too many tries. Try again in a while." and makes no Google request.
 - **AT27** (R13, R15, R21, R30) Given a saved plan whose session expires at 18:00, When My Plans loads at 17:59, Then the live row shows with Open; at 18:00, Then it is a Past row from the snapshot with no Open; a move started at 17:59:30 and redeemed at 18:00:05 moves nothing. When the daily cleanup deletes the session, Then the seat link is gone and the saved plan remains.
-- **AT28** (R32) Given an unused save code older than 10 minutes and an unused move code older than 60 seconds, When the daily cleanup runs, Then both are deleted; Given used codes, Then they no longer exist; Given a session deleted with unused codes, Then the codes are gone with it.
+- **AT28** (R32, R37) Given an unused save code older than 10 minutes and an unused move code older than 60 seconds, When the daily cleanup runs, Then both are deleted; Given used codes, Then they no longer exist; Given a session deleted with unused codes and moved markers, Then the codes and markers are gone with it. Given a live session with a 6-day-old moved marker, When the daily cleanup runs, Then the marker remains.
 
 **Deletion and retention**
 - **AT29** (R31, R33) Given a holder with 3 saved plans (2 live, 1 ended) who is also an active participant, When they delete their account, Then all 3 saved plans and snapshots are gone in the same operation, the sessions, seats and swipes are unchanged, and they can still continue on their device. Given deletion fails, Then the saved plans and account remain (accounts AT38).
@@ -263,15 +263,23 @@ Abuse scenarios considered:
 - **AT31** (R28) Given a saved places plan after its session is deleted, When the account-owned records are inspected, Then they hold only the user ID, saved time, occasion, day, time window, group size and the match IDs, and no area text, place name, Google content other than place IDs, count, near-miss, swipe, pick, free text, session code or other participant's ID.
 
 **Privacy, abuse and failure**
-- **AT32** (R10, R29, R34) Given a pair where one participant saved the plan and one didn't, When each views every session screen, poll and swipe reply before and after the save, after a move, and at the last finisher's swipe that records the snapshot, Then the other participant's responses are identical, and the saver's differ only by their own hand-off into the account area.
+- **AT32** (R10, R29, R34) Given a pair where one participant saved the plan and one didn't, When each views every session screen, poll and swipe reply before and after the save, after a move, and at the last finisher's swipe that records the snapshot, Then the other participant's responses are identical, and the saver's differ only by their own hand-off into the account area and, after a move, the moved screen on the browser the seat left.
 - **AT33** (R14) Given a live group of 5 with 3 finished, Then the row shows no count, names, matches or near-misses; Given results with 2 matches, Then the live row still shows only "Results are in".
 - **AT34** (R16, R20) Given a holder with saved places plans, When My Plans loads, Then no Google Places, Place Details, photo or OpenAI request is made; When they tap Show matches on one ended plan, Then only Place Details requests for that plan's place IDs are made, with no photo or hours fields, and nothing from them is stored or logged.
 - **AT35** (R35, R36) Given production analytics, When the holder opens My Plans, saves, moves and removes plans, Then only the page view `/account/plans` (and the masked `/s/[code]` page view) is sent, with no query, fragment, code or custom event; the page response is `private, no-store`; hovering the landing link or the nav makes no request to `/account/plans`; server logs carry only the fixed event names with no code, seat, account ID or place ID.
 - **AT36** (R5, R23) Given a save and a move in progress, When the URLs visited (history, Vercel request logs) are inspected, Then no save code, move code or seat secret appears in any URL, and no session code appears in any account-area URL.
 - **AT37** (R36) Given the database is unreachable, When the holder opens My Plans, Then "We couldn't load your plans. Try again." (proposed copy) shows with no data and `my_plans_load_failed` is logged; When a save fails, Then nothing is saved, the generic failure shows and `my_plans_save_failed` is logged; When a move fails, Then the seat stays on its old browser, My Plans shows "That didn't work. Try again." (proposed copy) and `my_plans_move_failed` is logged; When recording a snapshot fails, Then the last finisher's response is unchanged and `my_plans_snapshot_failed` is logged.
-- **AT38** (R22, R26) Given the holder's seat on phone A at card 3 of 5 with 2 swipes saved, When the seat moves to laptop B and phone A then swipes card 3, Then that swipe is refused, phone A shows the visitor view, the 2 saved swipes remain, and laptop B shows card 3.
+- **AT38** (R22, R26) Given the holder's seat on phone A at card 3 of 5 with 2 swipes saved, When the seat moves to laptop B and phone A then swipes card 3, Then that swipe is refused and not saved, no live match is computed for it, phone A shows the moved screen, the 2 saved swipes remain, and laptop B shows card 3.
 - **AT39** (R16, R36) Given Google Place Details fails for one place in Show matches, Then that row shows the couldn't-load state with "Try again", the others show normally, and `my_plans_matches_failed` is logged with no place ID.
 - **AT40** (R22) Given a group of 4 with 3 joined and 1 finished, When a seat moves, Then every participant's joined and finished counts and views are unchanged, and the group still has 1 open seat.
+
+**Moved screen (old browser)**
+- **AT41** (R26, R37) Given a seat moved from phone A in a group of 4 with 3 joined, When phone A submits a crafted join request, Then it is refused, no participant is created, the group still has 1 open seat, and phone A sees the moved screen. Given phone A's moved screen, Then it contains the occasion and the moved line only: no join button, share controls, Save button, summary line, area, day, time, status, count, results, place card, and no word "account", "sign in" or "My Plans".
+- **AT42** (R37) Given a browser with no participant cookie, and a browser with a cookie matching no current or replaced secret of the session, When each opens the link while seats are open and when full, Then they see the join and full screens byte-identical to today, with no moved line.
+- **AT43** (R26) Given phone A on the done screen (polling), on the places waiting screen, and on "getting your cards ready" when its seat moves, Then its next poll returns the moved screen and polling stops. Given phone A on picks, When it submits picks after the move, Then they are refused, not saved, and the moved screen shows. Given phone A requests a card or photo of the session after the move, Then it is refused as for a visitor.
+- **AT44** (R26, R37) Given a seat moved from phone A, When the session expires, Then phone A sees the expired screen; When the session is deleted, Then phone A sees the not-found screen.
+- **AT45** (R37) Given a seat moved from phone A to laptop B and then back to phone A, Then phone A (with a fresh secret) sees the seat as today and laptop B sees the moved screen. Given a seat moved A to B to C, Then both A and B see the moved screen and C holds the seat.
+- **AT46** (R26, R34, R37) Given the source, When scanned, Then the moved marker is read and written only in session code, `resolveView` returns `moved` only for a cookie that matches a replaced secret of that session and no current secret, and the moved screen imports nothing from account modules.
 
 ### Traceability
 | Requirement | Acceptance tests |
@@ -301,7 +309,7 @@ Abuse scenarios considered:
 | R23 | AT19, AT24, AT36 |
 | R24 | AT20 |
 | R25 | AT25 |
-| R26 | AT8, AT38 |
+| R26 | AT8, AT38, AT41, AT43, AT44, AT45, AT46 |
 | R27 | AT19, AT24 |
 | R28 | AT31 |
 | R29 | AT13, AT32 |
@@ -309,9 +317,10 @@ Abuse scenarios considered:
 | R31 | AT29, AT30 |
 | R32 | AT28 |
 | R33 | AT29 |
-| R34 | AT16, AT32 |
+| R34 | AT16, AT32, AT46 |
 | R35 | AT35 |
 | R36 | AT35, AT37, AT39 |
+| R37 | AT20, AT28, AT41, AT42, AT44, AT45, AT46 |
 
 ## Proposed copy
 - Session screens, button (secondary): "Save to My Plans". It never says "account" or "sign in".
@@ -323,6 +332,7 @@ Abuse scenarios considered:
 - Live row buttons: "Open", "Invite", "Remove".
 - Open confirmation: "Open this plan here? If it's open on another phone or browser, it moves here and stops working there." Buttons: "Open here", "Cancel".
 - On the session link, when the browser already has a different seat: "This browser already has its own place in this plan."
+- Moved screen (session link, old browser only): the occasion as on the join screen, then "This plan is now open on another phone or browser." Link: "Start a plan". No other text or button.
 - Ended row: "Show matches" / "No matches this time." / "This plan ended before everyone finished." Button: "Remove".
 - Remove confirmation (ended rows only): "Remove this plan? You can't get it back." Buttons: "Remove", "Cancel".
 - Empty state: "No saved plans yet. Tap Save to My Plans in any plan you're in." Link: "Start a plan".
@@ -332,32 +342,20 @@ Abuse scenarios considered:
 - **A4:** "Today" is the holder's device date, matching the Which day? step (planner R28). A live plan with no stored day counts as Upcoming until its session ends.
 - **A6:** A seat can be saved to at most one account, and the first account wins (R8). On a shared device that is whoever saved first.
 - **A7:** Remove on a live plan has no confirmation and no undo, since Save restores it. Remove on an ended plan asks first, since it can't be restored.
-- **A9:** "Open" always asks for confirmation before moving, because the account area can't tell which browser holds the seat (the seat cookie is never sent to it), and a silent move would cut off the person's phone mid-swipe. On the browser that already holds the seat the confirmation is one extra tap. Open question 1.
-- **A10:** Matches are recorded at save if results are already final, otherwise when results become final, after the last finisher's response (R29). This adds a write to the session's finishing step, which never reads the sign-in and never changes a response. Open question 4.
-- **A11:** A browser that already holds a different seat in the same session keeps it and the move is refused (R24), so a move never orphans a seat. Open question 5.
 - **A13:** Show matches shows no photos (the photo route only serves a session's participants, and the session is gone) and is capped at 20 Google requests per account per hour (R16).
 - **A14:** A move code lasts 60 seconds, since the hand-off from My Plans to the session link is one immediate redirect with no sign-in step in between (unlike the save code's 10 minutes).
+- **A15:** The moved screen has no join button, and a join from a browser holding a replaced secret is refused (R26), so the person whose seat moved can't take a second seat by tapping Join on their old browser. It also hides whether seats are open, so it shows less than a visitor sees. A different person sharing that old browser can't join from it either until its cookie is gone. Open question 1.
+- **A16:** Moved markers are kept until the session is deleted (at most 7 days plus up to a day), so the old browser keeps seeing the moved screen for as long as the link works. They hold only the session reference and a hash of a dead secret. Open question 2.
 
 ## Open questions
-1. **Should "Open" ask before moving the seat?** The account area can't tell whether this browser already holds the seat, so every Open may move it.
-   - (a) **Recommended:** always confirm on My Plans ("Open this plan here? If it's open on another phone or browser, it moves here and stops working there."). One extra tap, existing components, no new session screen.
-   - (b) No confirmation: Open moves straight away. Fastest, but a tap on a shared laptop silently cuts off the phone, mid-swipe if unlucky.
-   - (c) Confirm on the session link, only when this browser doesn't already hold the seat. No extra tap on the seat's own browser, but it adds a new session screen.
-2. **Should the old browser be told its seat moved?** D4 says it sees only what a visitor sees. For safety, that means someone with access to the account can take over a seat, and the person sees only a join or full screen with no reason.
-   - (a) **Recommended:** keep D4: the visitor view, nothing else. Simplest, and reveals nothing to anyone else holding the link.
-   - (b) Add one line above the visitor view on that browser only: "This plan is now open on another phone or browser." It helps the person notice a takeover, but needs a session screen that recognises a replaced secret.
-3. **Owner and seat moves for password testers.** With D6 the owner can sign in as a password tester, so the owner can also move a tester's seat, see that seat's results and swipe as them.
-   - (a) **Recommended:** accept for beta with D6, tell testers that too, and add it to the before-leaving-beta list. The owner can already change any of this in the database.
-   - (b) Offer "Open here" only to Google accounts; password testers get the old plain link.
-   - (c) Hold "Open here" until password accounts are retired or "Change password" exists.
-4. **When are the matches recorded in the snapshot?**
-   - (a) **Recommended:** at save if results are already final, otherwise right after the last person finishes, for every saved seat of that session. A saved plan always gets its matches before deletion; adds one write after the last finisher's response.
-   - (b) Only when the holder opens My Plans or the results screen after results are final. No change to the finishing step, but a holder who doesn't look in time keeps no matches.
-   - (c) By the daily cleanup just before it deletes the session. One place, but the match rule would have to run inside the cleanup job.
-5. **What if the browser already holds a different seat in the same plan?** This happens on a shared device where two people joined.
-   - (a) **Recommended:** refuse the move and open that browser's own seat, with "This browser already has its own place in this plan." Nobody loses a seat.
-   - (b) Move anyway, replacing the other seat's cookie. That other seat is then lost to every device.
+1. **Can the browser a seat moved away from join the plan again?** The moved screen (D9) could offer Join while seats are open, like the join screen does.
+   - (a) **Recommended:** no join button, and a join from that browser is refused (A15). The person can't become two seats by accident, and the screen reveals nothing about open seats. Someone else sharing that browser can join only after clearing its cookies.
+   - (b) Show the moved line above the normal join or full screen, Join included. Matches what any visitor can do, but the same person can take a second seat with one tap, and the screen shows whether seats are open.
+2. **How long does the old browser keep seeing the moved screen?**
+   - (a) **Recommended:** until the session is deleted, by keeping the replaced secret's hash with the session (A16). Consistent for the link's whole life; holds only a hash of a dead secret.
+   - (b) For 24 hours after the move, then it sees the visitor screens. Shorter-lived marker, but the screen changes meaning partway through and adds a time-based purge.
 
 ## History
 - 2026-11-26 draft written (GitHub issue #18).
 - 2026-11-27 revised with the user's answers (D1–D7): Past keeps an account-owned snapshot kept until removed (new principle 1 and 5 exception wording); "Open here" moves the seat with a one-time move code; save code, invite, roles, owner access and location confirmed as drafted. Requirements and acceptance tests renumbered (R1–R36, AT1–AT40). Old assumptions A1, A2, A3, A5 and A8 became decisions; new assumptions A9–A14; new open questions 1–5.
+- 2026-11-27 revised with the user's second-round answers (D8–D12): Open always confirms on My Plans (D8); the old browser sees a new moved screen instead of the visitor view, amending D4 (D9; R26 rewritten, new R37 for moved markers); owner moving password testers' seats accepted for beta (D10); matches recorded when results are final (D11); a shared browser keeps its own seat (D12). Assumptions A9–A11 became decisions; new assumptions A15–A16; new acceptance tests AT41–AT46; AT7, AT8, AT20, AT28, AT32, AT38 updated; principle 1, 4, 5 and 6 review and exception wording updated. Open questions 1–5 answered; new open questions 1–2.
