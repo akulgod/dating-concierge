@@ -30,7 +30,9 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const env = accountEnv();
     // Starts nothing on a non-canonical host; the person signs in from the canonical page.
-    const canonical = env.available ? canonicalAccountUrl(request.url, env.siteUrl) : null;
+    const canonical = env.available
+      ? canonicalAccountUrl(request.url, env.siteUrl, next === "plans" ? PLANS_PATH : ACCOUNT_PATH)
+      : null;
     if (canonical !== null) return to(canonical);
     const r = await handleGoogleStart({
       available: env.available,

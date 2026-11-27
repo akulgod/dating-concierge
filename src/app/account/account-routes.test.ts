@@ -49,7 +49,7 @@ describe("account routes, actions and headers", () => {
   });
 
   it("start sends other hosts to the canonical account page before starting", () => {
-    const i = start.indexOf("canonicalAccountUrl(request.url, env.siteUrl)");
+    const i = start.indexOf('canonicalAccountUrl(request.url, env.siteUrl, next === "plans" ? PLANS_PATH : ACCOUNT_PATH)');
     expect(i).toBeGreaterThan(-1);
     expect(i).toBeLessThan(start.indexOf("handleGoogleStart({"));
   });

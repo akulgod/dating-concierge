@@ -77,13 +77,18 @@ export function failurePadMs(startedAt: number, now: number): number {
 }
 
 // The PKCE verifier cookie lives on the host that starts Google sign-in, and the callback always
-// returns to the site URL. On any other host, send the browser to the canonical account page first.
-export function canonicalAccountUrl(requestUrl: string, siteUrl: string | undefined): string | null {
+// returns to the site URL. On any other host, send the browser to the same account page on the
+// canonical host first (the account page, or My Plans when sign-in started there).
+export function canonicalAccountUrl(
+  requestUrl: string,
+  siteUrl: string | undefined,
+  page: typeof ACCOUNT_PATH | "/account/plans" = ACCOUNT_PATH,
+): string | null {
   if (!siteUrl) return null;
   try {
     const site = new URL(siteUrl);
     if (new URL(requestUrl).origin === site.origin) return null;
-    return new URL(ACCOUNT_PATH, site.origin).toString();
+    return new URL(page, site.origin).toString();
   } catch {
     return null;
   }

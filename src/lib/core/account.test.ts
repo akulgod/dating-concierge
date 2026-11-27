@@ -54,6 +54,10 @@ describe("canonicalAccountUrl", () => {
     expect(canonicalAccountUrl("http://app.example.invalid/account/google", SITE)).toBe(`${SITE}/account`);
     expect(canonicalAccountUrl("http://127.0.0.1:3000/account/google", "http://localhost:3000")).toBe("http://localhost:3000/account");
   });
+  it("My Plans when sign-in started there", () => {
+    expect(canonicalAccountUrl("https://alias.example.invalid/account/google", SITE, "/account/plans")).toBe(`${SITE}/account/plans`);
+    expect(canonicalAccountUrl(`${SITE}/account/google`, SITE, "/account/plans")).toBeNull();
+  });
 });
 
 describe("shouldClearNotice", () => {
