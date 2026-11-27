@@ -12,7 +12,7 @@ describe("landing shell", () => {
     for (const n of [
       '<LandingShell nav={<AppNav current="/" />}>',
       "</LandingShell>",
-      '<SetupLauncher label="Start" variant="primary">',
+      '<SetupLauncher label="Start" variant="primary" after={<MyPlansLink />}>',
       'emoji="🎲"',
       "title=\"Can't decide what to do?\"",
       'subtitle="Swipe it out."',
@@ -21,6 +21,18 @@ describe("landing shell", () => {
       expect(page).toContain(n);
     expect(page.indexOf("<LandingShell")).toBeLessThan(page.indexOf("<main"));
     expect(page.indexOf("</main>")).toBeLessThan(page.indexOf("</LandingShell>"));
+  });
+
+  it("the My Plans link sits below Start", () => {
+    expect(page).toContain('<SetupLauncher label="Start" variant="primary" after={<MyPlansLink />}>');
+    expect(flow).toMatch(/<\/Button>\s*\{after\}\s*<\/>/);
+  });
+
+  it("the link is plain, static and never prefetched", () => {
+    const link = read("src/app/shell/my-plans-link.tsx");
+    for (const n of ["href={PLANS_PATH}", "prefetch={false}", ">My Plans<", "min-h-12"]) expect(link).toContain(n);
+    for (const n of ['"use client"', "cookies(", "headers(", "@/lib/auth", "onClick"]) expect(link).not.toContain(n);
+    expect(link).not.toMatch(/\buse[A-Z]/);
   });
 
   it("no separate Account link", () => {

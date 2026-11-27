@@ -64,9 +64,13 @@ describe("accounts separation scans", () => {
   it("R37: no account data to OpenAI or Google Places", () => {
     expect(hits([...dir("src/lib/llm"), ...dir("src/lib/places")], ["@/lib/auth", "@/lib/core/account", "@/lib/flows/account"])).toEqual([]);
   });
-  it("the landing page is static and reaches the account only through the nav", () => {
+  it("the landing page is static and reaches the account only through the nav and the My Plans link", () => {
     const page = one("src/app/page.tsx");
     expect(page.text).toContain('<AppNav current="/" />');
+    expect(page.text).toContain("<MyPlansLink />");
+    const link = one("src/app/shell/my-plans-link.tsx");
+    expect(link.text).toContain("prefetch={false}");
+    expect(link.text).toMatch(/import \{[^}]*PLANS_PATH[^}]*\} from "@\/lib\/core\/my-plans"/);
     for (const n of ['href="/account"', ">Account<", "next/link", "Account"]) expect(page.text).not.toContain(n);
     expect(hits([page], ["next/headers", "cookies(", "@/lib/auth", '"use client"'])).toEqual([]);
     expect(NAV_ITEMS).toContainEqual(expect.objectContaining({ href: "/account", label: "My account" }));

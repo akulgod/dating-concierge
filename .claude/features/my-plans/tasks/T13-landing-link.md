@@ -1,7 +1,7 @@
 # T13: My Plans link on the landing page
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03, T09
 Covers: AT4, AT35 (landing link not prefetched)
@@ -49,3 +49,4 @@ Manual (for the PR): M5: `curl -s http://localhost:3000/ -o a.html`; sign in on 
 - A Plans hub screen (spec Later). Any nav change.
 
 ## Notes / blocked reason
+Build: / stays static. M5 (curl diff with cookies, hover prefetch) not run: manual for the PR.
