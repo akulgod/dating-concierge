@@ -1,7 +1,7 @@
 # T09: Proxy and the save redemption route
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08
 Covers: AT1, AT3, AT21, AT22 (route part), AT36, AT50
@@ -63,3 +63,4 @@ Manual (for the PR, after T11): M1 and M3 from `plan.md`.
 - Where sign-in lands afterwards (T10). The My Plans page (T11).
 
 ## Notes / blocked reason
+No deviations. The route wraps the whole body in one try (a throw leaves the save cookie and still redirects).

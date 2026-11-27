@@ -75,9 +75,9 @@ describe("accounts separation scans", () => {
   it("AT5: session screens don't know about accounts", () => {
     expect(hits(dir("src/app/s"), ["sign in", "signed in", "sign-in", "account"], true)).toEqual([]);
   });
-  it("A2: one proxy, only for the account page and My interests", () => {
+  it("A2: one proxy, only for the account page, My interests and My Plans", () => {
     expect(existsSync(join(ROOT, "src/middleware.ts"))).toBe(false);
-    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account",\s*"\/account\/interests"\]/);
+    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account",\s*"\/account\/interests",\s*"\/account\/plans"\]/);
   });
   it("my-interests R16/AT19/AT20: session code never reads interests", () => {
     expect(

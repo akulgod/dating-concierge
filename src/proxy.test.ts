@@ -43,6 +43,9 @@ describe("proxy matcher", () => {
       "/area-suggestions",
       "/account/google",
       "/account/google/callback?code=x",
+      "/account/plans/save",
+      "/account/plans/x",
+      "/account/plansx",
       "/accounts",
       "/accountx",
       "/_next/static/chunk.js",
@@ -51,8 +54,12 @@ describe("proxy matcher", () => {
     }
   });
 
-  it("matcher is exactly the account page and My interests", () => {
-    expect(config.matcher).toEqual(["/account", "/account/interests"]);
+  it("matcher is exactly the account page, My interests and My Plans", () => {
+    expect(config.matcher).toEqual(["/account", "/account/interests", "/account/plans"]);
+  });
+
+  it("runs on My Plans", () => {
+    expect(matches("/account/plans")).toBe(true);
   });
 });
 
@@ -134,6 +141,16 @@ describe("proxy clears the notice once shown", () => {
     stubAvailable();
     const res = await proxy(new NextRequest("http://localhost/account/interests", { headers: { cookie: "acct_notice=deleted" } }));
     expect(res.headers.get("set-cookie") ?? "").not.toContain("acct_notice");
+  });
+
+  it("a My Plans load expires the notice", async () => {
+    stubAvailable();
+    const res = await proxy(new NextRequest("http://localhost/account/plans", { headers: { cookie: "acct_notice=plan_saved" } }));
+    const sc = res.headers.get("set-cookie") ?? "";
+    expect(sc).toMatch(/acct_notice=;/);
+    expect(sc).toMatch(/Max-Age=0/i);
+    const post = await proxy(new NextRequest("http://localhost/account/plans", { method: "POST", headers: { cookie: "acct_notice=plan_saved" } }));
+    expect(post.headers.get("set-cookie") ?? "").not.toContain("acct_notice");
   });
 
   it("a Server Action POST leaves it", async () => {
