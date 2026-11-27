@@ -104,6 +104,6 @@ export async function handleSaveRedeem(deps: {
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- Routes, proxy, page and UI (T09–T11). Show matches flows (T12). Moving seats (T19).
+- Routes, proxy, page and UI (T09–T11). Show matches flows (T12). Moving seats (T18).
 
 ## Notes / blocked reason

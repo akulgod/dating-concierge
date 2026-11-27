@@ -1,9 +1,9 @@
-# T18: Move redemption route
+# T17: Move redemption route
 
-Feature: my-plans (PR 2, branch `feat/my-plans-move`)
+Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: opus
-Depends on: T15, T03
+Depends on: T14, T03
 Covers: AT7 (same browser), AT8, AT19 (forged/absent cookie), AT20, AT24 (route part), AT27, AT36
 
 Why opus: this is the only code that replaces a seat's secret. The order of the cookie reads, the database call and the cookie writes decides whether a failure can strand a seat, and Route Handler cookie behaviour under Cache Components (Set-Cookie on a 303, path-scoped cookies, the move cookie always cleared) needs care beyond the spec below.
@@ -15,7 +15,7 @@ Why opus: this is the only code that replaces a seat's secret. The order of the 
 - `CLAUDE.md` (participant cookie `p_<sessionId>` with path `/s/<code>`; "Cookies can only be set in Server Actions or Route Handlers"; Route Handlers under Cache Components set `private, no-store` themselves; `redirect()` outside try/catch)
 - `src/lib/participant.ts`, `src/lib/core/token.ts`, `src/lib/core/code.ts` (`isValidCode`)
 - `src/app/s/[code]/card/[card]/route.ts` (a session Route Handler), `src/app/account/google/callback/route.ts` (303 with cookies)
-- `src/lib/core/plan-handoff.ts` (`moveCookieName`, `ownSeatPath`), T15's `redeem_seat_move`
+- `src/lib/core/plan-handoff.ts` (`moveCookieName`, `ownSeatPath`), T14's `redeem_seat_move`
 - `next.config.ts` (`/s/:code/:path*` headers)
 
 ## Design (copied from plan.md)
@@ -94,15 +94,15 @@ Source checks (same file):
 - `open/route.ts` exports only `GET`, contains `status: 303`, `"private, no-store"`, `"no-referrer"`, no `searchParams`, no `@/lib/auth`, no `account`.
 - `participant.ts`: `clearMoveCookie` uses `path: \`/s/${session.code}\`` and `maxAge: 0`; `readMoveToken` uses `isWellFormedToken`.
 
-Manual (for the PR): step 3 above; M13, M14, M15 after T19.
+Manual (for the PR): step 3 above; M13, M14, M15 after T18.
 
 ## Done when
 - [ ] `npm run check` passes
 - [ ] The vitest command in Steps passes; `npm test` and `npm run build` pass
-- [ ] One commit on the feature branch: `T18: Move redemption route`
+- [ ] One commit on the feature branch: `T17: Move redemption route`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- Creating move codes and the Open UI (T19). The moved screen (T17).
+- Creating move codes and the Open UI (T18). The moved screen (T16).
 
 ## Notes / blocked reason

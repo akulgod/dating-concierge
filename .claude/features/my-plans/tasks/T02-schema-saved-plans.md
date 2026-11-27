@@ -100,6 +100,6 @@ Functions (all `security invoker set search_path = ''`, `revoke execute from pub
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- TypeScript data layer (T05, T08). The move functions and `moved_tokens` (T15).
+- TypeScript data layer (T05, T08). The move functions and `moved_tokens` (T14).
 
 ## Notes / blocked reason

@@ -1,6 +1,6 @@
-# T15: Schema: moved markers and move codes
+# T14: Schema: moved markers and move codes
 
-Feature: my-plans (PR 2, branch `feat/my-plans-move`)
+Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02
@@ -73,10 +73,10 @@ Comment: hashes of replaced seat tokens; a browser still holding one sees the mo
 - [ ] `npm run check` passes
 - [ ] `npm run db:test` passes
 - [ ] `src/lib/database.types.ts` regenerated and committed
-- [ ] One commit on the feature branch: `T15: Schema: moved markers and move codes`
+- [ ] One commit on the feature branch: `T14: Schema: moved markers and move codes`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- TypeScript callers (T17, T18, T19).
+- TypeScript callers (T16, T17, T18).
 
 ## Notes / blocked reason

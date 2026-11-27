@@ -1,9 +1,9 @@
-# T17: Moved screen and own-seat notice
+# T16: Moved screen and own-seat notice
 
-Feature: my-plans (PR 2, branch `feat/my-plans-move`)
+Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T15, T16, T03
+Depends on: T03, T05, T14, T15
 Covers: AT8, AT20 (notice), AT32 (moved only for that browser), AT38, AT41, AT42, AT43, AT44
 
 ## Goal
@@ -12,7 +12,7 @@ The session link shows the moved screen to a browser whose cookie matches only a
 ## Context to read first
 - `CLAUDE.md` (`loadSessionView` is the shared gate; `/s/[code]/page.tsx` only switches on the view; views live in their own files; "The view streams in after the first HTML")
 - `src/lib/session-view.ts`, `src/lib/db/sessions.ts`, `src/app/s/[code]/page.tsx`, `src/app/s/[code]/views/join.tsx` (occasion markup to copy), `views/ui.tsx`
-- `src/lib/core/view.ts` (T16 `callerMoved`, `moved`), `src/lib/core/plan-handoff.ts` (`OWN_SEAT_PARAM`, `OWN_SEAT_VALUE`)
+- `src/lib/core/view.ts` (T15 `callerMoved`, `moved`), `src/lib/core/plan-handoff.ts` (`OWN_SEAT_PARAM`, `OWN_SEAT_VALUE`)
 - `src/app/accounts-separation.test.ts` (no "account" under `src/app/s`)
 
 ## Design (copied from plan.md)
@@ -40,7 +40,7 @@ The session link shows the moved screen to a browser whose cookie matches only a
 ## Steps
 1. Write `moved-copy.test.ts`; see it fail.
 2. Implement; `npx vitest run src/app/s src/lib src/app/accounts-separation.test.ts`; `npm run check`; `npm run build`.
-3. Manual checks M14–M17 and M19 need T18 and T19; list them in the PR. A quick local check now: with psql, insert a `moved_tokens` row for a session and set that hash's raw token as `p_<sessionId>` in a browser (CLAUDE.md "Manual testing without the UI") → the link shows the moved screen.
+3. Manual checks M14–M17 and M19 need T17 and T18; list them in the PR. A quick local check now: with psql, insert a `moved_tokens` row for a session and set that hash's raw token as `p_<sessionId>` in a browser (CLAUDE.md "Manual testing without the UI") → the link shows the moved screen.
 
 ## Tests
 `src/app/s/[code]/views/moved-copy.test.ts` (source reads; plain names):
@@ -51,15 +51,15 @@ The session link shows the moved screen to a browser whose cookie matches only a
 - "the marker lives in session code": `moved_tokens` appears in `src/lib/db/sessions.ts` and in no file under `src/app/account`, `src/lib/auth`, `src/lib/flows/my-plans*`, `src/lib/db/my-plans.ts`.
 - Existing: `accounts-separation.test.ts`, `setup-summary.test.ts`, `group-copy.test.ts`, `places-copy.test.ts` pass.
 
-Unit coverage of the rule is in T16; the existing `record-swipe.test.ts` case "a refused swipe" (view not `swipe` → `not_allowed`, nothing inserted, no match read) covers the swipe refusal, and `SwipeDeck` already refreshes on `not_allowed`.
+Unit coverage of the rule is in T15; the existing `record-swipe.test.ts` case "a refused swipe" (view not `swipe` → `not_allowed`, nothing inserted, no match read) covers the swipe refusal, and `SwipeDeck` already refreshes on `not_allowed`.
 
 ## Done when
 - [ ] `npm run check` passes
 - [ ] The vitest command in Steps passes; `npm test` and `npm run build` pass
-- [ ] One commit on the feature branch: `T17: Moved screen and own-seat notice`
+- [ ] One commit on the feature branch: `T16: Moved screen and own-seat notice`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- Creating markers (T18 via `redeem_seat_move`). Any change to join, picks, swipe, card or photo code (they already refuse a non-participant).
+- Creating markers (T17 via `redeem_seat_move`). Any change to join, picks, swipe, card or photo code (they already refuse a non-participant).
 
 ## Notes / blocked reason

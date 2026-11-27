@@ -76,6 +76,6 @@ Both tables: `enable row level security`, no policies, `revoke all … from anon
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- `saved_plans`, `redeem_plan_save`, the match-request limit (T02); `moved_tokens` and the move functions (T15). No TypeScript callers yet (T06).
+- `saved_plans`, `redeem_plan_save`, the match-request limit (T02); `moved_tokens` and the move functions (T14). No TypeScript callers yet (T06).
 
 ## Notes / blocked reason

@@ -1,9 +1,9 @@
-# T19: Open here on My Plans
+# T18: Open here on My Plans
 
-Feature: my-plans (PR 2, branch `feat/my-plans-move`)
+Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
-Depends on: T15, T18, T11
+Depends on: T12, T14, T17
 Covers: AT7, AT8, AT19 (account side), AT25, AT27 (no Open on past/ended), AT36, AT37 (move failure)
 
 ## Goal
@@ -13,7 +13,7 @@ Live rows on My Plans have "Open"; it always asks first, and "Open here" creates
 - `CLAUDE.md` (accounts: `getUser()` on every request; ref guards; design system buttons)
 - `src/app/account/plans/plans-view.tsx`, `actions.ts` (T11: `plansAction`, list-level `useActionState`)
 - `src/lib/flows/my-plans.ts` (`handleRemovePlan` pattern), `src/lib/db/my-plans.ts`, `src/lib/auth/my-plans.ts`
-- `src/lib/core/plan-handoff.ts` (`movePath`, `moveCookieName`, `MOVE_COOKIE_MAX_AGE_S`), `src/lib/core/my-plans.ts` (`PlansActionInputSchema`, `PlansActionState`), T15's `begin_seat_move`
+- `src/lib/core/plan-handoff.ts` (`movePath`, `moveCookieName`, `MOVE_COOKIE_MAX_AGE_S`), `src/lib/core/my-plans.ts` (`PlansActionInputSchema`, `PlansActionState`), T14's `begin_seat_move`
 - `src/lib/auth/env.ts` (`accountEnv().secure`)
 
 ## Design (copied from plan.md)
@@ -63,10 +63,10 @@ Manual (for the PR): M13, M14, M15, M16, M17, M19; and M11's move part.
 ## Done when
 - [ ] `npm run check` passes
 - [ ] The vitest command in Steps passes; `npm test` and `npm run build` pass
-- [ ] One commit on the feature branch: `T19: Open here on My Plans`
+- [ ] One commit on the feature branch: `T18: Open here on My Plans`
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- The redemption route (T18) and the moved screen (T17).
+- The redemption route (T17) and the moved screen (T16).
 
 ## Notes / blocked reason

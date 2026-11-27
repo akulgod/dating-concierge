@@ -84,6 +84,6 @@ Test names in plain words (no spec ids).
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- The `moved` view (T16). Any caller of these modules.
+- The `moved` view (T15). Any caller of these modules.
 
 ## Notes / blocked reason

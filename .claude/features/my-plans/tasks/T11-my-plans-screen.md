@@ -34,7 +34,7 @@ Covers: AT1, AT2, AT4 (Plans tab current), AT9, AT10, AT11, AT14 (signed out), A
   - Live row (`row.live`): `<p className="text-row-title text-ink">{row.title}</p>`, area `text-body-sm text-ink-muted` when non-null, status text ("Your turn" / "Waiting for the others" / "Results are in"); buttons: "Invite" (`SecondaryButton`, only when `inviteFor(row, section)` is non-null; toggles `<ShareControls code={invite} showStart={false} />` below the row), "Remove" (`SecondaryButton` submit, one tap).
   - Ended row: title; outcome text "No matches this time." (`none`) or "This plan ended before everyone finished." (`unfinished`); `matches` renders nothing extra yet (T12 adds Show matches); "Remove" → inline confirmation "Remove this plan? You can't get it back." with `DangerButton` "Remove" (submits) and `SecondaryButton` "Cancel" (closes).
   - No counts, names, ids other than the row id, or links to the session. Tokens-only classes.
-- `src/app/account/plans/actions.ts` (`"use server"`): `export async function plansAction(_prev: PlansActionState, formData: FormData): Promise<PlansActionState>`: `input = { op: formData.get("op"), id: formData.get("id") }`; `op === "remove"` → `r = await handleRemovePlan({ available: accountEnv().available, auth: await authPort(), remove: removeSavedPlan }, input)`; `signed_out` → `redirect(PLANS_PATH)`; `removed` → `refresh()` (from `next/cache`) then return `r`; otherwise return `r`. `op === "open"` → `{ kind: "failed" }` (wired in T19).
+- `src/app/account/plans/actions.ts` (`"use server"`): `export async function plansAction(_prev: PlansActionState, formData: FormData): Promise<PlansActionState>`: `input = { op: formData.get("op"), id: formData.get("id") }`; `op === "remove"` → `r = await handleRemovePlan({ available: accountEnv().available, auth: await authPort(), remove: removeSavedPlan }, input)`; `signed_out` → `redirect(PLANS_PATH)`; `removed` → `refresh()` (from `next/cache`) then return `r`; otherwise return `r`. `op === "open"` → `{ kind: "failed" }` (wired in T18).
 
 ## Files
 - Create: `src/app/account/plans/page.tsx`, `plans-view.tsx`, `actions.ts`, `load-failed.tsx`, `src/app/account/plans/plans-copy.test.ts`
@@ -68,6 +68,6 @@ Manual (for the PR): M1, M2, M5 step 3 (Plans tab current), M6, M7, M8, and M10'
 - [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
-- Show matches (T12); Open here (T19); the landing link (T13).
+- Show matches (T12); Open here (T18); the landing link (T13).
 
 ## Notes / blocked reason
