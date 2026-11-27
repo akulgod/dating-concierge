@@ -1,7 +1,7 @@
 # T17: Move redemption route
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus
 Depends on: T14, T03
 Covers: AT7 (same browser), AT8, AT19 (forged/absent cookie), AT20, AT24 (route part), AT27, AT36, AT50
@@ -97,12 +97,20 @@ Source checks (same file):
 Manual (for the PR): step 3 above; M13, M14, M15 after T18.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] The vitest command in Steps passes; `npm test` and `npm run build` pass
-- [ ] One commit on the feature branch: `T17: Move redemption route`
-- [ ] This file's `Status:` set to `done` (or `blocked` with the reason below)
+- [x] `npm run check` passes
+- [x] The vitest command in Steps passes; `npm test` and `npm run build` pass
+- [x] One commit on the feature branch: `T17: Move redemption route`
+- [x] This file's `Status:` set to `done` (or `blocked` with the reason below)
 
 ## Out of scope
 - Creating move codes and the Open UI (T18). The moved screen (T16).
 
 ## Notes / blocked reason
+- Built as designed. Files: `src/app/s/[code]/open/route.ts`, `src/lib/flows/seat-move.ts` (+ test), `src/lib/db/seat-move.ts`, `src/lib/participant.ts` (`setParticipantCookie` optional `maxAgeSeconds`, `readMoveToken`, `clearMoveCookie`). No files outside the list.
+- `redeemSeatMove` casts `callerHash as string` for the rpc because the generated types mark every argument non-null; the SQL accepts null (same pattern as `src/lib/db/picks.ts`).
+- Extra test: a session ending in under a second still gets a 1-second cookie (the `Math.max(1, …)` floor).
+- Next merges `cookies()` writes from a Route Handler into the returned `NextResponse.redirect` (`appendMutableCookies` in the app-route module), so both Set-Cookie headers ride on the 303.
+- Checked against `next start`: the route answers 303 with no-store. `next.config.ts`'s `/s/:code/:path*` header rule overrides the route's own headers, so the response carries `Referrer-Policy: same-origin` (not `no-referrer`) and the config's longer no-store Cache-Control, the same as the card and photo routes. The redirect target is our own session link, so nothing leaves the site either way. If `no-referrer` is wanted on the wire, that's a `next.config.ts` change for the re-plan.
+- Manual step 3 (both Set-Cookie headers with `Path=/s/<code>` and `HttpOnly` on a real move) not run: only Postgres was up in this VM (no REST API), and starting the full stack would stop the shared DB and overwrite `.env.local`. Left for the PR's manual checks, with M13 to M15 after T18.
+- If `setParticipant` itself threw after `moved`, the route redirects to `/` and the seat is on no browser until Open here is tapped again (the accepted recovery).
+
