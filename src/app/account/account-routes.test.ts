@@ -91,7 +91,7 @@ describe("account routes, actions and headers", () => {
     const returns = (actions.match(/return \{[^}]*\}/g) ?? []).map((s) => s.replace(/\s+/g, " "));
     expect(returns.length).toBeGreaterThan(0);
     for (const r of returns) {
-      expect(['return { failed: true }', 'return { kind: "failed" }', 'return { kind: "deleted", google }']).toContain(r);
+      expect(['return { failed: true }', 'return { failed: false, handoff: true }', 'return { kind: "failed" }', 'return { kind: "deleted", google }']).toContain(r);
     }
   });
 

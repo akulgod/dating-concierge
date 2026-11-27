@@ -17,6 +17,14 @@ describe("sign-in returns", () => {
     const body = s.slice(start, s.indexOf("export async function signOut("));
     expect(body).toContain("afterSignInPath({ pendingSave: await hasPendingSave(), next: formData.get(NEXT_FIELD) })");
     expect(body).not.toContain("redirect(ACCOUNT_PATH)");
+    // Next fetches a Server Action's redirect target on the server, so the save route's cookies
+    // would never reach the browser: the pending save goes back to the form, which loads it itself.
+    const handoff = body.indexOf("if (to === SAVE_HANDOFF_PATH) return { failed: false, handoff: true };");
+    expect(handoff).toBeGreaterThan(-1);
+    expect(handoff).toBeLessThan(body.indexOf("redirect(to)"));
+    expect(body.match(/redirect\(/g)).toHaveLength(1);
+    const form = read("views/password-form.tsx");
+    expect(form).toContain("if (state.handoff) window.location.assign(SAVE_HANDOFF_PATH);");
     expect(s.slice(s.indexOf("export async function signOut("))).toContain("redirect(ACCOUNT_PATH)");
   });
 
