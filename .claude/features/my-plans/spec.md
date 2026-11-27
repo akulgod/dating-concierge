@@ -24,10 +24,12 @@ Invites through saved friend profiles (#8) are under *Later*.
 
 ## Decisions (user, 2026-11-27, second round)
 - **D8 "Open" always confirms on My Plans before moving (Q1 option a).** "Open this plan here? If it's open on another phone or browser, it moves here and stops working there." with "Open here" and "Cancel". No new session screen for the confirmation. Replaces old Assumption A9.
-- **D9 The old browser is told its seat moved (Q2 option b; amends D4's "visitor view only").** That browser alone shows "This plan is now open on another phone or browser." The session side recognises a replaced secret by a hash kept until the session is deleted, and `resolveView` gains a `moved` view. What the screen shows and refuses is in R26 and R37 (Assumptions A15, A16). A browser without a cookie, or with an unrelated one, sees what it sees today.
+- **D9 The old browser is told its seat moved (Q2 option b; amends D4's "visitor view only").** That browser alone shows "This plan is now open on another phone or browser." The session side recognises a replaced secret by a hash kept until the session is deleted, and `resolveView` gains a `moved` view. What the screen shows and refuses is in R26 and R37 (D13, D14). A browser without a cookie, or with an unrelated one, sees what it sees today.
 - **D10 The owner moving password testers' seats is accepted for beta (Q3 option a).** With D6 the owner can sign in as a password tester, so the owner can also move a tester's seat, see that seat's results and swipe as them. Testers are told in person, and it goes on the before-leaving-beta legal review list.
 - **D11 Matches are recorded in the snapshot when results are final (Q4 option a).** At save if they already are, otherwise right after the last person finishes, for every saved seat of that session, after the response to the last finisher has been sent. Replaces old Assumption A10.
 - **D12 A shared browser refuses the move and opens its own seat (Q5 option a).** If this browser already holds a different seat in the same plan, nothing moves, the browser's own seat opens, and it shows "This browser already has its own place in this plan." Replaces old Assumption A11.
+- **D13 The browser a seat moved away from can't join again (Q1 option a).** The moved screen has no join button, and a join from a browser holding a replaced secret is refused (R26). The person can't become two seats by accident, and the screen hides whether seats are open. Someone else sharing that browser can join only once its cookie is gone. Replaces old D13.
+- **D14 The moved screen lasts until the session is deleted (Q2 option a).** Moved markers are kept until the session is deleted (at most 7 days plus up to a day), holding only the session reference and a hash of a dead secret, so the old browser's screen stays consistent for the link's whole life. No time-based purge. Replaces old D14.
 
 ## Problem & users
 - **Creator:** creates a plan, shares the link, and today has to keep the link somewhere (a chat, browser history) to find the plan again. Nothing lists the plans they started, and a week later nothing of the plan is left.
@@ -138,7 +140,7 @@ What goes wrong today: plans are reachable only through the link, only on the br
 - **R25** At most 5 moves per seat per hour must be started (move codes created); beyond that, My Plans shows "Too many tries. Try again in a while." and nothing moves.
 - **R26** After a move, the session link must show the old browser the **moved** screen (D9), and only that browser:
   - it shows the occasion, as the join screen does, and "This plan is now open on another phone or browser." (proposed copy), plus a link to `/` ("Start a plan");
-  - it shows nothing else: no join button, no share controls, no Save button, no summary line, area, day, time, status, counts, results or place cards, and nothing that says whether seats are open or the group is full (Assumption A15). It reveals no more than the join screen already shows any visitor;
+  - it shows nothing else: no join button, no share controls, no Save button, no summary line, area, day, time, status, counts, results or place cards, and nothing that says whether seats are open or the group is full (D13). It reveals no more than the join screen already shows any visitor;
   - it never mentions an account, sign-in or My Plans (R34);
   - an expired session shows the expired screen and a deleted one the not-found screen, as for anyone; those checks come before the moved check.
 
@@ -149,7 +151,7 @@ What goes wrong today: plans are reachable only through the link, only on the br
   - its card and photo requests are refused exactly as for a visitor;
   - the new browser continues from the seat's next unswiped card.
 - **R37** The system must recognise a replaced secret, and only on that session's link:
-  - when a seat moves, the hash of its old secret is kept as a "moved" marker for that session, holding only the session reference and the hash (no seat, account, device or time beyond what deletion needs; Assumption A16);
+  - when a seat moves, the hash of its old secret is kept as a "moved" marker for that session, holding only the session reference and the hash (no seat, account, device or time beyond what deletion needs; D14);
   - every replaced secret of every move is kept, so a seat moved twice shows the moved screen on both earlier browsers;
   - a browser whose cookie matches the seat's current secret sees that seat as today, even if an earlier secret of that browser was replaced (moving a seat back to a browser gives it a fresh secret);
   - a browser with no participant cookie, or one matching neither a current nor a replaced secret, sees exactly what it sees today (join, full, expired, not found);
@@ -344,18 +346,12 @@ Abuse scenarios considered:
 - **A7:** Remove on a live plan has no confirmation and no undo, since Save restores it. Remove on an ended plan asks first, since it can't be restored.
 - **A13:** Show matches shows no photos (the photo route only serves a session's participants, and the session is gone) and is capped at 20 Google requests per account per hour (R16).
 - **A14:** A move code lasts 60 seconds, since the hand-off from My Plans to the session link is one immediate redirect with no sign-in step in between (unlike the save code's 10 minutes).
-- **A15:** The moved screen has no join button, and a join from a browser holding a replaced secret is refused (R26), so the person whose seat moved can't take a second seat by tapping Join on their old browser. It also hides whether seats are open, so it shows less than a visitor sees. A different person sharing that old browser can't join from it either until its cookie is gone. Open question 1.
-- **A16:** Moved markers are kept until the session is deleted (at most 7 days plus up to a day), so the old browser keeps seeing the moved screen for as long as the link works. They hold only the session reference and a hash of a dead secret. Open question 2.
 
 ## Open questions
-1. **Can the browser a seat moved away from join the plan again?** The moved screen (D9) could offer Join while seats are open, like the join screen does.
-   - (a) **Recommended:** no join button, and a join from that browser is refused (A15). The person can't become two seats by accident, and the screen reveals nothing about open seats. Someone else sharing that browser can join only after clearing its cookies.
-   - (b) Show the moved line above the normal join or full screen, Join included. Matches what any visitor can do, but the same person can take a second seat with one tap, and the screen shows whether seats are open.
-2. **How long does the old browser keep seeing the moved screen?**
-   - (a) **Recommended:** until the session is deleted, by keeping the replaced secret's hash with the session (A16). Consistent for the link's whole life; holds only a hash of a dead secret.
-   - (b) For 24 hours after the move, then it sees the visitor screens. Shorter-lived marker, but the screen changes meaning partway through and adds a time-based purge.
+None.
 
 ## History
 - 2026-11-26 draft written (GitHub issue #18).
 - 2026-11-27 revised with the user's answers (D1–D7): Past keeps an account-owned snapshot kept until removed (new principle 1 and 5 exception wording); "Open here" moves the seat with a one-time move code; save code, invite, roles, owner access and location confirmed as drafted. Requirements and acceptance tests renumbered (R1–R36, AT1–AT40). Old assumptions A1, A2, A3, A5 and A8 became decisions; new assumptions A9–A14; new open questions 1–5.
 - 2026-11-27 revised with the user's second-round answers (D8–D12): Open always confirms on My Plans (D8); the old browser sees a new moved screen instead of the visitor view, amending D4 (D9; R26 rewritten, new R37 for moved markers); owner moving password testers' seats accepted for beta (D10); matches recorded when results are final (D11); a shared browser keeps its own seat (D12). Assumptions A9–A11 became decisions; new assumptions A15–A16; new acceptance tests AT41–AT46; AT7, AT8, AT20, AT28, AT32, AT38 updated; principle 1, 4, 5 and 6 review and exception wording updated. Open questions 1–5 answered; new open questions 1–2.
+- 2026-11-27 open questions answered: the old browser can't join again (D13) and the moved screen lasts until the session is deleted (D14). Assumptions A15–A16 became decisions. No open questions remain.
