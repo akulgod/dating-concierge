@@ -16,6 +16,7 @@ type World = {
   callerHash?: string | null;
   redeem?: "moved" | "same" | "own_seat" | "invalid" | "throw";
   clearThrows?: boolean;
+  setThrows?: boolean;
   now?: Date;
 };
 
@@ -63,6 +64,7 @@ function make(w: World = {}) {
     },
     async setParticipant(...a) {
       rec("setParticipant", a);
+      if (w.setThrows) throw new Error("cookie");
     },
     now() {
       return w.now ?? NOW;
@@ -98,6 +100,13 @@ describe("handleRedeemMove", () => {
     const { deps, calls, logs } = make({ redeem: "throw" });
     expect(await handleRedeemMove(deps, CODE)).toEqual({ to: "/s/C0de123456" });
     expect(calls).not.toContain("setParticipant");
+    expect(logs).toEqual(["my_plans_move_failed"]);
+  });
+
+  it("a failed cookie write after the move is logged and lands on the session link", async () => {
+    const { deps, calls, logs } = make({ setThrows: true });
+    expect(await handleRedeemMove(deps, CODE)).toEqual({ to: "/s/C0de123456" });
+    expect(calls).toContain("setParticipant");
     expect(logs).toEqual(["my_plans_move_failed"]);
   });
 

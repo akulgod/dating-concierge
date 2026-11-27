@@ -4,7 +4,9 @@ import { ownSeatPath } from "@/lib/core/plan-handoff";
 
 // Redeems a move code from its cookie: the seat's token is replaced in the database
 // first, and this browser gets the new participant cookie only once that committed,
-// so a failed call never leaves the browser holding a token the database doesn't know.
+// so a failed database call never leaves the browser holding a token the database
+// doesn't know. If writing the cookie fails after the move committed, the seat is on
+// no browser until the holder taps Open here again from My Plans, which still holds it.
 
 export type MoveSession = { id: string; code: string; expiresAt: Date };
 
@@ -60,7 +62,11 @@ export async function handleRedeemMove(deps: RedeemMoveDeps, code: unknown): Pro
 
   if (result === "moved") {
     const left = Math.ceil((session.expiresAt.getTime() - deps.now().getTime()) / 1000);
-    await deps.setParticipant(session, fresh.token, Math.max(1, left));
+    try {
+      await deps.setParticipant(session, fresh.token, Math.max(1, left));
+    } catch {
+      deps.log("my_plans_move_failed");
+    }
     return link;
   }
   if (result === "own_seat") return { to: ownSeatPath(code) };
