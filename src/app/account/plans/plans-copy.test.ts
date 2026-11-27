@@ -69,6 +69,8 @@ describe("My Plans copy", () => {
     expect(a.startsWith('"use server"')).toBe(true);
     expect([...a.matchAll(/^export\s+(?:async\s+)?(?:function|const|type|let)\s+(\w+)/gm)].map((m) => m[1])).toEqual([
       "plansAction",
+      "showMatches",
+      "retryMatch",
     ]);
     expect(a.match(/refresh\(\)/g)?.length).toBe(1);
     expect(a).toMatch(/kind === "removed"\) refresh\(\)/);
@@ -79,5 +81,26 @@ describe("My Plans copy", () => {
     expect(s).toContain("useSyncExternalStore");
     expect(s).toContain("localDate(new Date())");
     expect(s).toContain("splitPlans(");
+  });
+
+  it("past matches", () => {
+    const s = read("past-matches.tsx");
+    expect(s.startsWith('"use client"')).toBe(true);
+    for (const t of [
+      "Show matches",
+      "Loading…",
+      "Try again",
+      "Too many tries. Try again in a while.",
+      "That didn't work. Try again.",
+      "photos={false}",
+    ]) {
+      expect(s, t).toContain(t);
+    }
+    expect(read("plans-view.tsx")).toContain("<PastMatches planId={row.id} />");
+    const a = read("actions.ts");
+    expect(a).toContain("getPlaceDetailsWithEnv(id, { hours: false })");
+    for (const w of ["sealPhotoRef", 'photo: "row"', 'photo: "card"', "DETAILS_HOURS_FIELD_MASK", "console."]) {
+      expect(a, w).not.toContain(w);
+    }
   });
 });

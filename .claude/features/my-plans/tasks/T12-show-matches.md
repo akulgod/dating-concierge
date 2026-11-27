@@ -1,7 +1,7 @@
 # T12: Show matches for past plans
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T11
 Covers: AT12, AT14 (another account's plan), AT26 (flow), AT34 (details only), AT39
@@ -96,3 +96,6 @@ Manual (for the PR): M9.
 - Photos for past matches (spec Later). Showing matches for live plans.
 
 ## Notes / blocked reason
+- Rows in `past-matches.tsx` are rendered with `as="div"` inside our own `<li>` so "Try again" can sit under a row.
+- Extra `matchSource !== "places"` / null `matchKinds` guard returns failed.
+- M9 (manual, real Google details) not run here.

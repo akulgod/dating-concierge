@@ -5,8 +5,13 @@ import { redirect } from "next/navigation";
 import { accountEnv } from "@/lib/auth/env";
 import { authPort } from "@/lib/auth/server";
 import { PLANS_PATH, type PlansActionState } from "@/lib/core/my-plans";
-import { removeSavedPlan } from "@/lib/db/my-plans";
+import { logEvent } from "@/lib/core/log-event";
+import { beginMatchRequest, getSavedPlan, removeSavedPlan } from "@/lib/db/my-plans";
+import { getDeckActivities } from "@/lib/db/swipes";
 import { handleRemovePlan } from "@/lib/flows/my-plans";
+import { handleRetryMatch, handleShowMatches, type MatchesDeps, type MatchesResult } from "@/lib/flows/my-plans-matches";
+import { isSeatLive } from "@/lib/plan-seat";
+import { getPlaceDetailsWithEnv } from "@/lib/places/server";
 
 // The flow catches its own errors, so there is no try here and the redirect can throw freely.
 
@@ -19,5 +24,33 @@ export async function plansAction(_prev: PlansActionState, formData: FormData): 
   );
   if (r.kind === "signed_out") redirect(PLANS_PATH);
   if (r.kind === "removed") refresh();
+  return r;
+}
+
+async function matchesDeps(): Promise<MatchesDeps> {
+  return {
+    available: accountEnv().available,
+    auth: await authPort(),
+    getPlan: getSavedPlan,
+    seatLive: isSeatLive,
+    beginRequest: beginMatchRequest,
+    activities: getDeckActivities,
+    details: async (id) => {
+      const d = await getPlaceDetailsWithEnv(id, { hours: false });
+      return d.ok ? d.value : null;
+    },
+    log: logEvent,
+  };
+}
+
+export async function showMatches(planId: string): Promise<MatchesResult> {
+  const r = await handleShowMatches(await matchesDeps(), planId);
+  if (r.kind === "signed_out") redirect(PLANS_PATH);
+  return r;
+}
+
+export async function retryMatch(planId: string, index: number): Promise<MatchesResult> {
+  const r = await handleRetryMatch(await matchesDeps(), planId, index);
+  if (r.kind === "signed_out") redirect(PLANS_PATH);
   return r;
 }

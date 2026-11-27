@@ -12,6 +12,7 @@ import {
 } from "@/lib/core/my-plans";
 import { localDate } from "@/lib/core/plan-day";
 import { plansAction } from "./actions";
+import { PastMatches } from "./past-matches";
 import { ReloadOnRestore } from "../views/reload-on-restore";
 
 const subscribe = () => () => {};
@@ -176,6 +177,7 @@ function Row({
       {row.ended === "unfinished" && (
         <p className="text-body-sm text-ink-muted">This plan ended before everyone finished.</p>
       )}
+      {row.ended === "matches" && <PastMatches planId={row.id} />}
       {confirming ? (
         <form action={action} onSubmit={guard} className="flex flex-col gap-2">
           <RemoveFields id={row.id} />
