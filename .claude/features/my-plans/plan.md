@@ -1,7 +1,7 @@
 # My Plans: implementation plan
 
 Spec: ./spec.md (`Status: approved`, 2026-11-27)
-Status: draft <!-- draft → approved (user only) → building → done -->
+Status: building <!-- draft → approved (user only) → building → done -->
 
 ## Base
 - Branch `feat/my-plans`, cut from `main` after bottom-nav (merged, f9c3b2d). One PR with all 19 tasks (user decision 2026-11-27).

@@ -1,6 +1,6 @@
 # My Plans: saved upcoming and past plans, with invites
 
-Status: approved <!-- draft → approved (user only) → building → shipped -->
+Status: building <!-- draft → approved (user only) → building → shipped -->
 Slug: my-plans
 Build order: owner's build order 6 of 10 (GitHub issue #18)
 Depends on: accounts (identity, account area, deletion R30/R33), bottom-nav (Plans tab, `AppShell`), plan-setup (occasion, group size, time window, summary line, share link and nudge), planner (stored day `plan_day`, used to split Upcoming from Past), async-swipe and plan-setup PR 2 (per-participant view rules, rounds, groups of 1 to 6, the 70% match rule), real-places (pool place IDs, Place Details fetched fresh, Google attribution). Issue #8 (group step: saved friend/group profiles) is **not built**; this slice's "invite" is today's share link (D3).
