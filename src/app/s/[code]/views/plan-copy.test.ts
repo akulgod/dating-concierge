@@ -100,7 +100,9 @@ describe("planner results wiring", () => {
   it("AT32: nothing logged or titled", () => {
     const files = [section, read("../../../../lib/core/planner.ts"), read("../../../../lib/core/results-plan.ts"), read("../../../../lib/core/opening-hours.ts")];
     for (const f of files) expect(f).not.toMatch(/logEvent\(|console\.|<title|metadata|fetch\(/);
-    expect(read("../../../../lib/core/log-event.ts")).not.toContain("plan");
+    // The My Plans events and their comment are the only mentions; the planner logs nothing.
+    const logSource = read("../../../../lib/core/log-event.ts").replace(/my_plans_\w+|My Plans:[^\n]*/g, "");
+    expect(logSource).not.toContain("plan");
     expect(NUDGE_RESULTS_MESSAGE).not.toMatch(/plan|PM|AM|Nov|Dec/);
   });
 });

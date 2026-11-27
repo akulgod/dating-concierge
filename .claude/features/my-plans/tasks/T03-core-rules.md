@@ -1,7 +1,7 @@
 # T03: Core rules for saving and My Plans
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT3 (path rule), AT48 (path rule), AT47 (title rule), AT5, AT9 (invite rule), AT12 (outcome rule), AT15 (canSave), AT33 (row shape)
