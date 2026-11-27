@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { NOTICE_COOKIE, NOTICE_MAX_AGE_S, PROXY_CHECK_HEADER, accountCookieOptions } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
 import { parsePlansNotice } from "@/lib/core/my-plans";
@@ -8,7 +8,7 @@ import { MOVE_COOKIE_MAX_AGE_S, SAVE_COOKIE, moveCookieName } from "@/lib/core/p
 import { isWellFormedToken } from "@/lib/core/token";
 import { listSavedPlans } from "@/lib/db/my-plans";
 import { loadMyPlans, type PlansView } from "@/lib/flows/my-plans";
-import { loadSeatStatus } from "@/lib/plan-seat";
+import { loadSeatStatus, recordSeatMatches } from "@/lib/plan-seat";
 import { accountEnv } from "./env";
 import { authPort } from "./server";
 
@@ -57,6 +57,7 @@ export async function loadPlansView(): Promise<PlansView> {
     pendingSave,
     list: listSavedPlans,
     seat: loadSeatStatus,
+    recordMatches: (participantId) => after(() => recordSeatMatches(participantId)),
     log: logEvent,
   });
 }

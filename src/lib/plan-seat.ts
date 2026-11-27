@@ -44,3 +44,13 @@ export async function recordFinalMatches(sessionId: string): Promise<void> {
     logEvent("my_plans_snapshot_failed");
   }
 }
+
+/** Copy the final matches of a saved seat's session into its pending saved plans. Never rejects. */
+export async function recordSeatMatches(participantId: string): Promise<void> {
+  try {
+    const sid = await getSeatSessionId(participantId);
+    if (sid !== null) await finalMatches(deps, sid, new Date());
+  } catch {
+    logEvent("my_plans_snapshot_failed");
+  }
+}

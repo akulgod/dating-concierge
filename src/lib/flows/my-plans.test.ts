@@ -32,11 +32,13 @@ function loadDeps(over: Partial<Parameters<typeof loadMyPlans>[0]> = {}) {
   const getUser = vi.fn(async () => USER);
   const list = vi.fn(async (): Promise<SavedPlanRecord[]> => []);
   const seat = vi.fn(async (): Promise<SeatStatus | null> => null);
+  const recordMatches = vi.fn();
   const log = vi.fn();
   return {
     getUser,
     list,
     seat,
+    recordMatches,
     log,
     deps: {
       available: true,
@@ -46,6 +48,7 @@ function loadDeps(over: Partial<Parameters<typeof loadMyPlans>[0]> = {}) {
       pendingSave: false,
       list,
       seat,
+      recordMatches,
       log,
       ...over,
     } as Parameters<typeof loadMyPlans>[0],
@@ -90,6 +93,15 @@ describe("loadMyPlans", () => {
     if (v.kind !== "signed_in") throw new Error("expected signed_in");
     expect(v.rows[0].live).toBeNull();
     expect(v.rows[0].ended).toBe("matches");
+  });
+
+  it("a live seat with results and no recorded matches records them again", async () => {
+    const t = loadDeps();
+    t.list.mockResolvedValue([rec("a", "p1"), rec("b", "p2", ["x"]), rec("c", "p3"), rec("d", null)]);
+    t.seat.mockImplementation(async (...a: unknown[]) => (a[0] === "p3" ? seatStatus : { ...seatStatus, status: "results" as const }));
+    const v = await loadMyPlans(t.deps);
+    expect(v.kind).toBe("signed_in");
+    expect(t.recordMatches.mock.calls).toEqual([["p1"]]);
   });
 
   it("load failures show the couldn't-load view", async () => {
@@ -174,7 +186,7 @@ describe("handleSaveRedeem", () => {
     const t = setup();
     t.redeem.mockResolvedValue({ result: "already", sessionId: "s1" });
     expect(await handleSaveRedeem(t.deps)).toEqual({ kind: "done", notice: "plan_already" });
-    expect(t.recordMatches).not.toHaveBeenCalled();
+    expect(t.recordMatches.mock.calls).toEqual([["s1"]]);
   });
   it("taken, expired or replayed: one generic failure", async () => {
     const t = setup();

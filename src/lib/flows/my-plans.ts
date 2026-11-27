@@ -38,6 +38,8 @@ export async function loadMyPlans(deps: {
   pendingSave: boolean;
   list(userId: string): Promise<SavedPlanRecord[]>;
   seat(participantId: string): Promise<SeatStatus | null>;
+  /** Schedules the idempotent recording of a seat's final matches; never rejects. */
+  recordMatches(participantId: string): void;
   log(e: LogEvent): void;
 }): Promise<PlansView> {
   if (!deps.available || deps.auth === null) return { kind: "unavailable" };
@@ -60,6 +62,12 @@ export async function loadMyPlans(deps: {
       if (rec.participantId !== null && !seats.has(rec.participantId)) {
         seats.set(rec.participantId, await deps.seat(rec.participantId));
       }
+    }
+    // Results are final but no matches were recorded (the recording at the last swipe failed):
+    // try again, so the plan keeps its matches once the session ends.
+    for (const rec of records) {
+      const seat = rec.participantId ? seats.get(rec.participantId) : null;
+      if (rec.participantId && rec.matchIds === null && seat?.status === "results") deps.recordMatches(rec.participantId);
     }
     const rows = records.map((rec) => toPlanRow(rec, rec.participantId ? (seats.get(rec.participantId) ?? null) : null));
     return { kind: "signed_in", rows, notice: deps.notice === "google_failed" ? null : deps.notice };
@@ -110,9 +118,9 @@ export async function handleSaveRedeem(deps: {
   try {
     const res = await deps.redeem(deps.hash(deps.token), r.user.id);
     if (res.result === "invalid") return { kind: "done", notice: "plan_save_failed" };
-    if (res.result === "already") return { kind: "done", notice: "plan_already" };
+    // Also on "already": an earlier recording may have failed, and recording again is a no-op once done.
     if (res.sessionId !== null) await deps.recordMatches(res.sessionId);
-    return { kind: "done", notice: "plan_saved" };
+    return { kind: "done", notice: res.result === "already" ? "plan_already" : "plan_saved" };
   } catch {
     deps.log("my_plans_save_failed");
     return { kind: "done", notice: "plan_save_failed" };
