@@ -1,7 +1,7 @@
 # T19: Docs, auth:check and scans
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01–T18
 Covers: AT16 (scans), AT29 (hosted proof), AT32 (source scan), AT34 (scan), AT46
@@ -85,3 +85,7 @@ Spec notes (append a line to each History section, no other edits):
 - Setting spec/plan status (the main session does that). Any edit to `.claude/features/my-plans/spec.md`.
 
 ## Notes / blocked reason
+- Six separation scans added to `accounts-separation.test.ts`; all passed on the first run, so no code needed fixing.
+- `scripts/auth-check.mjs` gained the two saved-plans checks. Not run here: local Supabase is DB-only (no Auth or REST). Manual pre-merge step: run `npm run auth:check` against the full local stack or hosted after `npx supabase db push`.
+- CLAUDE.md: the spec's exceptions written in; the My Plans tables are listed in the accounts architecture sub-list (not the Schema bullet). Added gotchas for `supabase migration new` waiting on stdin and the Postgres regex repetition cap of 255.
+- The two spec History lines were appended to the accounts and bottom-nav specs.

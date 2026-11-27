@@ -267,6 +267,57 @@ try {
     const rowsAfter = await after.json();
     return Array.isArray(rowsAfter) && rowsAfter.length === 0 ? true : `rows ${rowsAfter?.length}`;
   });
+
+  await check("my-plans saved plans are unreachable from the data API", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const s = await signIn(u.email, u.password);
+    if (!s.access) return `sign-in status ${s.status}`;
+    const statuses = [];
+    for (const h of [{ apikey: PUBLISHABLE }, { apikey: PUBLISHABLE, authorization: `Bearer ${s.access}` }]) {
+      const read = await fetch(`${rest}/saved_plans?select=id&limit=1`, { headers: h });
+      const rpc = await fetch(`${rest}/rpc/redeem_plan_save`, {
+        method: "POST",
+        headers: { ...h, "content-type": "application/json" },
+        body: JSON.stringify({ p_code_hash: "a".repeat(64), p_user: u.id }),
+      });
+      statuses.push(read.status, rpc.status);
+    }
+    return statuses.every((x) => denied(x) || x === 404) ? true : `statuses ${statuses.join(",")}`;
+  });
+
+  await check("my-plans saved plans go with the account", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const h = { apikey: SECRET, authorization: `Bearer ${SECRET}`, "content-type": "application/json" };
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const plan = await fetch(`${rest}/saved_plans`, {
+      method: "POST",
+      headers: h,
+      body: JSON.stringify({ user_id: u.id, participant_id: null, group_size: 2 }),
+    });
+    if (!ok(plan)) return `plan insert status ${plan.status}`;
+    const req = await fetch(`${rest}/plan_match_requests`, {
+      method: "POST",
+      headers: h,
+      body: JSON.stringify({ user_id: u.id }),
+    });
+    if (!ok(req)) return `request insert status ${req.status}`;
+    const count = async (table) => {
+      const r = await fetch(`${rest}/${table}?select=user_id&user_id=eq.${u.id}`, { headers: h });
+      if (!ok(r)) return -1;
+      const rows = await r.json();
+      return Array.isArray(rows) ? rows.length : -1;
+    };
+    const before = [await count("saved_plans"), await count("plan_match_requests")];
+    if (before.join() !== "1,1") return `rows ${before.join(",")}`;
+    const del = await admin(`/admin/users/${u.id}`, { method: "DELETE" });
+    if (!ok(del)) return `delete status ${del.status}`;
+    created.splice(created.indexOf(u.id), 1);
+    const after = [await count("saved_plans"), await count("plan_match_requests")];
+    return after.join() === "0,0" ? true : `rows ${after.join(",")}`;
+  });
 } finally {
   let cleanupFailed = false;
   for (const id of created) {

@@ -125,4 +125,59 @@ describe("accounts separation scans", () => {
     expect(hits(all.filter((f) => !allowed.includes(f.path)), ['path: "/account"'])).toEqual([]);
     expect(hits([...dir("src/lib/auth"), ...dir("src/app/account")], ['path: "/"'])).toEqual([]);
   });
+  it("the snapshot never reaches the account area's sign-in", () => {
+    const files = [
+      "src/lib/plan-seat.ts", "src/lib/flows/plan-seat.ts", "src/lib/db/plan-snapshot.ts", "src/lib/plan-handoff.ts",
+      "src/lib/db/plan-save.ts", "src/lib/flows/plan-save.ts", "src/lib/core/plan-handoff.ts",
+    ].map(one);
+    expect(
+      hits(files, ["@/lib/auth", "core/account", "core/my-plans", "flows/my-plans", "db/my-plans", "getUser(", "user_id"]),
+    ).toEqual([]);
+  });
+  it("session views and polls never read saved plans", () => {
+    const files = [one("src/lib/session-view.ts"), ...dir("src/app/s")];
+    const needles = ["saved_plans", "plan_snapshot_pending", "record_plan_matches", "recordFinalMatches"];
+    const actions = "src/app/s/[code]/actions.ts";
+    expect(hits(files.filter((f) => f.path !== actions), needles)).toEqual([]);
+    const text = files.find((f) => f.path === actions)!.text;
+    expect(hits([{ path: actions, text }], needles.slice(0, 3))).toEqual([]);
+    const uses = text.split("recordFinalMatches").length - 1;
+    const inAfter = text.match(/after\(\(\) => recordFinalMatches\(/g)?.length ?? 0;
+    // One import, plus every call inside after().
+    expect(uses - 1).toBe(inAfter);
+    expect(inAfter).toBeGreaterThan(0);
+  });
+  it("the account area never creates or sets a seat secret", () => {
+    const files = [
+      ...dir("src/app/account"), ...dir("src/lib/auth"),
+      ...dir("src/lib/flows").filter((f) => basename(f.path).startsWith("my-plans")),
+      one("src/lib/db/my-plans.ts"), one("src/lib/core/my-plans.ts"),
+    ];
+    expect(
+      hits(files, [
+        "newParticipantToken", "setParticipantCookie", "participantCookieName", "`p_${", '"p_"', "token_hash",
+        "moved_tokens", "redeem_seat_move", "isMovedToken",
+      ]),
+    ).toEqual([]);
+  });
+  it("moved markers live in session code only", () => {
+    const generated = "src/lib/database.types.ts";
+    const all = dir("src").filter((f) => f.path !== generated);
+    expect(hits(all, ["moved_tokens"])).toEqual(["src/lib/db/sessions.ts"]);
+    const move = one("src/lib/db/seat-move.ts");
+    expect(move.text).toContain("redeem_seat_move");
+    expect(hits([move], ["moved_tokens"])).toEqual([]);
+  });
+  it("the moved screen imports nothing from accounts", () => {
+    const moved = one("src/app/s/[code]/views/moved.tsx");
+    expect(hits([moved], ["@/lib/auth", "core/account", "my-plans"])).toEqual([]);
+    expect(hits([moved], ["account", "sign in"], true)).toEqual([]);
+  });
+  it("no sign-in cookie path covers a session path", () => {
+    const text = one("src/lib/auth/my-plans.ts").text;
+    expect(text.split("/s/").length - 1).toBe(1);
+    const fn = text.slice(text.indexOf("setMoveCookie"));
+    expect(fn).toContain("/s/");
+    expect(text.slice(0, text.indexOf("setMoveCookie"))).not.toContain("/s/");
+  });
 });
