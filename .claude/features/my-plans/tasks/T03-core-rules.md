@@ -4,7 +4,7 @@ Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
-Covers: AT3 (path rule), AT5, AT9 (invite rule), AT12 (outcome rule), AT15 (canSave), AT33 (row shape)
+Covers: AT3 (path rule), AT48 (path rule), AT47 (title rule), AT5, AT9 (invite rule), AT12 (outcome rule), AT15 (canSave), AT33 (row shape)
 
 ## Goal
 Two pure, client-safe modules hold every fixed value and rule both sides need: `src/lib/core/plan-handoff.ts` (neutral: session and account code may import it) and `src/lib/core/my-plans.ts` (account side only). Five new fixed log event names exist.
@@ -71,7 +71,7 @@ Test names in plain words (no spec ids).
 - "live row": `toPlanRow(rec, { code: "C0de123456", areaText: "Shoreditch", status: "your_turn", joined: 1, groupSize: 2 })` deep-equals `{ id, title: "💘 Date · 2 people · Tue 1 Dec · 7 PM – 10 PM" (use the real `summaryLine` output for that setup), day: "2026-12-01", savedAt: <iso>, live: { area: "Shoreditch", status: "your_turn", inviteCode: "C0de123456" }, ended: null }` and has exactly those keys.
 - "invite only while seats are open": `joined === groupSize` → `inviteCode` null; `groupSize` 1 → null; `joined 2 of 4` → the code; `inviteFor(row, "past")` → null for the open-seats row.
 - "ended outcomes": no seat and `matchIds` null → `ended: "unfinished"`; `[]` → `"none"`; `["a"]` → `"matches"`; `live` null in each.
-- "titles without a setup": `planTitle(null, 1)` = `"A plan · Just you"`, `planTitle(null, 4)` = `"A plan · 4 people"`.
+- "titles without a setup": `planTitle(null, 2)` = `"A plan · 2 people"`, `planTitle(null, 4)` = `"A plan · 4 people"`, `planTitle(null, 1)` = `"A plan · Just you"`; and `toPlanRow` for a record with `setup: null`, `groupSize: 2` gives `title: "A plan · 2 people"` both with a seat (live) and without (ended).
 - "snapshot setup mapping": null occasion → null; `{ occasion: "date", time_block: null, … }` → `{ occasion: "date", time: null, day: null }`; `dinner`/1140/1320/`2026-12-01` → the window and day; `occasion: "x"` throws; `time_block: "x"` throws.
 - "notices": `parsePlansNotice` accepts the four values and returns null for `"deleted"`, `""`, undefined.
 - "after sign-in": `{ pendingSave: true, next: null }` → `/account/plans/save`; `{ pendingSave: true, next: "plans" }` → `/account/plans/save`; `{ pendingSave: false, next: "plans" }` → `/account/plans`; `{ pendingSave: false, next: "x" }` and `next: null` → `/account`.

@@ -208,7 +208,7 @@ New `logEvent` names (T03, `src/lib/core/log-event.ts`): `my_plans_save_failed`,
 - **P8 The save cookie outlives the code** (15 vs 10 minutes) so an expired code shows the failure copy instead of nothing.
 - **P9 Sign-in from My Plans returns to My Plans** (`next=plans`, `acct_next` cookie for Google); a pending save always wins. Confirmed by the user (spec D17).
 - **P9a Sign-in subtitle:** "Optional. Save things for next time. We keep your email and name, and a plan only when you save it." (user decision, spec D16; T10).
-- **P10 Title for pre-setup sessions** is "A plan · N people" (no occasion).
+- **P10 Title for pre-setup sessions** is "A plan · N people" (no occasion; spec copy, AT47). Pre-setup sessions were all pairs; a size of 1 can't occur there, but `planTitle(null, 1)` says "A plan · Just you" to match `summaryLine`'s wording.
 - **P11 The ended couldn't-load row** is today's results-row couldn't-load state plus a "Try again" button (the spec says "today's couldn't-load state with Try again"; only the card state has Try again today).
 - Risk: a swipe already in flight from the old browser when the move commits can still be saved to the seat (it was read as `swipe` before the token changed). It's the seat's own swipe; accepted.
 - Risk: a save started on a non-canonical host loses its cookie on the Google canonical redirect; the save then fails with the generic copy. Production has one host; accepted.
@@ -263,19 +263,25 @@ New `logEvent` names (T03, `src/lib/core/log-event.ts`): `my_plans_save_failed`,
 | AT44 | T15 | unit | `view.test.ts` expired/not_found before moved |
 | AT45 | T14 | DB | pgTAP A→B→A, A→B→C |
 | AT46 | T19 | source | `accounts-separation.test.ts` |
+| AT47 | T03, T11 | unit | `my-plans.test.ts` (core) "titles without a setup" (`planTitle(null, 2)`, `toPlanRow` live and ended) |
+| AT48 | T03, T10 | unit + source + manual | `my-plans.test.ts` (core) "after sign-in"; `sign-in-return.test.ts`; M3b (password, local), M4b (Google, production) |
+| AT49 | T10 | source | `account-copy.test.ts` subtitle; `sign-in-return.test.ts` "the old subtitle is gone everywhere" |
+| AT50 | T06, T09, T17, T18 | unit + manual | `plan-save.test.ts`, `plans-routes.test.ts`, `seat-move.test.ts`, `my-plans-move.test.ts` redirect/href targets (no `?` except `seat=own`); M11 |
 
 ### Manual checks (for the PR; run locally with `scripts/cloud-supabase.sh` or local Supabase, a password tester from the dashboard, two browsers or profiles)
 - **M1 (AT1):** signed in on browser A, create a pair plan (Dinner and a bit, Tue 1 Dec, Shoreditch), tap "Save to My Plans" on the share screen → `/account/plans` shows "Saved to My Plans." and an Upcoming row "💘 Date · 2 people · Tue 1 Dec · 7 PM – 10 PM", "Shoreditch", "Your turn".
 - **M2 (AT2):** group of 4; guest on browser B signed in finishes swiping while others haven't; Save on the done screen → row "Waiting for the others", no number anywhere.
 - **M3 (AT3, password):** signed out, finish a pair plan, Save on results → sign-in screen with "Sign in to save this plan."; sign in with password → My Plans "Saved to My Plans.".
 - **M4 (AT3, Google, production after deploy):** same with Google.
+- **M3b (AT48, password):** signed out, open `/account/plans` → sign in with password → lands on `/account/plans` (the list or the empty state). Sign out, open `/account` → sign in → lands on `/account`. Both sign-in screens show the subtitle "Optional. Save things for next time. We keep your email and name, and a plan only when you save it." (AT49).
+- **M4b (AT48, Google, production after deploy):** the same two sign-ins with Google.
 - **M5 (AT4):** `/` shows "My Plans" below Start; `curl -s localhost:3000/ > a` with and without the account cookies → `diff a b` empty; tapping it opens `/account/plans` with the Plans tab `aria-current="page"`.
 - **M6 (AT9):** plan of 4 with 2 joined: Invite shows the same link and share text as the share screen; after filling the group, reload → no Invite; solo, full pair and Past rows have none.
 - **M7 (AT10):** Remove a live row → notice, other browser's session unchanged, Save again works. Remove an ended row → confirmation; Cancel keeps, Remove deletes.
 - **M8 (AT11):** new account → empty state and "Start a plan".
 - **M9 (AT12, AT34):** with psql delete two saved sessions (one places with 2 matches, one curated with 1); Past rows show title, no area/status/Open/Invite, "Show matches"; tapping shows title+art / names with "Google Maps" and "Open in Google Maps", no photo; devtools network: My Plans load makes no request to Google from the server log (`[places-call]` lines absent), Show matches makes only Place Details calls (not logged, so check the request count in Google Cloud metrics or add a temporary breakpoint).
 - **M10 (AT35, production):** Vercel Analytics shows only `/account/plans` and `/s/[code]`; `curl -I` on `/account/plans` → `private, no-store`; hovering the landing link and nav makes no request.
-- **M11 (AT36):** browser history and Vercel request logs after a save and a move contain no code value and no session code under `/account`.
+- **M11 (AT36, AT50):** browser history and Vercel request logs after a save, an Open here, a Show matches and a Remove contain no save or move code, seat secret, account ID or setup answer, and no session code under `/account`; the only query parameter anywhere is `seat=own` on a session link.
 - **M12 (AT32):** browser B (not saving) records the page HTML and the swipe replies before/after A saves; identical.
 - **M13 (AT7):** Open shows the confirmation each time; Cancel does nothing; "Open here" on the seat's own browser opens the same view; another tab keeps working.
 - **M14 (AT8):** group of 4, 3 joined, holder done on phone A (browser profile 1); laptop B (profile 2) signed in → Open → Open here → done screen; profile 1 reload → moved screen (occasion, the line, "Start a plan", no Join). Fill the group, reload profile 1 → `curl` HTML of the moved view identical to before.
@@ -301,19 +307,26 @@ New `logEvent` names (T03, `src/lib/core/log-event.ts`): `my_plans_save_failed`,
 | T11 | My Plans screen: list, Invite, Remove | sonnet | T10 | G | todo |
 | T12 | Show matches for past plans | sonnet | T11 | H | todo |
 | T13 | My Plans link on the landing page | sonnet | T03, T09 | F | todo |
-| T19 | Docs, auth:check and scans (PR 1) | sonnet | T01–T13 | I | todo |
-| T14 | Schema: moved markers and move codes | sonnet | T02 | J | todo |
-| T15 | Core: the moved view | sonnet | none (PR 2 base) | J | todo |
-| T16 | Moved screen and own-seat notice | sonnet | T14, T15, T03 | K | todo |
-| T17 | Move redemption route | opus | T14, T03 | K | todo |
-| T18 | Open here on My Plans | sonnet | T14, T17, T11 | L | todo |
-| T19 | Docs and scans (PR 2) | sonnet | T14–T18 | M | todo |
+| T14 | Schema: moved markers and move codes | sonnet | T02 | C | todo |
+| T15 | Core: the moved view | sonnet | T03 | B | todo |
+| T16 | Moved screen and own-seat notice | sonnet | T03, T05, T14, T15 | D | todo |
+| T17 | Move redemption route | opus | T03, T14 | D | todo |
+| T18 | Open here on My Plans | sonnet | T12, T14, T17 | I | todo |
+| T19 | Docs, auth:check and scans | sonnet | T01–T18 | J | todo |
 
-Parallel notes: groups run in order; tasks in one group touch no common file (A: T01 SQL vs T03 core; B: T02 SQL, T04 flows, T06 session save files; C: T05 `record-swipe`/`actions.ts`/`db/sessions.ts` vs T07 view files; F: T10 account sign-in files vs T13 landing files; K: T16 `session-view`/`page`/`db/sessions` vs T17 `participant.ts`/route/`db/seat-move`). `accounts-separation.test.ts` is edited by T08, T09, T13, T19 and T19 in that order. Run each in its own worktree when parallel.
+Parallel notes: groups run in order A → J; tasks in one group touch no common file:
+- A: T01 SQL vs T03 core.
+- B: T02 SQL; T04 `flows/plan-seat.ts`; T06 session save files; T15 `core/view.ts`, `core/session-state.ts`, `core/plan-handoff.test.ts` (its `SessionStateInput` field is optional, so T04 is unaffected).
+- C: T05 `record-swipe`/`actions.ts`/`db/sessions.ts`/`db/plan-snapshot.ts`; T07 view files; T14 migration, pgTAP and `database.types.ts` (the only types writer in the group; its migration timestamp is later than T02's).
+- D: T08 `db/my-plans.ts`, `flows/my-plans.ts`, `auth/my-plans.ts`, `accounts-separation.test.ts`; T16 `db/sessions.ts`, `session-view.ts`, `page.tsx`, `moved.tsx` (after T05, which also edits `db/sessions.ts`); T17 `participant.ts`, the open route, `flows/seat-move.ts`, `db/seat-move.ts`.
+- F: T10 account sign-in files vs T13 landing files.
+- I: T18 edits `plans-view.tsx`, `actions.ts` and `plans-copy.test.ts` after T11 and T12, and `auth/my-plans.ts` / `db/my-plans.ts` after T08.
+- `accounts-separation.test.ts` is edited by T08, T09, T13 and T19, in that order.
+Run each in its own worktree when parallel; one at a time per checkout.
 
 ## Questions for the user
-Ordered by importance; recommended option first. Answers are recorded here on approval.
-1. **Q1 How to ship it?** (a) Two stacked PRs: PR 1 = T01–T19 (save, list, Invite, Remove, snapshot, Show matches, landing link), PR 2 = T14–T19 (Open here, moved screen). (b) One PR with all 20 tasks. (c) Build PR 1 only now and re-plan Open here later.
-2. **Q2 Keep our place kind beside each saved place ID?** (a) Yes: `match_kinds` holds our own kind (bar, park…, not Google content), so a past place that Google can't load still shows its label, art and a working "Open in Google Maps"; R28 and AT31 gain "and our place kind". (b) No, IDs only as R28 says: such a row shows a generic "Place" label and art, and the Maps link searches by ID alone.
-3. **Q3 The account sign-in screen says "…and never link them to your sessions", which stops being true.** (a) "Optional. Save things for next time. We keep your email and name, and a plan only when you save it." (b) "Optional. Save things for next time. We keep your email and name, and the plans you choose to save." (c) "Optional. Save things for next time." (drop the sentence).
-4. **Q4 Where does a plain sign-in from My Plans land?** (a) Back on My Plans (a hidden `next` field, and a 10-minute `acct_next` cookie for Google). (b) On the account page as today; only a pending save returns to My Plans (drops part of T10).
+None open. Answers recorded 2026-11-27:
+1. **Shipping:** one PR with all tasks on `feat/my-plans`; the two docs tasks merged into T19; one deploy sequence (`npx supabase db push` → `npm run auth:check` against hosted → merge).
+2. **Place kind:** kept beside each saved place ID (`match_kinds`; spec D15).
+3. **Sign-in subtitle:** "Optional. Save things for next time. We keep your email and name, and a plan only when you save it." (spec D16; T10).
+4. **Sign-in started on My Plans returns to My Plans** (hidden `next` field, 10-minute `acct_next` cookie for Google; spec D17; T10).

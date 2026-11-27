@@ -4,7 +4,7 @@ Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T03
-Covers: AT15 (flow), AT17, AT23 (flow), AT36 (no code in a URL)
+Covers: AT15 (flow), AT17, AT23 (flow), AT36 (no code in a URL), AT50
 
 ## Goal
 A Server Action on `/s/<code>` (`startSave`) creates a one-time save code for the caller's own seat, at most 10 per seat per hour, and puts it in an httpOnly cookie scoped to `/account`, without reading the sign-in or importing any account code.

@@ -4,7 +4,7 @@ Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T10
-Covers: AT1, AT2, AT4 (Plans tab current), AT9, AT10, AT11, AT14 (signed out), AT33, AT35 (no prefetch, no-store)
+Covers: AT1, AT2, AT4 (Plans tab current), AT47 (rendered title), AT9, AT10, AT11, AT14 (signed out), AT33, AT35 (no prefetch, no-store)
 
 ## Goal
 `/account/plans` shows the holder's saved plans in Upcoming and Past by the device date, with live rows (title, area, status, Invite, Remove) and ended rows (title, outcome, Remove with confirmation), every load state, and the Plans tab current.

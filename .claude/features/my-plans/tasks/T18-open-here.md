@@ -4,7 +4,7 @@ Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T12, T14, T17
-Covers: AT7, AT8, AT19 (account side), AT25, AT27 (no Open on past/ended), AT36, AT37 (move failure)
+Covers: AT7, AT8, AT19 (account side), AT25, AT27 (no Open on past/ended), AT36, AT50, AT37 (move failure)
 
 ## Goal
 Live rows on My Plans have "Open"; it always asks first, and "Open here" creates a one-time move code for the holder's own seat (5 per seat per hour), puts it in an httpOnly cookie scoped to that session's link, and sends the browser to `/s/<code>/open`.

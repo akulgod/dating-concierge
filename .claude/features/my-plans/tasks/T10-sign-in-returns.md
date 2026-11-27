@@ -4,7 +4,7 @@ Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09
-Covers: AT3, AT14 (signed-out screen)
+Covers: AT3, AT14 (signed-out screen), AT48, AT49
 
 ## Goal
 Signing in (password or Google) finishes a pending save, or returns to My Plans when started there, and the shared sign-in screen can show one extra line for My Plans. The sign-in screen's subtitle no longer says accounts are never linked to sessions.
@@ -39,9 +39,11 @@ Signing in (password or Google) finishes a pending save, or returns to My Plans 
 - "hidden next field only for My Plans": `google-button.tsx` and `password-form.tsx` contain `name="next"` and `value="plans"` behind `next === "plans"`.
 - "the extra line": `signed-out.tsx` contains `{extra}` and passes `next={next}` to both forms.
 - `account-copy.test.ts`: the subtitle assertion uses the new string; every other assertion unchanged.
+- `sign-in-return.test.ts` "the old subtitle is gone everywhere": no file under `src/` (excluding `*.test.ts`) contains `never link them to your sessions`; `signed-out.tsx` contains `We keep your email and name, and a plan only when you save it.`
+- `sign-in-return.test.ts` "a sign-in started on the account page still lands there": with no `next` prop, `signed-out.tsx`'s forms render no hidden `next` input (the `value="plans"` input sits behind `next === "plans"`), so `afterSignInPath` gets `next: null` and returns `/account` (the rule itself is in T03).
 - Existing: `account-routes.test.ts`, `accounts-privacy.test.ts`, `auth-config.test.ts`, `accounts-separation.test.ts` pass (update only an assertion that pinned the exact old redirect line, and say so in the commit message).
 
-Manual (for the PR): M3 (password) locally; M4 (Google) on production after deploy.
+Manual (for the PR): M3 and M3b (password) locally; M4 (Google) on production after deploy.
 
 ## Done when
 - [ ] `npm run check` passes

@@ -4,7 +4,7 @@ Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: opus
 Depends on: T14, T03
-Covers: AT7 (same browser), AT8, AT19 (forged/absent cookie), AT20, AT24 (route part), AT27, AT36
+Covers: AT7 (same browser), AT8, AT19 (forged/absent cookie), AT20, AT24 (route part), AT27, AT36, AT50
 
 Why opus: this is the only code that replaces a seat's secret. The order of the cookie reads, the database call and the cookie writes decides whether a failure can strand a seat, and Route Handler cookie behaviour under Cache Components (Set-Cookie on a 303, path-scoped cookies, the move cookie always cleared) needs care beyond the spec below.
 

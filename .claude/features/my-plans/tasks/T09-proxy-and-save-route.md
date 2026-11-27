@@ -4,7 +4,7 @@ Feature: my-plans
 Status: todo <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T08
-Covers: AT1, AT3, AT21, AT22 (route part), AT36
+Covers: AT1, AT3, AT21, AT22 (route part), AT36, AT50
 
 ## Goal
 The proxy refreshes tokens for `/account/plans` by name and expires the one-shot notice there, and `GET /account/plans/save` finishes a pending save (or leaves it waiting for sign-in) and lands on My Plans.
