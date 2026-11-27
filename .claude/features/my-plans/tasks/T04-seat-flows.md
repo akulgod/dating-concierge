@@ -1,7 +1,7 @@
 # T04: Seat status and final matches flows
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03
 Covers: AT2 (status), AT6, AT13 (rule), AT27 (status at expiry)
@@ -97,3 +97,4 @@ No imports of `@/lib/db`, `server-only`, `@/lib/places`, `@/lib/llm`, `ensure-po
 - The real db wiring and `after()` scheduling (T05). Any change to `loadSessionView`.
 
 ## Notes / blocked reason
+No files outside the list. `stateFor` and the deps types are exactly as designed; `finalMatches` uses the first participant (creator) as the caller so likes load once all have finished.
