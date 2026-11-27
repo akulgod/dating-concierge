@@ -1,7 +1,7 @@
 # T06: Save start on the session side
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T03
 Covers: AT15 (flow), AT17, AT23 (flow), AT36 (no code in a URL), AT50
