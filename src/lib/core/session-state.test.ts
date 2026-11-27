@@ -670,4 +670,21 @@ describe("deriveSessionState: full, kind, otherId", () => {
   it("no session: not full, pair, no otherId", () => {
     expect(deriveSessionState(state({ session: null, participants: [], callerId: null }))).toMatchObject({ full: false, kind: "pair", otherId: null });
   });
+
+  it("moved passes through and reads nothing", () => {
+    const input = state({
+      participants: [C(t(1)), G(t(2))],
+      callerId: null,
+      callerMoved: true,
+      pickDecks: both,
+    });
+    expect(needsLikes(input)).toBe(false);
+    const s = deriveSessionState(input);
+    expect(s).toMatchObject({ view: "moved", round: 1, cards: [], remaining: [], progress: null, finishedLast: false, results: null, otherId: null });
+  });
+
+  it("no flag, no change", () => {
+    const input = state({ participants: [C()], callerId: null });
+    expect(deriveSessionState(input)).toEqual(deriveSessionState({ ...input, callerMoved: false }));
+  });
 });

@@ -22,6 +22,11 @@ describe("plan handoff", () => {
     for (const k of KINDS) for (const v of views) expect(canSave(v, k)).toBe(false);
   });
 
+  it("moved is neither saveable nor a status", () => {
+    for (const k of KINDS) expect(canSave("moved", k)).toBe(false);
+    expect(planStatus("moved")).toBeNull();
+  });
+
   it("status follows the seat's view", () => {
     for (const v of ["share", "picks", "waiting_picks", "swipe"] as View[]) expect(planStatus(v)).toBe("your_turn");
     for (const v of ["waiting", "waiting_pool"] as View[]) expect(planStatus(v)).toBe("waiting");

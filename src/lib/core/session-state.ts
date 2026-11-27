@@ -26,6 +26,8 @@ export type SessionStateInput = {
   likes: ReadonlyMap<string, readonly string[]> | null;
   now: Date;
   skipShare: boolean;
+  /** The cookie matches only a replaced secret of this session. Absent = false. */
+  callerMoved?: boolean;
 };
 
 /** Group-only progress counts. Never says who. */
@@ -136,6 +138,7 @@ export function deriveSessionState(input: SessionStateInput): SessionState {
     callerSubmittedPicks: caller ? pickDecks.has(caller.id) : false,
     round1Match,
     poolPending: session?.poolPending ?? false,
+    callerMoved: input.callerMoved ?? false,
   });
 
   const round: 1 | 2 = caller?.finishedAt == null ? 1 : 2;

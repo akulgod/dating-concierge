@@ -1,7 +1,7 @@
 # T15: Core: the moved view
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03
 Covers: AT8 (rule), AT38 (rule), AT41 (rule), AT42, AT43 (rule), AT44
