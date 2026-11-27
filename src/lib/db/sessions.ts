@@ -3,6 +3,7 @@ import { CHIP_SETS, type ChipSet } from "@/lib/core/places";
 import { OCCASIONS, TIME_BLOCKS, type StoredSetup } from "@/lib/core/setup";
 import type { PoolStatus } from "@/lib/core/pool-state";
 import type { Role } from "@/lib/core/view";
+import type { Database } from "@/lib/database.types";
 import { db } from "./client";
 
 // Query functions for /s/[code]. They return narrow rows: token hashes never
@@ -39,14 +40,33 @@ function toParticipant(row: {
   };
 }
 
+const SESSION_COLUMNS =
+  "id, code, deck, expires_at, chip_set, area_text, pool_status, group_size, occasion, time_block, time_start, time_end, plan_day";
+
 export async function getSessionByCode(code: string): Promise<SessionRow | null> {
-  const { data, error } = await db()
-    .from("sessions")
-    .select("id, code, deck, expires_at, chip_set, area_text, pool_status, group_size, occasion, time_block, time_start, time_end, plan_day")
-    .eq("code", code)
-    .maybeSingle();
+  const { data, error } = await db().from("sessions").select(SESSION_COLUMNS).eq("code", code).maybeSingle();
   if (error) throw error;
-  if (!data) return null;
+  return data ? toSessionRow(data) : null;
+}
+
+export async function getSessionById(id: string): Promise<SessionRow | null> {
+  const { data, error } = await db().from("sessions").select(SESSION_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? toSessionRow(data) : null;
+}
+
+/** The session a participant belongs to; null when there's no such participant. */
+export async function getSeatSessionId(participantId: string): Promise<string | null> {
+  const { data, error } = await db().from("participants").select("session_id").eq("id", participantId).maybeSingle();
+  if (error) throw error;
+  return data?.session_id ?? null;
+}
+
+function toSessionRow(data: Pick<
+    Database["public"]["Tables"]["sessions"]["Row"],
+    | "id" | "code" | "deck" | "expires_at" | "chip_set" | "area_text" | "pool_status" | "group_size"
+    | "occasion" | "time_block" | "time_start" | "time_end" | "plan_day"
+  >): SessionRow {
   const chipSet = CHIP_SETS.find((c) => c === data.chip_set);
   if (!chipSet) throw new Error("unknown chip_set");
   const poolStatus = data.pool_status;

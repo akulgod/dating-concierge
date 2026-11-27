@@ -1,7 +1,7 @@
 # T05: Record the snapshot after the last finisher
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02, T04
 Covers: AT13 (wiring), AT32 (swipe replies unchanged), AT37 (snapshot failure)
@@ -71,3 +71,4 @@ Source checks, in a separate `describe("snapshot wiring source")` block in `src/
 - Any change to `loadSessionView`.
 
 ## Notes / blocked reason
+Deviations: `getSessionByCode` and `getSessionById` share a `SESSION_COLUMNS` constant and `toSessionRow` takes a `Pick` of the sessions row. `recordPlanMatches` casts `null` for `p_kinds` (the generated type lacks null). `src/lib/plan-seat.ts` also wires `getSeatSessionId` into the deps. The "never reads the other person" test checks a finishing pass swipe makes zero `getSavedAnswers` calls.

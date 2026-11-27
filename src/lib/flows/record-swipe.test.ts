@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SavedAnswer } from "@/lib/core/live-match";
 import { computeResults } from "@/lib/core/results";
@@ -105,6 +106,7 @@ function memorySession({
           if (!caller) {
             return {
               view: st.view,
+              sessionId: "s1",
               callerId: null,
               otherId: null,
               groupSize,
@@ -117,6 +119,7 @@ function memorySession({
           }
           return {
             view: st.view,
+            sessionId: "s1",
             callerId: caller.id,
             otherId: groupSize === 2 ? (participants.find((p) => p.id !== caller.id)?.id ?? null) : null,
             groupSize,
@@ -669,5 +672,106 @@ describe("handleSwipe: rounds (async-swipe)", () => {
     expect(s.state(cr).view).toBe("results");
     expect(s.state(gu).view).toBe("results");
     expect(s.sawRound2).toBe(false);
+  });
+});
+
+describe("handleSwipe: snapshot", () => {
+  const withFinished = (deps: RecordSwipeDeps, onFinished?: (id: string) => void): RecordSwipeDeps => ({
+    ...deps,
+    onFinished,
+  });
+
+  it("a finishing swipe schedules the snapshot once", async () => {
+    const { s, a } = pair();
+    const order: string[] = [];
+    const deps = s.deps(a);
+    const wrapped: RecordSwipeDeps = {
+      ...deps,
+      async markFinished(pid, round) {
+        order.push("finished");
+        await deps.markFinished(pid, round);
+      },
+      onFinished: (id) => order.push(`snapshot:${id}`),
+    };
+    for (const id of c) await handleSwipe(wrapped, { code: "abcdefghij12", activityId: id, liked: false });
+    expect(order).toStrictEqual(["finished", "snapshot:s1"]);
+  });
+
+  it("a non-finishing swipe schedules nothing", async () => {
+    const { s, a } = pair();
+    const spy = vi.fn();
+    await handleSwipe(withFinished(s.deps(a), spy), { code: "abcdefghij12", activityId: c1, liked: true });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("a refused swipe schedules nothing", async () => {
+    const { s, a } = pair();
+    const spy = vi.fn();
+    const deps = withFinished(s.deps(a), spy);
+    const r = await handleSwipe(
+      { ...deps, loadView: async () => ({ ...(await deps.loadView("abcdefghij12")), view: "waiting" }) },
+      { code: "abcdefghij12", activityId: c1, liked: true },
+    );
+    expect(r).toStrictEqual(NOT_ALLOWED);
+    expect(spy).not.toHaveBeenCalled();
+    expect(s.inserts).toBe(0);
+  });
+
+  async function lastReply(groupSize: number, onFinished?: (id: string) => void) {
+    const s = memorySession({ shared: c, groupSize });
+    const ids = [s.join("creator")];
+    for (let i = 1; i < groupSize; i++) ids.push(s.join("guest"));
+    const deps = withFinished(s.deps(ids[0]), onFinished);
+    let last: SwipeResult | undefined;
+    for (const id of c) last = await handleSwipe(deps, { code: "abcdefghij12", activityId: id, liked: false });
+    return last!;
+  }
+
+  it("the reply doesn't depend on the snapshot", async () => {
+    for (const size of [2, 3]) {
+      const none = await lastReply(size);
+      const spied = await lastReply(size, vi.fn());
+      const thrown = await lastReply(size, () => {
+        throw new Error("boom");
+      });
+      expect(spied).toStrictEqual(none);
+      expect(thrown).toStrictEqual(none);
+      expect("progress" in none).toBe(size === 3);
+    }
+  });
+
+  it("the snapshot never reads the other person", async () => {
+    const { s, a } = pair();
+    await s.walk(a, c, []);
+    const before = s.reads.length;
+    expect(before).toBe(0);
+    const { s: s2, a: a2 } = pair();
+    const deps = withFinished(s2.deps(a2), vi.fn());
+    for (const id of c) await handleSwipe(deps, { code: "abcdefghij12", activityId: id, liked: false });
+    expect(s2.reads).toHaveLength(0);
+  });
+});
+
+describe("snapshot wiring source", () => {
+  const read = (p: string) => readFileSync(p, "utf8");
+
+  it("plan-seat logs only the fixed event inside a catch", () => {
+    const src = read("src/lib/plan-seat.ts");
+    expect(src).toContain('import "server-only"');
+    expect(src).toMatch(/catch\s*(\([^)]*\))?\s*\{[^}]*logEvent\("my_plans_snapshot_failed"\)/);
+    expect(src).not.toContain("console.");
+  });
+
+  it("plan-snapshot calls the two functions and names no account table", () => {
+    const src = read("src/lib/db/plan-snapshot.ts");
+    expect(src).toContain('rpc("plan_snapshot_pending"');
+    expect(src).toContain('rpc("record_plan_matches"');
+    expect(src).not.toContain("user_id");
+    expect(src).not.toContain("saved_plans");
+  });
+
+  it("the actions schedule the snapshot twice", () => {
+    const src = read("src/app/s/[code]/actions.ts");
+    expect(src.split("after(() => recordFinalMatches(").length - 1).toBe(2);
   });
 });

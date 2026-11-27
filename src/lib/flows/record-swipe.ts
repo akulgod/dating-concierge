@@ -6,6 +6,8 @@ import type { View } from "@/lib/core/view";
 
 export type SwipeContext = {
   view: View;
+  /** null when the link resolves to no session. */
+  sessionId: string | null;
   callerId: string | null;
   /** The other participant, only in a pair (groupSize 2) once joined; null otherwise. */
   otherId: string | null;
@@ -26,6 +28,8 @@ export type RecordSwipeDeps = {
   insertSwipe(participantId: string, activityId: string, liked: boolean): Promise<void>;
   markFinished(participantId: string, round: 1 | 2): Promise<void>;
   getSavedAnswers(activityId: string, participantIds: string[]): Promise<Map<string, SavedAnswer>>;
+  /** Called after a swipe finished the caller's round; the reply never depends on it. */
+  onFinished?(sessionId: string): void;
 };
 
 /**
@@ -50,6 +54,13 @@ export async function handleSwipe(deps: RecordSwipeDeps, input: unknown): Promis
   await deps.insertSwipe(callerId, activityId, liked);
   const finished = isComplete(ctx.cards, [...ctx.swipedIds, activityId]);
   if (finished) await deps.markFinished(callerId, ctx.round);
+  if (finished && ctx.sessionId !== null) {
+    try {
+      deps.onFinished?.(ctx.sessionId);
+    } catch {
+      // the reply never depends on it
+    }
+  }
 
   let match = false;
   if (liked && ctx.groupSize === 2) {
