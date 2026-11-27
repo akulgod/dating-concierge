@@ -17,7 +17,7 @@ describe("account copy", () => {
     const so = read("views/signed-out.tsx");
     for (const t of [
       "Your account",
-      "Optional. Save things for next time. We keep your email and name, nothing else, and never link them to your sessions.",
+      "Optional. Save things for next time. We keep your email and name, and a plan only when you save it.",
       "Sign-in didn't work. Please try again.",
       ">or<",
       "Forgot your password? Ask the person who set up your account.",

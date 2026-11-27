@@ -6,7 +6,7 @@ import { PasswordInput, TextInput } from "@/app/s/[code]/views/text-field";
 import { PrimaryButton } from "@/app/s/[code]/views/ui";
 import { signInWithPassword } from "../actions";
 
-export function PasswordForm() {
+export function PasswordForm({ next }: { next?: "plans" }) {
   const [state, formAction, pending] = useActionState(signInWithPassword, { failed: false });
   const [email, setEmail] = useState("");
   const [resetKey, setResetKey] = useState(0);
@@ -23,6 +23,7 @@ export function PasswordForm() {
   }, [state]);
   return (
     <form action={formAction} onSubmit={guard} className="flex w-full flex-col gap-4">
+      {next === "plans" && <input type="hidden" name="next" value="plans" />}
       <TextInput
         id="email"
         name="email"

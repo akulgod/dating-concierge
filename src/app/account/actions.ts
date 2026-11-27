@@ -8,6 +8,8 @@ import { authPort, clearAccountCookies, clearNotice, setDeletedNotice } from "@/
 import { beginPasswordAttempt, deleteAuthUser, forgetPasswordAttempt, passwordAttemptSecret } from "@/lib/db/accounts";
 import { handleDeleteAccount, handleSignOut } from "@/lib/flows/account";
 import { handlePasswordSignIn } from "@/lib/flows/password-sign-in";
+import { afterSignInPath, NEXT_FIELD } from "@/lib/core/my-plans";
+import { hasPendingSave } from "@/lib/auth/my-plans";
 
 // The flows catch their own errors, so there is no try here and redirect() can throw freely.
 
@@ -27,7 +29,7 @@ export async function signInWithPassword(_prev: PasswordFormState, formData: For
   );
   if (r.ok) {
     await clearNotice();
-    redirect(ACCOUNT_PATH);
+    redirect(afterSignInPath({ pendingSave: await hasPendingSave(), next: formData.get(NEXT_FIELD) }));
   }
   return { failed: true };
 }

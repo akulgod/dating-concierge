@@ -1,7 +1,7 @@
 # T10: Sign-in returns to My Plans
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T09
 Covers: AT3, AT14 (signed-out screen), AT48, AT49
@@ -55,3 +55,4 @@ Manual (for the PR): M3 and M3b (password) locally; M4 (Google) on production af
 - The My Plans page (T11). Any change to the account page's own views beyond `SignedOutView`.
 
 ## Notes / blocked reason
+Done. Deviations: `account-routes.test.ts` assertions that pinned the old redirect lines (`redirect(ACCOUNT_PATH)` in password sign-in, `new URL(ACCOUNT_PATH, request.url)` and the one-line `signed_in` clearNotice in the callback) were updated to the new shapes. The callback reads the `acct_next` cookie with a `wantsPlans` boolean because the no-query test rejects a `"x" ? "y"` ternary inside quotes. Manual M3/M3b/M4 are listed for the PR (T11 not built yet).

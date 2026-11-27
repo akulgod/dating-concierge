@@ -3,21 +3,22 @@ import { BackToStart } from "./back-link";
 import { GoogleButton } from "./google-button";
 import { PasswordForm } from "./password-form";
 
-export function SignedOutView({ googleFailed }: { googleFailed: boolean }) {
+export function SignedOutView({ googleFailed, extra, next }: { googleFailed: boolean; extra?: string; next?: "plans" }) {
   return (
     <>
       <ScreenHeader
         title="Your account"
-        subtitle="Optional. Save things for next time. We keep your email and name, nothing else, and never link them to your sessions."
+        subtitle="Optional. Save things for next time. We keep your email and name, and a plan only when you save it."
       />
+      {extra && <p className="text-body text-ink">{extra}</p>}
       {googleFailed && (
         <p role="alert" className="text-body text-danger">
           {"Sign-in didn't work. Please try again."}
         </p>
       )}
-      <GoogleButton />
+      <GoogleButton next={next} />
       <p className="text-body-sm text-ink-muted">or</p>
-      <PasswordForm />
+      <PasswordForm next={next} />
       <p className="text-body-sm text-ink-muted">Forgot your password? Ask the person who set up your account.</p>
       <BackToStart />
     </>
