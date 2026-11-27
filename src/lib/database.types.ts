@@ -210,6 +210,66 @@ export type Database = {
           },
         ];
       };
+      plan_handoff_taps: {
+        Row: {
+          created_at: string;
+          id: number;
+          kind: string;
+          participant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          kind: string;
+          participant_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          kind?: string;
+          participant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_handoff_taps_participant_id_fkey";
+            columns: ["participant_id"];
+            isOneToOne: false;
+            referencedRelation: "participants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plan_handoffs: {
+        Row: {
+          code_hash: string;
+          created_at: string;
+          kind: string;
+          participant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          created_at?: string;
+          kind: string;
+          participant_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          created_at?: string;
+          kind?: string;
+          participant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_handoffs_participant_id_fkey";
+            columns: ["participant_id"];
+            isOneToOne: false;
+            referencedRelation: "participants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       pool_cards: {
         Row: {
           created_at: string;
@@ -355,6 +415,7 @@ export type Database = {
     };
     Functions: {
       begin_password_attempt: { Args: { p_key: string }; Returns: number };
+      begin_plan_save: { Args: { p_code_hash: string; p_participant: string }; Returns: string };
       decide_pool_built: { Args: { p_cards: Json; p_session_id: string }; Returns: boolean };
       decide_pool_fallback: { Args: { p_session_id: string }; Returns: boolean };
       erase_expired_pick_texts: { Args: Record<PropertyKey, never>; Returns: number };
@@ -374,6 +435,7 @@ export type Database = {
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
       purge_old_password_attempts: { Args: Record<PropertyKey, never>; Returns: number };
+      purge_plan_handoffs: { Args: Record<PropertyKey, never>; Returns: number };
       set_account_interests: {
         Args: { p_interests: string[]; p_user: string };
         Returns: undefined;

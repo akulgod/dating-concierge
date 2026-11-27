@@ -1,7 +1,7 @@
 # T01: Schema: save codes and tap limits
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT23 (DB), AT28 (save-code part)
@@ -79,3 +79,4 @@ Both tables: `enable row level security`, no policies, `revoke all … from anon
 - `saved_plans`, `redeem_plan_save`, the match-request limit (T02); `moved_tokens` and the move functions (T14). No TypeScript callers yet (T06).
 
 ## Notes / blocked reason
+Purge test asserts the purge count with >= 3 (not exactly 3) so rows from other data cannot break it; the two recent codes are checked exactly. No files outside the list.

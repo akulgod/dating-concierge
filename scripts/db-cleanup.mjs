@@ -1,7 +1,7 @@
 // In order: erases stored free text and place queries of expired sessions, erases area bounds
 // older than 29 days, deletes sessions that expired more than a day ago (cascades to participants,
 // picks, pool cards and swipes) and purges llm-call-log rows older than 30 days,
-// then purges password-attempt rows older than 15 minutes. It never touches `auth`.
+// then purges password-attempt rows older than 15 minutes and expired plan hand-off codes and taps. It never touches `auth`.
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -55,6 +55,14 @@ if (attemptsError) {
   failed = true;
 } else {
   console.log(`Deleted ${attemptsPurged} password-attempt row(s) older than 15 minutes.`);
+}
+
+const { data: handoffsPurged, error: handoffsError } = await db.rpc("purge_plan_handoffs");
+if (handoffsError) {
+  console.error(`Plan hand-off purge failed: ${handoffsError.message}`);
+  failed = true;
+} else {
+  console.log(`Deleted ${handoffsPurged} expired plan hand-off row(s).`);
 }
 
 if (failed) process.exit(1);
