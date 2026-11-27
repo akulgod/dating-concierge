@@ -113,6 +113,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      moved_tokens: {
+        Row: {
+          session_id: string;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          session_id: string;
+          token_hash: string;
+        };
+        Update: {
+          session_id?: string;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "moved_tokens_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       participants: {
         Row: {
           created_at: string;
@@ -493,6 +517,14 @@ export type Database = {
       begin_password_attempt: { Args: { p_key: string }; Returns: number };
       begin_plan_match_request: { Args: { p_user: string }; Returns: boolean };
       begin_plan_save: { Args: { p_code_hash: string; p_participant: string }; Returns: string };
+      begin_seat_move: {
+        Args: { p_code_hash: string; p_plan: string; p_user: string };
+        Returns: {
+          code: string;
+          result: string;
+          session_id: string;
+        }[];
+      };
       decide_pool_built: { Args: { p_cards: Json; p_session_id: string }; Returns: boolean };
       decide_pool_fallback: { Args: { p_session_id: string }; Returns: boolean };
       erase_expired_pick_texts: { Args: Record<PropertyKey, never>; Returns: number };
@@ -525,6 +557,10 @@ export type Database = {
           result: string;
           session_id: string;
         }[];
+      };
+      redeem_seat_move: {
+        Args: { p_caller_hash: string; p_code_hash: string; p_new_hash: string; p_session: string };
+        Returns: string;
       };
       set_account_interests: {
         Args: { p_interests: string[]; p_user: string };

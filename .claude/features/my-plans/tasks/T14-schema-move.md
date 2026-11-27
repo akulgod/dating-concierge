@@ -1,7 +1,7 @@
 # T14: Schema: moved markers and move codes
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02
 Covers: AT7 (DB), AT8 (DB), AT19 (DB), AT20 (DB), AT24, AT25 (DB), AT27 (move after expiry), AT28 (markers), AT40, AT45
@@ -80,3 +80,5 @@ Comment: hashes of replaced seat tokens; a browser still holding one sees the mo
 - TypeScript callers (T16, T17, T18).
 
 ## Notes / blocked reason
+
+Migration `20261127180000_my_plans_move.sql`; pgTAP 58 tests pass; types regenerated. No deviations.
