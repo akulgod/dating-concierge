@@ -1,7 +1,7 @@
 # T18: Open here on My Plans
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T12, T14, T17
 Covers: AT7, AT8, AT19 (account side), AT25, AT27 (no Open on past/ended), AT36, AT50, AT37 (move failure)
@@ -70,3 +70,5 @@ Manual (for the PR): M13, M14, M15, M16, M17, M19; and M11's move part.
 - The redemption route (T17) and the moved screen (T16).
 
 ## Notes / blocked reason
+- Touched outside the list: `src/app/account/account-copy.test.ts` (its banned-word scan for "phone" now ignores the mandated sentence "another phone or browser").
+- The flow returns failed for `ok` with a null session id or code. Manual checks M13-M17, M19 not run (no browser profiles here); list in PR.

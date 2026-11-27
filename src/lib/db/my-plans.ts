@@ -90,3 +90,15 @@ export async function beginMatchRequest(userId: string): Promise<boolean> {
   if (error) throw new Error("my_plans");
   return data === true;
 }
+
+export async function beginSeatMove(
+  userId: string,
+  planId: string,
+  codeHash: string,
+): Promise<{ result: "ok" | "limited" | "invalid"; sessionId: string | null; code: string | null }> {
+  const { data, error } = await db().rpc("begin_seat_move", { p_user: userId, p_plan: planId, p_code_hash: codeHash });
+  if (error) throw new Error("my_plans");
+  const r = Array.isArray(data) && data.length === 1 ? data[0] : null;
+  if (!r || (r.result !== "ok" && r.result !== "limited" && r.result !== "invalid")) throw new Error("my_plans");
+  return { result: r.result, sessionId: r.session_id ?? null, code: r.code ?? null };
+}

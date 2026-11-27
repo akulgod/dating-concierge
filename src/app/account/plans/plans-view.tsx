@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { DangerButton, PrimaryLink, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { DangerButton, PrimaryButton, PrimaryLink, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
 import { ShareControls } from "@/app/s/[code]/views/share-controls";
 import { guardSubmit } from "@/lib/core/account-client";
 import {
@@ -53,6 +53,14 @@ export function PlansList({
   const guard = (e: FormEvent<HTMLFormElement>) => guardSubmit(busy, e);
   const today = useSyncExternalStore(subscribe, () => localDate(new Date()), () => null);
   const text = noticeText(state, notice);
+  // Navigate once per action result.
+  const opened = useRef<PlansActionState | null>(null);
+  useEffect(() => {
+    if (state.kind === "open" && opened.current !== state) {
+      opened.current = state;
+      window.location.assign(state.href);
+    }
+  }, [state]);
 
   return (
     <>
@@ -144,6 +152,7 @@ function Row({
 }) {
   const [inviting, setInviting] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [opening, setOpening] = useState(false);
   const invite = inviteFor(row, section);
 
   if (row.live) {
@@ -158,6 +167,9 @@ function Row({
               Invite
             </SecondaryButton>
           )}
+          <SecondaryButton aria-expanded={opening} onClick={() => setOpening((v) => !v)}>
+            Open
+          </SecondaryButton>
           <form action={action} onSubmit={guard}>
             <RemoveFields id={row.id} />
             <SecondaryButton type="submit" disabled={pending}>
@@ -165,6 +177,21 @@ function Row({
             </SecondaryButton>
           </form>
         </div>
+        {opening && (
+          <form action={action} onSubmit={guard} className="flex flex-col gap-2">
+            <input type="hidden" name="op" value="open" />
+            <input type="hidden" name="id" value={row.id} />
+            <p className="text-body text-ink">
+              {"Open this plan here? If it's open on another phone or browser, it moves here and stops working there."}
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <PrimaryButton type="submit" disabled={pending}>
+                Open here
+              </PrimaryButton>
+              <SecondaryButton onClick={() => setOpening(false)}>Cancel</SecondaryButton>
+            </div>
+          </form>
+        )}
         {inviting && invite !== null && <ShareControls code={invite} showStart={false} />}
       </>
     );

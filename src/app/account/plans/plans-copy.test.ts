@@ -103,4 +103,30 @@ describe("My Plans copy", () => {
       expect(a, w).not.toContain(w);
     }
   });
+
+  it("Open here", () => {
+    const s = read("plans-view.tsx");
+    for (const t of [
+      "Open",
+      "Open this plan here? If it's open on another phone or browser, it moves here and stops working there.",
+      "Open here",
+      "Cancel",
+      "window.location.assign(",
+    ]) {
+      expect(s, t).toContain(t);
+    }
+    const live = s.indexOf("if (row.live) {");
+    const liveEnd = s.indexOf("return (", s.indexOf("</>", live));
+    const open = s.indexOf("Open\n");
+    expect(open).toBeGreaterThan(live);
+    expect(open).toBeLessThan(liveEnd);
+    expect(s.indexOf("Open here", liveEnd)).toBe(-1);
+    const m = readFileSync(join(process.cwd(), "src/lib/auth/my-plans.ts"), "utf8");
+    for (const t of ["moveCookieName(sessionId)", "httpOnly: true", "maxAge: MOVE_COOKIE_MAX_AGE_S"]) {
+      expect(m, t).toContain(t);
+    }
+    for (const w of ["participantCookieName", "setParticipantCookie", "newParticipantToken", "p_"]) {
+      expect(m, w).not.toContain(w);
+    }
+  });
 });

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { NOTICE_COOKIE, NOTICE_MAX_AGE_S, PROXY_CHECK_HEADER, accountCookieOptions } from "@/lib/core/account";
 import { logEvent } from "@/lib/core/log-event";
 import { parsePlansNotice } from "@/lib/core/my-plans";
-import { SAVE_COOKIE } from "@/lib/core/plan-handoff";
+import { MOVE_COOKIE_MAX_AGE_S, SAVE_COOKIE, moveCookieName } from "@/lib/core/plan-handoff";
 import { isWellFormedToken } from "@/lib/core/token";
 import { listSavedPlans } from "@/lib/db/my-plans";
 import { loadMyPlans, type PlansView } from "@/lib/flows/my-plans";
@@ -30,6 +30,17 @@ export async function clearSaveCookie(): Promise<void> {
 
 export async function setPlansNotice(value: string): Promise<void> {
   (await cookies()).set(NOTICE_COOKIE, value, accountCookieOptions({ maxAge: NOTICE_MAX_AGE_S }, accountEnv().secure));
+}
+
+// The only cookie the account area sets on a session path. It carries a move code, never a seat secret.
+export async function setMoveCookie(sessionId: string, code: string, token: string): Promise<void> {
+  (await cookies()).set(moveCookieName(sessionId), token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: accountEnv().secure,
+    path: `/s/${code}`,
+    maxAge: MOVE_COOKIE_MAX_AGE_S,
+  });
 }
 
 export async function loadPlansView(): Promise<PlansView> {
