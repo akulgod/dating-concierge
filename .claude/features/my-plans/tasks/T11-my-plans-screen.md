@@ -1,7 +1,7 @@
 # T11: My Plans screen: list, Invite, Remove
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T10
 Covers: AT1, AT2, AT4 (Plans tab current), AT47 (rendered title), AT9, AT10, AT11, AT14 (signed out), AT33, AT35 (no prefetch, no-store)
@@ -71,3 +71,4 @@ Manual (for the PR): M1, M2, M5 step 3 (Plans tab current), M6, M7, M8, and M10'
 - Show matches (T12); Open here (T18); the landing link (T13).
 
 ## Notes / blocked reason
+Built as designed. Added a "Removed from My Plans." notice for a removed ended row (the design only specified the live text). Manual checks M1, M2, M5, M6, M7, M8, M10 not run here; list in the PR.

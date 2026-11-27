@@ -1,7 +1,7 @@
 import { PrimaryLink, ScreenHeader } from "@/app/s/[code]/views/ui";
 import { BackToStart } from "./back-link";
 
-export function UnreachableView({ retryHref = "/account" }: { retryHref?: "/account" | "/account/interests" }) {
+export function UnreachableView({ retryHref = "/account" }: { retryHref?: "/account" | "/account/interests" | "/account/plans" }) {
   return (
     <>
       <ScreenHeader title="Your account" />

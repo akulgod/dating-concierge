@@ -12,6 +12,7 @@ const PAGES = [
     current: "/account/interests",
     loader: "loadInterestsView",
   },
+  { file: "src/app/account/plans/page.tsx", current: "/", loader: "loadPlansView" },
 ];
 
 function tsxFiles(dir: string): string[] {
@@ -36,6 +37,13 @@ describe("account pages shell", () => {
     expect(src.split('<AppShell current="/account/interests">').length - 1).toBe(1);
     expect(src).toContain("</AppShell>");
     expect(src).toContain('from "@/app/shell/app-nav"');
+    expect(src).toContain(MAIN);
+  });
+
+  it("My Plans renders the shell with Plans current", () => {
+    const src = read(PAGES[2].file);
+    expect(src.split('<AppShell current="/">').length - 1).toBe(1);
+    expect(src).toContain("</AppShell>");
     expect(src).toContain(MAIN);
   });
 
