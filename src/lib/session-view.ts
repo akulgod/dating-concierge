@@ -18,6 +18,7 @@ import {
   getParticipantsAndCaller,
   getSessionByCode,
   getSwipedActivityIds,
+  isMovedToken,
   type ParticipantRow,
   type SessionRow,
 } from "@/lib/db/sessions";
@@ -121,6 +122,12 @@ export async function loadSessionView(
     pickDecks = await getPickDecks(ids);
   }
 
+  // Only a browser with no current seat can be a moved one; expired links stay expired.
+  const callerMoved =
+    caller === null && tokenHash !== null && now < session.expiresAt
+      ? await isMovedToken(session.id, tokenHash)
+      : false;
+
   const swipedIds = caller ? await getSwipedActivityIds(caller.id) : [];
   const base: Omit<SessionStateInput, "likes"> = {
     session: {
@@ -135,6 +142,7 @@ export async function loadSessionView(
     callerSwipedIds: swipedIds,
     now,
     skipShare,
+    callerMoved,
   };
   const likes = needsLikes(base)
     ? await getLikedIds(participants.map((p) => p.id))

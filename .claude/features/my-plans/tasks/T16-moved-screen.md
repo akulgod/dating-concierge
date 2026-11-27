@@ -1,7 +1,7 @@
 # T16: Moved screen and own-seat notice
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03, T05, T14, T15
 Covers: AT8, AT20 (notice), AT32 (moved only for that browser), AT38, AT41, AT42, AT43, AT44
@@ -63,3 +63,5 @@ Unit coverage of the rule is in T15; the existing `record-swipe.test.ts` case "a
 - Creating markers (T17 via `redeem_seat_move`). Any change to join, picks, swipe, card or photo code (they already refuse a non-participant).
 
 ## Notes / blocked reason
+
+Implemented as designed. `page.tsx` switch moved into an inner `renderView()` (indentation of the moved block left unchanged to keep the diff small). Manual M14-M17, M19 and the local psql check still need T17/T18 and a browser; list in the PR.

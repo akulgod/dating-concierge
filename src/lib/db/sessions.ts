@@ -125,6 +125,21 @@ export async function getParticipantsAndCaller(
   return { participants, caller: index === -1 ? null : participants[index] };
 }
 
+/**
+ * Whether this token hash was replaced by a seat move in this session. The hash
+ * never leaves this module except as this boolean.
+ */
+export async function isMovedToken(sessionId: string, tokenHash: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from("moved_tokens")
+    .select("session_id")
+    .eq("session_id", sessionId)
+    .eq("token_hash", tokenHash)
+    .maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
 /** Activity ids this participant has swiped. Only ever called for the caller. */
 export async function getSwipedActivityIds(participantId: string): Promise<string[]> {
   const { data, error } = await db()
