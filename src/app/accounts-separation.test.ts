@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { NAV_ITEMS } from "@/lib/core/nav";
 import { describe, expect, it } from "vitest";
 
@@ -38,8 +38,10 @@ const S: F[] = [
     "src/lib/place-view-loader.ts",
     "src/lib/photo-gate.ts",
   ].map(one),
-  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts"]),
-  ...dir("src/lib/db", ["accounts.ts", "client.ts"]),
+  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts"]).filter(
+    (f) => !basename(f.path).startsWith("my-plans"),
+  ),
+  ...dir("src/lib/db", ["accounts.ts", "client.ts", "my-plans.ts"]),
   ...dir("src/lib/places"),
   ...dir("src/lib/llm"),
 ];
@@ -89,6 +91,29 @@ describe("accounts separation scans", () => {
     const text = readFileSync(join(ROOT, "scripts/db-cleanup.mjs"), "utf8");
     expect(text).not.toContain("account_interests");
     expect(text).not.toContain("set_account_interests");
+  });
+  it("session code never imports My Plans account code", () => {
+    expect(
+      hits(S, [
+        "core/my-plans", "flows/my-plans", "db/my-plans", "auth/my-plans", "saved_plans", "plan_match_requests",
+        "redeem_plan_save",
+      ]),
+    ).toEqual([]);
+  });
+  it("My Plans loading never reaches Google or OpenAI", () => {
+    const files = ["src/lib/flows/my-plans.ts", "src/lib/auth/my-plans.ts", "src/lib/flows/plan-seat.ts", "src/lib/plan-seat.ts"].map(one);
+    expect(
+      hits(files, [
+        "@/lib/places", "@/lib/llm", "ensure-pool", "ensure-participant-deck", "savePoolFallback", "setParticipantDeckIfUnset",
+      ]),
+    ).toEqual([]);
+  });
+  it("every saved-plan query is scoped to the holder", () => {
+    const text = one("src/lib/db/my-plans.ts").text;
+    const count = (needle: string) => text.split(needle).length - 1;
+    expect(count('.from("saved_plans")')).toBeGreaterThan(0);
+    expect(count('.eq("user_id", userId)')).toBeGreaterThanOrEqual(count('.from("saved_plans")'));
+    for (const n of ["email", "name:", "area_text"]) expect(text).not.toContain(n);
   });
   it("account cookies never on a session path", () => {
     const all = dir("src");

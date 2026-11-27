@@ -1,7 +1,7 @@
 # T08: My Plans data layer and account flows
 
 Feature: my-plans
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02, T03, T05
 Covers: AT1 (redeem), AT10 (remove), AT14, AT18 (notices), AT34 (load), AT37 (load and save failures), AT16 (scan updates)
@@ -107,3 +107,4 @@ export async function handleSaveRedeem(deps: {
 - Routes, proxy, page and UI (T09–T11). Show matches flows (T12). Moving seats (T18).
 
 ## Notes / blocked reason
+No deviations. `handleRemovePlan` validates input before checking availability (invalid input is `failed` even when signed out). `loadMyPlans` calls `seat` once per distinct participant. `src/lib/auth/my-plans.ts` also exports `readSaveToken`, `hasPendingSave`, `clearSaveCookie`, `setPlansNotice` for T09. The loader imports `loadSeatStatus` from `src/lib/plan-seat.ts`.
