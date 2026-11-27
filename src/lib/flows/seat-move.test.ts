@@ -27,6 +27,8 @@ function make(w: World = {}) {
     (args[name] ??= []).push(a);
   };
   const logs: LogEvent[] = [];
+  // Like Next's mutable cookies in a Route Handler: once cleared, the move cookie reads as gone.
+  let cleared = false;
   const deps: RedeemMoveDeps = {
     async getSession(...a) {
       rec("getSession", a);
@@ -34,6 +36,7 @@ function make(w: World = {}) {
     },
     async moveToken(...a) {
       rec("moveToken", a);
+      if (cleared) return null;
       return w.moveToken === undefined ? MOVE_TOKEN : w.moveToken;
     },
     async callerHash(...a) {
@@ -43,6 +46,7 @@ function make(w: World = {}) {
     async clearMoveCookie(...a) {
       rec("clearMoveCookie", a);
       if (w.clearThrows) throw new Error("boom");
+      cleared = true;
     },
     newToken(...a) {
       rec("newToken", a);
@@ -75,10 +79,19 @@ describe("handleRedeemMove", () => {
   it("a valid code moves the seat here", async () => {
     const { deps, calls, args } = make();
     expect(await handleRedeemMove(deps, CODE)).toEqual({ to: "/s/C0de123456" });
-    expect(calls.indexOf("clearMoveCookie")).toBe(calls.indexOf("getSession") + 1);
+    expect(calls.indexOf("moveToken")).toBe(calls.indexOf("getSession") + 1);
+    expect(calls.indexOf("clearMoveCookie")).toBeGreaterThan(calls.indexOf("callerHash"));
+    expect(calls.indexOf("clearMoveCookie")).toBeLessThan(calls.indexOf("redeem"));
     expect(calls.filter((c) => c === "setParticipant")).toHaveLength(1);
     expect(calls.indexOf("setParticipant")).toBeGreaterThan(calls.indexOf("redeem"));
     expect(args.setParticipant[0]).toEqual([SESSION, FRESH.token, 11]);
+  });
+
+  it("the move code is read before its cookie is cleared", async () => {
+    const { deps, calls, args } = make();
+    expect(await handleRedeemMove(deps, CODE)).toEqual({ to: "/s/C0de123456" });
+    expect(calls).toContain("redeem");
+    expect(args.redeem[0][1]).toBe(`h(${MOVE_TOKEN})`);
   });
 
   it("the cookie is written only after the database moved the seat", async () => {

@@ -34,21 +34,25 @@ export async function handleRedeemMove(deps: RedeemMoveDeps, code: unknown): Pro
   const link = { to: `/s/${code}` };
   if (!session) return link;
 
-  // The move code is single-use whatever happens next, so its cookie goes first.
+  // Read both cookies before clearing: in a Route Handler a read after the clear sees the
+  // cleared value.
+  const token = await deps.moveToken(session.id);
+  const callerHash = token ? await deps.callerHash(session.id) : null;
+
+  // The move code is single-use whatever happens next, so its cookie goes before anything else.
   try {
     await deps.clearMoveCookie(session);
   } catch {
     // the cookie expires within a minute anyway
   }
 
-  const token = await deps.moveToken(session.id);
   if (!token) return link;
   if (deps.now().getTime() >= session.expiresAt.getTime()) return link;
 
   const fresh = deps.newToken();
   let result: Awaited<ReturnType<RedeemMoveDeps["redeem"]>>;
   try {
-    result = await deps.redeem(session.id, deps.hash(token), await deps.callerHash(session.id), fresh.hash);
+    result = await deps.redeem(session.id, deps.hash(token), callerHash, fresh.hash);
   } catch {
     deps.log("my_plans_move_failed");
     return link;
