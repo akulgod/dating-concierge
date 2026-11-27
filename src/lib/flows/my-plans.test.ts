@@ -110,11 +110,40 @@ describe("loadMyPlans", () => {
     expect(await loadMyPlans(t.deps)).toEqual({ kind: "load_failed" });
     expect(t.log).toHaveBeenCalledTimes(1);
     expect(t.log).toHaveBeenCalledWith("my_plans_load_failed");
-    const u = loadDeps();
-    u.list.mockResolvedValue([rec("a", "p1")]);
-    u.seat.mockRejectedValue(new Error("x"));
-    expect(await loadMyPlans(u.deps)).toEqual({ kind: "load_failed" });
-    expect(u.log).toHaveBeenCalledWith("my_plans_load_failed");
+  });
+
+  it("one seat that fails to load shows its snapshot row; the others still load", async () => {
+    const t = loadDeps();
+    t.list.mockResolvedValue([rec("a", "p1"), rec("b", "p2", ["x"]), rec("c", "p3")]);
+    t.seat.mockImplementation(async (...a: unknown[]) => {
+      if (a[0] === "p2") throw new Error("x");
+      return seatStatus;
+    });
+    const v = await loadMyPlans(t.deps);
+    if (v.kind !== "signed_in") throw new Error("expected signed_in");
+    expect(v.rows.map((r) => [r.id, r.live?.status ?? null, r.ended])).toEqual([
+      ["a", "waiting", null],
+      ["b", null, "matches"],
+      ["c", "waiting", null],
+    ]);
+    expect(t.log.mock.calls).toEqual([["my_plans_load_failed"]]);
+  });
+
+  it("seats load in parallel, each once", async () => {
+    const t = loadDeps();
+    t.list.mockResolvedValue([rec("a", "p1"), rec("b", "p2"), rec("c", "p1")]);
+    let inFlight = 0;
+    let most = 0;
+    t.seat.mockImplementation(async () => {
+      inFlight++;
+      most = Math.max(most, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      return seatStatus;
+    });
+    await loadMyPlans(t.deps);
+    expect(most).toBe(2);
+    expect(t.seat.mock.calls).toEqual([["p1"], ["p2"]]);
   });
 
   it("the notice reaches the list", async () => {

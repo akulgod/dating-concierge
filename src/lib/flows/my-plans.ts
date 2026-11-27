@@ -57,12 +57,22 @@ export async function loadMyPlans(deps: {
   }
   try {
     const records = await deps.list(r.user.id);
-    const seats = new Map<string, SeatStatus | null>();
-    for (const rec of records) {
-      if (rec.participantId !== null && !seats.has(rec.participantId)) {
-        seats.set(rec.participantId, await deps.seat(rec.participantId));
-      }
-    }
+    // Seats load in parallel. One that fails to load shows as its snapshot row rather than failing
+    // the whole list.
+    const ids = [...new Set(records.flatMap((rec) => (rec.participantId === null ? [] : [rec.participantId])))];
+    let seatFailed = false;
+    const loaded = await Promise.all(
+      ids.map(async (id) => {
+        try {
+          return await deps.seat(id);
+        } catch {
+          seatFailed = true;
+          return null;
+        }
+      }),
+    );
+    if (seatFailed) deps.log("my_plans_load_failed");
+    const seats = new Map<string, SeatStatus | null>(ids.map((id, i) => [id, loaded[i]]));
     // Results are final but no matches were recorded (the recording at the last swipe failed):
     // try again, so the plan keeps its matches once the session ends.
     for (const rec of records) {
