@@ -38,7 +38,7 @@ plan_handoff_taps (                       -- rate-limit record only; purged afte
 
 ### Migration 2 (T02): `my_plans_saved`
 ```sql
-plan_match_ids_ok(a text[]) returns boolean immutable  -- 1-D or empty, ≤ 30 items, each non-null and ~ '^[A-Za-z0-9_-]{1,300}$'
+plan_match_ids_ok(a text[]) returns boolean immutable  -- 1-D or empty, ≤ 30 items, each non-null and ~ '^[A-Za-z0-9_-]{1,255}$'
 
 saved_plans (
   id             uuid primary key default gen_random_uuid(),
