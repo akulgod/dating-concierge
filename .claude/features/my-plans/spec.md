@@ -1,6 +1,6 @@
 # My Plans: saved upcoming and past plans, with invites
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: my-plans
 Build order: owner's build order 6 of 10 (GitHub issue #18)
 Depends on: accounts (identity, account area, deletion R30/R33), bottom-nav (Plans tab, `AppShell`), plan-setup (occasion, group size, time window, summary line, share link and nudge), planner (stored day `plan_day`, used to split Upcoming from Past), async-swipe and plan-setup PR 2 (per-participant view rules, rounds, groups of 1 to 6, the 70% match rule), real-places (pool place IDs, Place Details fetched fresh, Google attribution). Issue #8 (group step: saved friend/group profiles) is **not built**; this slice's "invite" is today's share link (D3).
@@ -355,3 +355,4 @@ None.
 - 2026-11-27 revised with the user's answers (D1–D7): Past keeps an account-owned snapshot kept until removed (new principle 1 and 5 exception wording); "Open here" moves the seat with a one-time move code; save code, invite, roles, owner access and location confirmed as drafted. Requirements and acceptance tests renumbered (R1–R36, AT1–AT40). Old assumptions A1, A2, A3, A5 and A8 became decisions; new assumptions A9–A14; new open questions 1–5.
 - 2026-11-27 revised with the user's second-round answers (D8–D12): Open always confirms on My Plans (D8); the old browser sees a new moved screen instead of the visitor view, amending D4 (D9; R26 rewritten, new R37 for moved markers); owner moving password testers' seats accepted for beta (D10); matches recorded when results are final (D11); a shared browser keeps its own seat (D12). Assumptions A9–A11 became decisions; new assumptions A15–A16; new acceptance tests AT41–AT46; AT7, AT8, AT20, AT28, AT32, AT38 updated; principle 1, 4, 5 and 6 review and exception wording updated. Open questions 1–5 answered; new open questions 1–2.
 - 2026-11-27 open questions answered: the old browser can't join again (D13) and the moved screen lasts until the session is deleted (D14). Assumptions A15–A16 became decisions. No open questions remain.
+- 2026-11-27 approved by the user.
