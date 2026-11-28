@@ -1,7 +1,7 @@
 # T10: PR 1 scans, auth:check and docs
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T05, T08, T09
 Covers: AT17, AT18, AT19 (scans and hosted checks); records the spec's CLAUDE.md and bottom-nav amendments
@@ -78,3 +78,4 @@ No spec, plan or task ids in source or test comments. Test titles may keep the e
 - PR 2 docs (T20). Changing the spec's status (the main session does that).
 
 ## Notes / blocked reason
+Scans added and each shown failing on a seeded violation (session scan, profile logging, cleanup). `npm run auth:check` run against local Supabase: both new checks pass. M7 is manual, not run. No files outside the list.

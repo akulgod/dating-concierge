@@ -318,6 +318,60 @@ try {
     const after = [await count("saved_plans"), await count("plan_match_requests")];
     return after.join() === "0,0" ? true : `rows ${after.join(",")}`;
   });
+
+  await check("group-profiles profiles are unreachable from the data API", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const s = await signIn(u.email, u.password);
+    if (!s.access) return `sign-in status ${s.status}`;
+    const statuses = [];
+    for (const h of [{ apikey: PUBLISHABLE }, { apikey: PUBLISHABLE, authorization: `Bearer ${s.access}` }]) {
+      const post = (fn, body) =>
+        fetch(`${rest}/rpc/${fn}`, {
+          method: "POST",
+          headers: { ...h, "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      const read = await fetch(`${rest}/account_profiles?select=id&limit=1`, { headers: h });
+      const create = await post("create_account_profile", {
+        p_user: u.id, p_kind: "friend", p_name: "Sam", p_name_key: "sam", p_interests: ["eat"],
+      });
+      const update = await post("update_account_profile", {
+        p_user: u.id, p_id: "00000000-0000-0000-0000-000000000000", p_name: "Sam", p_name_key: "sam", p_interests: ["eat"],
+      });
+      statuses.push(read.status, create.status, update.status);
+    }
+    return statuses.every((x) => denied(x) || x === 404) ? true : `statuses ${statuses.join(",")}`;
+  });
+
+  await check("group-profiles profiles go with the account", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const h = { apikey: SECRET, authorization: `Bearer ${SECRET}`, "content-type": "application/json" };
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    for (const [kind, name] of [["friend", "Sam"], ["group", "Crew"]]) {
+      const r = await fetch(`${rest}/rpc/create_account_profile`, {
+        method: "POST",
+        headers: h,
+        body: JSON.stringify({ p_user: u.id, p_kind: kind, p_name: name, p_name_key: name.toLowerCase(), p_interests: ["eat"] }),
+      });
+      if (!ok(r)) return `create status ${r.status}`;
+    }
+    const count = async () => {
+      const r = await fetch(`${rest}/account_profiles?select=id&user_id=eq.${u.id}`, { headers: h });
+      if (!ok(r)) return -1;
+      const rows = await r.json();
+      return Array.isArray(rows) ? rows.length : -1;
+    };
+    const before = await count();
+    if (before !== 2) return `rows ${before}`;
+    const del = await admin(`/admin/users/${u.id}`, { method: "DELETE" });
+    if (!ok(del)) return `delete status ${del.status}`;
+    created.splice(created.indexOf(u.id), 1);
+    const after = await count();
+    return after === 0 ? true : `rows ${after}`;
+  });
 } finally {
   let cleanupFailed = false;
   for (const id of created) {
