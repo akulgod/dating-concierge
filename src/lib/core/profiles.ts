@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PLACES_CHIP_IDS, chipLabel, type PlacesChipId } from "./places";
 import { hasControlChars, isContactLike } from "./text-checks";
 
-export { PROFILES_PATH } from "./account";
+export { PROFILES_PATH } from "./my-plans";
 
 export const PROFILE_KINDS = ["friend", "group"] as const;
 export type ProfileKind = (typeof PROFILE_KINDS)[number];
@@ -16,14 +16,15 @@ export const nameKey = (name: string): string => name.toLowerCase();
 
 export type NameParse = { ok: true; name: string; key: string } | { ok: false };
 
-// Tabs, newlines, line and paragraph separators and angle brackets are refused; every other
-// printable character is allowed. Contact-like text is refused so a name can't hold an address
-// or number.
+// Invisible format characters are dropped, and any run of Unicode spaces becomes one plain space,
+// so a name always has a visible character. Tabs, newlines, line and paragraph separators and
+// angle brackets are refused; every other printable character is allowed. Contact-like text is
+// refused so a name can't hold an address or number. The SQL profile_name_ok mirrors this.
 export function normaliseProfileName(raw: unknown): NameParse {
   if (typeof raw !== "string" || raw.length > 200) return { ok: false };
-  let s = raw.normalize("NFC");
+  let s = raw.normalize("NFC").replace(/\p{Cf}/gu, "");
   if (hasControlChars(s) || /[\p{Cc}\u2028\u2029<>]/u.test(s) || isContactLike(s)) return { ok: false };
-  s = s.replace(/^ +| +$/g, "").replace(/ {2,}/g, " ");
+  s = s.replace(/[\s\p{Z}]+/gu, " ").replace(/^ | $/g, "");
   const length = [...s].length;
   if (length < 1 || length > PROFILE_NAME_MAX) return { ok: false };
   return { ok: true, name: s, key: nameKey(s) };

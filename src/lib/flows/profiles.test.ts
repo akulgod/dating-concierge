@@ -33,7 +33,7 @@ const loggedNames = () => log.mock.calls.map((c) => c[0]);
 describe("loadProfiles", () => {
   const base = () => ({ available: true, proxyCheck: "ok" as string | null, googleFailed: false, log });
 
-  it("AT15 unavailable calls nothing", async () => {
+  it("unavailable calls nothing", async () => {
     const getUser = vi.fn();
     const list = vi.fn();
     expect(await loadProfiles({ ...base(), available: false, auth: { getUser }, list })).toEqual({ kind: "unavailable" });
@@ -42,7 +42,7 @@ describe("loadProfiles", () => {
     expect(list).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
   });
-  it("AT15 proxy unreachable never calls getUser", async () => {
+  it("proxy unreachable never calls getUser", async () => {
     for (const proxyCheck of ["unreachable", null]) {
       log.mockClear();
       const getUser = vi.fn();
@@ -67,7 +67,7 @@ describe("loadProfiles", () => {
       expect(loggedNames()).toEqual(["account_check_failed"]);
     }
   });
-  it("AT13 signed out shows nothing", async () => {
+  it("signed out shows nothing", async () => {
     const list = vi.fn();
     const auth = { getUser: async (): Promise<UserCheck> => ({ kind: "none" }) };
     expect(await loadProfiles({ ...base(), auth, list })).toEqual({ kind: "signed_out", googleFailed: false });
@@ -77,11 +77,11 @@ describe("loadProfiles", () => {
     });
     expect(list).not.toHaveBeenCalled();
   });
-  it("AT1 empty", async () => {
+  it("an account with no profiles lists none", async () => {
     const list = vi.fn(async () => []);
     expect(await loadProfiles({ ...base(), auth: signedIn(), list })).toEqual({ kind: "signed_in", profiles: [] });
   });
-  it("AT5 sorted rows, own user only", async () => {
+  it("sorted rows, own user only", async () => {
     const row = (id: string, name: string) => ({ id, kind: "friend", name, interests: ["eat"] });
     const list = vi.fn(async () => [row("3", "zoe"), row("1", "Alex"), row("2", "mia")]);
     const r = await loadProfiles({ ...base(), auth: signedIn(), list });
@@ -97,7 +97,7 @@ describe("loadProfiles", () => {
     const r = await loadProfiles({ ...base(), auth: signedIn(), list });
     expect(r.kind === "signed_in" && r.profiles.map((p) => p.name)).toEqual(["Ok"]);
   });
-  it("AT15 read fails", async () => {
+  it("read fails", async () => {
     const list = async () => {
       throw new Error("boom Sam");
     };
@@ -115,43 +115,49 @@ describe("handleSaveProfile", () => {
     log,
   });
 
-  it("AT4 saves a create", async () => {
+  it("saves a create", async () => {
     const d = mk();
     const r = await handleSaveProfile(d, { id: "", kind: "friend", name: "Sam", interests: ["eat", "games"] });
     expect(r).toEqual({ kind: "saved" });
     expect(d.create).toHaveBeenCalledWith("u-1", { kind: "friend", name: "Sam", key: "sam", interests: ["eat", "games"] });
     expect(d.update).not.toHaveBeenCalled();
   });
-  it("AT11 saves an update", async () => {
+  it("saves an update", async () => {
     const d = mk();
     const r = await handleSaveProfile(d, { id: ID, kind: "friend", name: "Sammy", interests: ["eat", "coffee"] });
     expect(r).toEqual({ kind: "saved" });
     expect(d.update).toHaveBeenCalledWith("u-1", ID, { name: "Sammy", key: "sammy", interests: ["eat", "coffee"] });
     expect(d.create).not.toHaveBeenCalled();
   });
-  it("AT8 duplicate", async () => {
+  it("duplicate", async () => {
     const d = { ...mk(), create: vi.fn(async (): Promise<"created" | "limit" | "duplicate"> => "duplicate") };
     expect(await handleSaveProfile(d, { id: "", kind: "group", name: "Sam", interests: ["eat"] })).toEqual({
       kind: "name_taken",
     });
   });
-  it("AT10 limit", async () => {
+  it("limit", async () => {
     const d = { ...mk(), create: vi.fn(async (): Promise<"created" | "limit" | "duplicate"> => "limit") };
     expect(await handleSaveProfile(d, { id: "", kind: "friend", name: "Sam", interests: ["eat"] })).toEqual({
       kind: "limit",
     });
   });
-  it("AT6/AT7 invalid name touches nothing", async () => {
+  it("invalid name touches nothing", async () => {
     const d = mk();
     expect(await handleSaveProfile(d, { id: "", kind: "friend", name: "sam@x.io", interests: ["eat"] })).toEqual({
       kind: "name_invalid",
     });
-    expect(d.auth.getUser).not.toHaveBeenCalled();
     expect(d.create).not.toHaveBeenCalled();
     expect(d.update).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
   });
-  it("AT9 interests", async () => {
+  it("a signed-out caller gets signed_out even with an invalid name", async () => {
+    const d = { ...mk(), auth: { getUser: vi.fn(async (): Promise<UserCheck> => ({ kind: "none" })) } };
+    expect(await handleSaveProfile(d, { id: "", kind: "friend", name: "sam@x.io", interests: [] })).toEqual({
+      kind: "signed_out",
+    });
+    expect(d.create).not.toHaveBeenCalled();
+  });
+  it("refuses a save with missing interests", async () => {
     const d = mk();
     expect(await handleSaveProfile(d, { id: "", kind: "friend", name: "Sam", interests: [] })).toEqual({
       kind: "interests_missing",
@@ -159,11 +165,10 @@ describe("handleSaveProfile", () => {
     expect(await handleSaveProfile(d, { id: "", kind: "friend", name: "Sam", interests: ["bowling"] })).toEqual({
       kind: "failed",
     });
-    expect(d.auth.getUser).not.toHaveBeenCalled();
     expect(d.create).not.toHaveBeenCalled();
     expect(log).not.toHaveBeenCalled();
   });
-  it("AT14 other account equals random id", async () => {
+  it("another account's profile id is treated like a random id", async () => {
     const d = { ...mk(), update: vi.fn(async (...args: unknown[]): Promise<"updated" | "not_found" | "duplicate"> => (void args, "not_found")) };
     const a = await handleSaveProfile(d, { id: OTHER, kind: "friend", name: "Sam", interests: ["eat"] });
     const b = await handleSaveProfile(d, { id: ID, kind: "friend", name: "Sam", interests: ["eat"] });
@@ -171,7 +176,7 @@ describe("handleSaveProfile", () => {
     expect(b).toEqual(a);
     expect(log).not.toHaveBeenCalled();
   });
-  it("AT17 save failure logs only the fixed name", async () => {
+  it("save failure logs only the fixed name", async () => {
     const d = {
       ...mk(),
       create: vi.fn(async (): Promise<"created" | "limit" | "duplicate"> => {
@@ -210,12 +215,12 @@ describe("handleDeleteProfile", () => {
     log,
   });
 
-  it("AT12 deletes", async () => {
+  it("deletes", async () => {
     const d = mk(true);
     expect(await handleDeleteProfile(d, { id: ID })).toEqual({ kind: "deleted" });
     expect(d.remove).toHaveBeenCalledWith("u-1", ID);
   });
-  it("AT14 delete of another's or a random id", async () => {
+  it("delete of another's or a random id", async () => {
     const d = mk(false);
     const a = await handleDeleteProfile(d, { id: OTHER });
     const b = await handleDeleteProfile(d, { id: ID });

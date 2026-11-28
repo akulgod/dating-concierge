@@ -14,10 +14,10 @@ describe("profiles", () => {
     expect([...PROFILE_INTEREST_IDS]).toEqual(["eat", "drinks", "coffee", "games", "parks", "museums"]);
     expect(PROFILES_PATH).toBe("/account/profiles");
   });
-  it("AT6 normalises spaces", () => {
+  it("normalises spaces", () => {
     expect(normaliseProfileName("  Sam   Lee  ")).toEqual({ ok: true, name: "Sam Lee", key: "sam lee" });
   });
-  it("AT6 length bounds", () => {
+  it("length bounds", () => {
     expect(ok("a".repeat(30))).toBe(true);
     expect(ok("a".repeat(31))).toBe(false);
     expect(ok("")).toBe(false);
@@ -27,23 +27,28 @@ describe("profiles", () => {
     expect(ok("a".repeat(201))).toBe(false);
     for (const v of [null, 5, {}]) expect(ok(v)).toBe(false);
   });
-  it("AT7 refuses contact-like and markup", () => {
+  it("refuses contact-like and markup", () => {
     for (const s of ["sam@x.io", "www.sam", "HTTP sam", "Sam 0712345", "<b>Sam</b>", "Sam\tLee", "Sam\nLee",
       "Sam\u2028Lee", "Sam\u2029Lee", "Sam ٠١٢٣٤٥٦"]) {
       expect(ok(s), s).toBe(false);
     }
   });
-  it("AT7 accepts scripts and emoji", () => {
+  it("needs a visible character: Unicode spaces collapse and format characters drop", () => {
+    for (const s of ["\u00A0", "\u3000\u2003", "\u200B", "\u200B \u00A0\uFEFF", "\u2060"]) expect(ok(s), s).toBe(false);
+    expect(normaliseProfileName("\u00A0Sam\u3000\u3000Lee\u200B ")).toEqual({ ok: true, name: "Sam Lee", key: "sam lee" });
+    expect(normaliseProfileName("ww\u200Bw.sam").ok).toBe(false);
+  });
+  it("accepts scripts and emoji", () => {
     for (const s of ["Sam 071234", "Zoë", "李雷", "Sam & Jo", "Mia 🎳", "O'Brien-Smith.", "Sam!"]) expect(ok(s), s).toBe(true);
     const r = normaliseProfileName("Zoë");
     expect(r.ok && r.name).toBe("Zoë");
   });
-  it("AT8 keys ignore case", () => {
+  it("keys ignore case", () => {
     const k = (s: string) => { const r = normaliseProfileName(s); return r.ok ? r.key : null; };
     expect(k("Sam")).toBe(k("sam"));
     expect(k("ZOË")).toBe(k("zoë"));
   });
-  it("AT9 interests", () => {
+  it("interests", () => {
     expect(parseProfileInterests([])).toBe("missing");
     expect(parseProfileInterests(["eat", "games"])).toEqual(["eat", "games"]);
     expect(parseProfileInterests(["games", "eat"])).toEqual(["eat", "games"]);
@@ -69,7 +74,7 @@ describe("profiles", () => {
     expect(parseProfileSave({ id: "", kind: "friend", name: "Sam", interests: ["bowling"] })).toEqual({ error: "invalid" });
     expect(parseProfileSave({ id: "", kind: "friend", name: "<b>", interests: [] })).toEqual({ error: "name_invalid" });
   });
-  it("AT5 sorts case-insensitively", () => {
+  it("sorts case-insensitively", () => {
     const names = sortProfiles([row("1", "friend", "zoe"), row("2", "friend", "Alex"), row("3", "friend", "mia")]).map((r) => r.name);
     expect(names).toEqual(["Alex", "mia", "zoe"]);
     const a = sortProfiles([row("2", "group", "sam"), row("1", "friend", "Sam")]);
@@ -81,7 +86,7 @@ describe("profiles", () => {
     expect(s.friends.map((r) => r.name)).toEqual(["A", "z"]);
     expect(s.groups.map((r) => r.name)).toEqual(["a", "b"]);
   });
-  it("AT4 row line", () => {
+  it("row line", () => {
     expect(profileLine({ name: "Sam", interests: ["games", "eat"] })).toBe("Sam · Eat, Games");
     expect(profileLine({ name: "Climbing crew", interests: ["parks"] })).toBe("Climbing crew · Parks");
   });

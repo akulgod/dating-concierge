@@ -1,7 +1,7 @@
 -- group-profiles: account_profiles table, name and interest checks, write functions. Runs as postgres.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(87);
 
 insert into auth.users (id, instance_id, aud, role, email, is_anonymous, is_sso_user, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select ('cccccccc-0000-0000-0000-00000000000' || n)::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -104,5 +104,13 @@ select public.purge_old_llm_calls();
 select public.purge_old_password_attempts();
 select public.purge_plan_handoffs();
 select is((select count(*)::int from public.account_profiles where user_id = 'cccccccc-0000-0000-0000-000000000002'), 1, 'cleanup keeps profiles');
+select is(public.profile_name_ok('Sam Lee'), true, 'plain name ok');
+select is(public.profile_name_ok(U&'\00A0'), false, 'only a no-break space refused');
+select is(public.profile_name_ok(U&'\3000'), false, 'only an ideographic space refused');
+select is(public.profile_name_ok(U&'Sam\00A0Lee'), false, 'no-break space inside refused');
+select is(public.profile_name_ok(U&'\200B'), false, 'only a zero-width space refused');
+select is(public.profile_name_ok(U&'Sam\200BLee'), false, 'zero-width space inside refused');
+select is(public.profile_name_ok(U&'Sam\2060'), false, 'word joiner refused');
+select is(public.profile_name_ok('Zoë 🎳'), true, 'letters and emoji ok');
 select * from finish();
 rollback;

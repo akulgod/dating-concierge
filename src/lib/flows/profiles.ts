@@ -82,16 +82,16 @@ export async function handleSaveProfile(
   input: { id: unknown; kind: unknown; name: unknown; interests: unknown[] },
 ): Promise<Result> {
   if (!deps.available || deps.auth === null) return { kind: "signed_out" };
-  const parsed = parseProfileSave(input);
-  if ("error" in parsed) {
-    return parsed.error === "invalid" ? { kind: "failed" } : { kind: parsed.error };
-  }
   const r = await check(deps.auth);
   if (r.kind === "unreachable") {
     deps.log("account_check_failed");
     return { kind: "failed" };
   }
   if (r.kind !== "user" || summariseAccount(r.user) === null) return { kind: "signed_out" };
+  const parsed = parseProfileSave(input);
+  if ("error" in parsed) {
+    return parsed.error === "invalid" ? { kind: "failed" } : { kind: parsed.error };
+  }
   try {
     const out =
       parsed.op === "create"

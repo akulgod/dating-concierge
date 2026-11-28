@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { ACCOUNT_PATH, PROFILES_PATH, accountCookieOptions, canonicalAccountUrl } from "@/lib/core/account";
-import { NEXT_COOKIE, NEXT_COOKIE_MAX_AGE_S, NEXT_FIELD, PLANS_PATH, parseNext } from "@/lib/core/my-plans";
+import { ACCOUNT_PATH, accountCookieOptions, canonicalAccountUrl } from "@/lib/core/account";
+import { NEXT_COOKIE, NEXT_COOKIE_MAX_AGE_S, NEXT_FIELD, PLANS_PATH, PROFILES_PATH, parseNext } from "@/lib/core/my-plans";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
 import { cookies } from "next/headers";

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCOUNT_PATH, PROFILES_PATH, PROXY_CHECK_HEADER, accountCookieOptions, classifyAuthError, shouldClearNotice, type AccountCookieOptions, type ProxyCheck } from "@/lib/core/account";
-import { PLANS_PATH } from "@/lib/core/my-plans";
+import { ACCOUNT_PATH, PROXY_CHECK_HEADER, accountCookieOptions, classifyAuthError, shouldClearNotice, type AccountCookieOptions, type ProxyCheck } from "@/lib/core/account";
+import { PLANS_PATH, PROFILES_PATH } from "@/lib/core/my-plans";
 import { accountEnv } from "@/lib/auth/env";
 import { makeAccountClient } from "@/lib/auth/supabase";
 

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCOUNT_PATH, PROFILES_PATH, accountCookieOptions, isVerifierCookie } from "@/lib/core/account";
-import { NEXT_COOKIE, PLANS_PATH, afterSignInPath, parseNext } from "@/lib/core/my-plans";
+import { ACCOUNT_PATH, accountCookieOptions, isVerifierCookie } from "@/lib/core/account";
+import { NEXT_COOKIE, PLANS_PATH, PROFILES_PATH, afterSignInPath, parseNext } from "@/lib/core/my-plans";
 import { hasPendingSave } from "@/lib/auth/my-plans";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";

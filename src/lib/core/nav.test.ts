@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_PATH, PROFILES_PATH } from "./account";
+import { ACCOUNT_PATH } from "./account";
+import { PROFILES_PATH } from "./my-plans";
 import { INTERESTS_PATH } from "./interests";
 import { NAV_ITEMS, markCurrent } from "./nav";
 

@@ -40,6 +40,7 @@ export function ProfileEditor({
   onDone(state: "saved"): void;
   onCancel(): void;
 }) {
+  const [name, setName] = useState(profile?.name ?? "");
   const [selected, setSelected] = useState<Set<PlacesChipId>>(() => new Set(profile?.interests ?? []));
   const [state, formAction, pending] = useActionState(save, PROFILE_IDLE);
   // One submission at a time: a ref, because two presses can land before `pending` re-renders.
@@ -92,7 +93,8 @@ export function ProfileEditor({
         maxLength={60}
         autoComplete="off"
         spellCheck={false}
-        defaultValue={profile?.name ?? ""}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
         error={nameError}
       />
       <div role="group" aria-label="Interests" className="grid grid-cols-2 gap-3 sm:grid-cols-3">

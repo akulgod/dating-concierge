@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { PROFILES_PATH } from "./account";
 import { localDate } from "./plan-day";
 import { SAVE_HANDOFF_PATH, type PlanStatus, type SeatStatus } from "./plan-handoff";
 import type { PlaceKind } from "./places";
 import { OCCASIONS, TIME_BLOCKS, summaryLine, type StoredSetup } from "./setup";
 
 export const PLANS_PATH = "/account/plans";
+export const PROFILES_PATH = "/account/profiles";
 export const MATCH_REQUESTS_PER_HOUR = 20;
 export const NEXT_FIELD = "next";
 export const NEXT_PLANS = "plans";
