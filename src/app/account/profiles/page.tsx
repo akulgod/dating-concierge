@@ -1,0 +1,43 @@
+import { Suspense } from "react";
+import { AppShell } from "@/app/shell/app-nav";
+import { loadProfilesView } from "@/lib/auth/profiles";
+import { PROFILES_PATH } from "@/lib/core/profiles";
+import { SignedOutView } from "../views/signed-out";
+import { UnavailableView } from "../views/unavailable";
+import { UnreachableView } from "../views/unreachable";
+import { ProfilesLoadFailedView } from "./load-failed";
+import { ProfilesView } from "./profiles-view";
+
+export const metadata = { title: "Friends & groups · Swipe it out" };
+
+// /account/profiles: a static shell; the cookie and Supabase work happen at request time inside Suspense.
+// Deliberately no cache directive: every view is per-person.
+export default function ProfilesPage() {
+  return (
+    <AppShell current="/account/profiles">
+      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+        <div className="flex w-full max-w-sm flex-col items-center gap-6">
+          <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>
+            <ProfilesScreen />
+          </Suspense>
+        </div>
+      </main>
+    </AppShell>
+  );
+}
+
+async function ProfilesScreen() {
+  const v = await loadProfilesView();
+  switch (v.kind) {
+    case "unavailable":
+      return <UnavailableView />;
+    case "unreachable":
+      return <UnreachableView retryHref={PROFILES_PATH} />;
+    case "load_failed":
+      return <ProfilesLoadFailedView />;
+    case "signed_out":
+      return <SignedOutView googleFailed={v.googleFailed} next="profiles" extra="Sign in to save friends and groups." />;
+    case "signed_in":
+      return <ProfilesView profiles={v.profiles} />;
+  }
+}

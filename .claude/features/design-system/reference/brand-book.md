@@ -63,7 +63,7 @@ These are the real values from the swipe deck. Keep them in sync.
 
 ## Navigation
 
-- **Three places, one bar.** Plans, My interests and My account are joined by `BottomNav`, pinned to the bottom of those three screens only. Session screens and the setup flow never show it: inside a session, the card is the whole screen.
+- **Four places, one bar.** Plans, Friends, Interests and Account are joined by `BottomNav`, pinned to the bottom of those four screens only. Session screens and the setup flow never show it: inside a session, the card is the whole screen.
 - **It stays quiet.** Neutral surfaces and inks only, never the brand gradient, `brand` or `focus`, so the screen's primary button is still the loudest thing on it. The current tab is marked by a filled icon on a `surface-sunken` pill, not by colour alone.
 - **Primary actions stay above it**, at the bottom of the column, never in the bar.
 - **Plain links.** No badges, counts, names or sign-in state, ever.
@@ -72,7 +72,7 @@ These are the real values from the swipe deck. Keep them in sync.
 
 - Card art is a single large emoji (about 96px) centred on the category gradient. It's the only illustration style. Don't mix in clip art. The one kind of photo is a real place's own photo from Google, on place cards and match rows; when there's none, the kind's emoji on its gradient takes its place.
 - The action glyphs are text characters, not an icon font: ✕ for Pass and ♥ for Like, at 30px. Every glyph-only button has an `aria-label` ("Pass", "Like").
-- The bottom nav's three icons (a die, a sparkle, a head and shoulders) are the app's only drawn icons: inline SVG line drawings, 2px stroke in `currentColor`, filled in on the current tab. Never an icon font or library, and never anywhere else.
+- The bottom nav's four icons (a die, two people, a sparkle, a head and shoulders) are the app's only drawn icons: inline SVG line drawings, 2px stroke in `currentColor`, filled in on the current tab. Never an icon font or library, and never anywhere else.
 - There's no logo yet. Set the name "Swipe it out" in `display` type.
 
 ## Google attribution and place cards
@@ -109,7 +109,7 @@ In the product itself, these files are a reference, not a dependency. Port the c
 - The picks screen is a grid of `PickTile`s, a `TextField` and a primary `Button`. Selection never uses the brand gradient: one gradient per screen, on its primary button.
 - States without a component of their own (Loading…, Saving…, retry prompts, inline errors) use what's here: `body-sm` in `ink-muted` for status, `danger` for errors, and a secondary `Button` for Retry.
 - Real places: the deck shows `PlaceCard`s, and the results show `PlaceResultRow`s. Both are built from `PlacePhoto`, `GoogleMapsLogo` (cards), `GoogleMapsText` (rows), `PhotoCredit` and `GoogleLink`.
-- App shell: `BottomNav` closes the Plans, My interests and My account screens, after the primary `Button`s. Never on a session screen or during setup.
+- App shell: `BottomNav` closes the Plans, Friends & groups, My interests and My account screens, after the primary `Button`s. Never on a session screen or during setup.
 - Accounts: the sign-in screen has one `GoogleSignInButton`, then the email and password `TextField`s and a primary `Button`. The account page and the confirmation screen use `Button`s, including one `danger`.
 - The components take no `className`. Their look comes only from tokens, so change a token rather than overriding a component.
 

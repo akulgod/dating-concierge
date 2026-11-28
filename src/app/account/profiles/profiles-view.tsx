@@ -1,0 +1,18 @@
+import Link from "next/link";
+import { ScreenHeader } from "@/app/s/[code]/views/ui";
+import type { ProfileRow } from "@/lib/core/profiles";
+import { ReloadOnRestore } from "../views/reload-on-restore";
+import { ProfilesList } from "./profiles-list";
+
+export function ProfilesView({ profiles }: { profiles: ProfileRow[] }) {
+  return (
+    <>
+      <ReloadOnRestore />
+      <ScreenHeader title="Friends & groups" />
+      <ProfilesList profiles={profiles} />
+      <Link href="/account" prefetch={false} className="text-body-sm text-ink-muted underline underline-offset-4">
+        Back to your account
+      </Link>
+    </>
+  );
+}

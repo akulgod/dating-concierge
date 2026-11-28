@@ -28,25 +28,25 @@ describe("sign-in returns", () => {
     expect(s.slice(s.indexOf("export async function signOut("))).toContain("redirect(ACCOUNT_PATH)");
   });
 
-  it("Google start remembers My Plans", () => {
+  it("Google start remembers the screen", () => {
     const s = read("google/route.ts");
-    for (const t of ["NEXT_COOKIE", "NEXT_COOKIE_MAX_AGE_S", "accountCookieOptions(", "PLANS_PATH", "canonicalAccountUrl"]) expect(s).toContain(t);
+    for (const t of ["parseNext(", "PROFILES_PATH", "NEXT_COOKIE", "NEXT_COOKIE_MAX_AGE_S", "accountCookieOptions(", "PLANS_PATH", "canonicalAccountUrl"]) expect(s).toContain(t);
   });
 
-  it("the callback finishes the save or returns to My Plans", () => {
+  it("the callback finishes the save or returns to the screen", () => {
     const s = read("google/callback/route.ts");
-    for (const t of ["afterSignInPath(", "hasPendingSave()", "maxAge: 0"]) expect(s).toContain(t);
+    for (const t of ["parseNext(", "PROFILES_PATH", "afterSignInPath(", "hasPendingSave()", "maxAge: 0"]) expect(s).toContain(t);
     expect(s).toContain("NEXT_COOKIE");
     expect(s.match(/searchParams\.get\(/g)).toHaveLength(1);
     expect(s).toContain('searchParams.get("code")');
   });
 
-  it("hidden next field only for My Plans", () => {
+  it("hidden next field for My Plans and Friends & groups", () => {
     for (const f of ["views/google-button.tsx", "views/password-form.tsx"]) {
       const s = read(f);
       expect(s).toContain('name="next"');
-      expect(s).toContain('value="plans"');
-      expect(s).toContain('next === "plans" && <input type="hidden" name="next" value="plans" />');
+      expect(s).not.toContain('value="plans"');
+      expect(s).toContain('{next && <input type="hidden" name="next" value={next} />}');
     }
   });
 

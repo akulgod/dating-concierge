@@ -2,12 +2,13 @@
 
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { guardSubmit } from "@/lib/core/account-client";
+import type { SignInNext } from "@/lib/core/my-plans";
 import { SAVE_HANDOFF_PATH } from "@/lib/core/plan-handoff";
 import { PasswordInput, TextInput } from "@/app/s/[code]/views/text-field";
 import { PrimaryButton } from "@/app/s/[code]/views/ui";
 import { signInWithPassword } from "../actions";
 
-export function PasswordForm({ next }: { next?: "plans" }) {
+export function PasswordForm({ next }: { next?: SignInNext }) {
   const [state, formAction, pending] = useActionState(signInWithPassword, { failed: false });
   const [email, setEmail] = useState("");
   const [resetKey, setResetKey] = useState(0);
@@ -28,7 +29,7 @@ export function PasswordForm({ next }: { next?: "plans" }) {
   }, [state]);
   return (
     <form action={formAction} onSubmit={guard} className="flex w-full flex-col gap-4">
-      {next === "plans" && <input type="hidden" name="next" value="plans" />}
+      {next && <input type="hidden" name="next" value={next} />}
       <TextInput
         id="email"
         name="email"

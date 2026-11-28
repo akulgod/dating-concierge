@@ -80,10 +80,11 @@ select is((select provider_access_token is null and provider_refresh_token is nu
 -- Separation and schema
 select is((select count(*)::int from pg_constraint c join pg_class t on t.oid = c.conrelid join pg_namespace n on n.oid = t.relnamespace
   where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and n.nspname = 'public'
-  and c.conrelid not in ('public.account_interests'::regclass, 'public.saved_plans'::regclass, 'public.plan_match_requests'::regclass)), 0, 'only account-owned tables reference auth.users');
+  and c.conrelid not in ('public.account_interests'::regclass, 'public.saved_plans'::regclass, 'public.plan_match_requests'::regclass, 'public.account_profiles'::regclass)), 0, 'only account-owned tables reference auth.users');
 select is((select count(*)::int from information_schema.columns where table_schema = 'public'
   and column_name in ('email','name','full_name','avatar_url','picture','phone','user_id','auth_user_id')
-  and not (table_name in ('account_interests', 'saved_plans', 'plan_match_requests') and column_name = 'user_id')), 0, 'no account columns in public');
+  and not (table_name in ('account_interests', 'saved_plans', 'plan_match_requests', 'account_profiles') and column_name = 'user_id')
+  and not (table_name = 'account_profiles' and column_name = 'name')), 0, 'no account columns in public');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity), 0, 'every public table has RLS');
 select is((select count(*)::int from pg_policies where schemaname = 'public'), 0, 'no policies in public');

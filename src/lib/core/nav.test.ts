@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_PATH } from "./account";
+import { PROFILES_PATH } from "./my-plans";
 import { INTERESTS_PATH } from "./interests";
 import { NAV_ITEMS, markCurrent } from "./nav";
 
@@ -9,8 +10,9 @@ describe("bottom nav items", () => {
   it("items, labels and order", () => {
     expect(NAV_ITEMS).toEqual([
       { href: "/", label: "Plans", icon: "plans" },
-      { href: "/account/interests", label: "My interests", icon: "interests" },
-      { href: "/account", label: "My account", icon: "account" },
+      { href: "/account/profiles", label: "Friends", icon: "friends" },
+      { href: "/account/interests", label: "Interests", icon: "interests" },
+      { href: "/account", label: "Account", icon: "account" },
     ]);
   });
 
@@ -23,20 +25,25 @@ describe("bottom nav items", () => {
   });
 
   it("hrefs agree with the account constants", () => {
-    expect(NAV_ITEMS[2].href).toBe(ACCOUNT_PATH);
-    expect(NAV_ITEMS[1].href).toBe(INTERESTS_PATH);
+    expect(NAV_ITEMS[1].href).toBe(PROFILES_PATH);
+    expect(NAV_ITEMS[2].href).toBe(INTERESTS_PATH);
+    expect(NAV_ITEMS[3].href).toBe(ACCOUNT_PATH);
   });
 
   it("marks Plans on /", () => {
-    expect(currents("/")).toEqual([true, false, false]);
+    expect(currents("/")).toEqual([true, false, false, false]);
+  });
+
+  it("marks Friends on /account/profiles", () => {
+    expect(currents("/account/profiles")).toEqual([false, true, false, false]);
   });
 
   it("marks My interests on /account/interests", () => {
-    expect(currents("/account/interests")).toEqual([false, true, false]);
+    expect(currents("/account/interests")).toEqual([false, false, true, false]);
   });
 
   it("marks My account on /account", () => {
-    expect(currents("/account")).toEqual([false, false, true]);
+    expect(currents("/account")).toEqual([false, false, false, true]);
   });
 
   it("exactly one current for each item's own href", () => {
@@ -45,9 +52,9 @@ describe("bottom nav items", () => {
     }
   });
 
-  it("no tab is current off the three screens", () => {
-    for (const path of ["/s/AbC123", "/account/", "/account/interests/", "/account?x=1", "", "/ACCOUNT"]) {
-      expect(currents(path)).toEqual([false, false, false]);
+  it("no tab is current off the four screens", () => {
+    for (const path of ["/s/AbC123", "/account/", "/account/interests/", "/account?x=1", "", "/ACCOUNT", "/account/profiles/", "/account/profiles?x=1", "/account/plans"]) {
+      expect(currents(path)).toEqual([false, false, false, false]);
     }
   });
 

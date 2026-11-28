@@ -23,6 +23,16 @@ function NavIcon({ name, filled }: { name: NavIconName; filled: boolean }) {
           <circle cx="12" cy="12" r="1.5" stroke="none" className={pip} />
           <circle cx="15" cy="15" r="1.5" stroke="none" className={pip} />
         </>
+      ) : name === "friends" ? (
+        <>
+          <circle cx="8.5" cy="8.5" r="3.5" fill={fill} />
+          <path d="M2 20.5c.5-3.4 3-5.5 6.5-5.5s6 2.1 6.5 5.5z" fill={fill} />
+          <circle cx="17.5" cy="7.5" r="2.5" fill={fill} />
+          <path
+            d="M16 13.2c.5-.1 1-.2 1.5-.2 2.5 0 4.2 1.9 4.5 5h-3.6c-.4-1.9-1.2-3.5-2.4-4.8z"
+            fill={fill}
+          />
+        </>
       ) : name === "interests" ? (
         <path
           d="M12 3c.6 4.9 4.1 8.4 9 9-4.9.6-8.4 4.1-9 9-.6-4.9-4.1-8.4-9-9 4.9-.6 8.4-4.1 9-9z"
@@ -50,9 +60,9 @@ export function BottomNav({
   return (
     // Sticky, not pinned to the viewport: as the last child of a full-height column it never covers the last item, whatever its height.
     <nav aria-label={label}
-      className="sticky bottom-0 z-10 w-full border-t border-line bg-surface-raised px-6 pt-2 pb-[calc(--spacing(2)+env(safe-area-inset-bottom,0px))]"
+      className="sticky bottom-0 z-10 w-full border-t border-line bg-surface-raised px-2 pt-2 pb-[calc(--spacing(2)+env(safe-area-inset-bottom,0px))]"
     >
-      <ul className="mx-auto grid max-w-sm grid-cols-3 gap-1">
+      <ul className="mx-auto grid max-w-sm grid-cols-4">
         {markCurrent(items, current).map((item) => (
           <li key={item.href}>
             <Link

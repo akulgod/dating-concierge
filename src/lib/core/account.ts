@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
+import type { PROFILES_PATH } from "./my-plans";
 
 export const ACCOUNT_PATH = "/account";
 export const GOOGLE_START_PATH = "/account/google";
@@ -82,7 +83,7 @@ export function failurePadMs(startedAt: number, now: number): number {
 export function canonicalAccountUrl(
   requestUrl: string,
   siteUrl: string | undefined,
-  page: typeof ACCOUNT_PATH | "/account/plans" = ACCOUNT_PATH,
+  page: typeof ACCOUNT_PATH | "/account/plans" | typeof PROFILES_PATH = ACCOUNT_PATH,
 ): string | null {
   if (!siteUrl) return null;
   try {

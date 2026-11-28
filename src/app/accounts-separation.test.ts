@@ -38,10 +38,10 @@ const S: F[] = [
     "src/lib/place-view-loader.ts",
     "src/lib/photo-gate.ts",
   ].map(one),
-  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts"]).filter(
+  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts", "profiles.ts"]).filter(
     (f) => !basename(f.path).startsWith("my-plans"),
   ),
-  ...dir("src/lib/db", ["accounts.ts", "client.ts", "my-plans.ts"]),
+  ...dir("src/lib/db", ["accounts.ts", "client.ts", "my-plans.ts", "profiles.ts"]),
   ...dir("src/lib/places"),
   ...dir("src/lib/llm"),
 ];
@@ -73,15 +73,16 @@ describe("accounts separation scans", () => {
     expect(link.text).toMatch(/import \{[^}]*PLANS_PATH[^}]*\} from "@\/lib\/core\/my-plans"/);
     for (const n of ['href="/account"', ">Account<", "next/link", "Account"]) expect(page.text).not.toContain(n);
     expect(hits([page], ["next/headers", "cookies(", "@/lib/auth", '"use client"'])).toEqual([]);
-    expect(NAV_ITEMS).toContainEqual(expect.objectContaining({ href: "/account", label: "My account" }));
+    expect(NAV_ITEMS).toContainEqual(expect.objectContaining({ href: "/account", label: "Account" }));
     expect(one("src/app/shell/bottom-nav.tsx").text).toContain("prefetch={false}");
   });
   it("AT5: session screens don't know about accounts", () => {
     expect(hits(dir("src/app/s"), ["sign in", "signed in", "sign-in", "account"], true)).toEqual([]);
   });
-  it("A2: one proxy, only for the account page, My interests and My Plans", () => {
+  it("A2: one proxy, only for the account page, My interests, My Plans and Friends & groups", () => {
     expect(existsSync(join(ROOT, "src/middleware.ts"))).toBe(false);
-    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account",\s*"\/account\/interests",\s*"\/account\/plans"\]/);
+    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account",\s*"\/account\/interests",\s*"\/account\/plans",\s*"\/account\/profiles"\]/);
+    expect(one("src/proxy.ts").text).not.toContain(":path*");
   });
   it("my-interests R16/AT19/AT20: session code never reads interests", () => {
     expect(
@@ -179,5 +180,42 @@ describe("accounts separation scans", () => {
     const fn = text.slice(text.indexOf("setMoveCookie"));
     expect(fn).toContain("/s/");
     expect(text.slice(0, text.indexOf("setMoveCookie"))).not.toContain("/s/");
+  });
+  const PROFILE_NEEDLES = [
+    "core/profiles", "flows/profiles", "auth/profiles", "db/profiles", "account_profiles", "_account_profile",
+    "profile_name_ok",
+  ];
+  it("group-profiles: session code never reads profiles", () => {
+    expect(hits(S, [...PROFILE_NEEDLES, "PROFILES_PATH", "/account/profiles", "ProfileRow"])).toEqual([]);
+  });
+  it("group-profiles: My Plans and llm-call-log never read profiles", () => {
+    const files = [
+      "src/lib/core/my-plans.ts", "src/lib/db/my-plans.ts", "src/lib/auth/my-plans.ts", "src/lib/plan-seat.ts",
+      "src/lib/flows/plan-seat.ts", "src/lib/db/plan-snapshot.ts", "src/lib/db/llm-calls.ts",
+      "src/lib/flows/llm-call-log.ts", "src/lib/core/llm-call-log.ts",
+    ].map(one);
+    const flows = dir("src/lib/flows").filter((f) => basename(f.path).startsWith("my-plans"));
+    expect(hits([...files, ...flows, ...dir("src/app/account/plans")], PROFILE_NEEDLES)).toEqual([]);
+  });
+  it("group-profiles: profile code logs only fixed names", () => {
+    const files = [
+      "src/lib/db/profiles.ts", "src/lib/flows/profiles.ts", "src/lib/auth/profiles.ts", "src/lib/core/profiles.ts",
+    ].map(one);
+    expect(hits([...files, ...dir("src/app/account/profiles")], ["console.", "logEvent(", ".message"])).toEqual([]);
+  });
+  it("group-profiles: every profile query is the holder's", () => {
+    const text = one("src/lib/db/profiles.ts").text;
+    const count = (needle: string) => text.split(needle).length - 1;
+    expect(count('.from("account_profiles")')).toBeGreaterThan(0);
+    expect(count('.eq("user_id", userId)')).toBeGreaterThanOrEqual(count('.from("account_profiles")'));
+    for (const n of ["email", "area_text", 'select("*")']) expect(text).not.toContain(n);
+  });
+  it("group-profiles: cleanup never names profiles", () => {
+    expect(readFileSync(join(ROOT, "scripts/db-cleanup.mjs"), "utf8")).not.toContain("account_profiles");
+  });
+  it("group-profiles: profiles never reach OpenAI or Google", () => {
+    expect(
+      hits([...dir("src/lib/llm"), ...dir("src/lib/places")], ["core/profiles", "ProfileRow", "profileLine"]),
+    ).toEqual([]);
   });
 });
