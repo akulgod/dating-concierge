@@ -10,17 +10,8 @@ import {
   type RawPlace,
   type TextSearchRequest,
 } from "./places";
+import { AREA_ACCEPTED_TYPES, AREA_PRECISE_TYPES } from "./area-types";
 import { seededRandom, shuffle } from "./random";
-
-export const AREA_ACCEPTED_TYPES = [
-  "locality", "postal_town", "sublocality", "sublocality_level_1", "sublocality_level_2",
-  "sublocality_level_3", "sublocality_level_4", "sublocality_level_5", "neighborhood",
-  "administrative_area_level_2", "administrative_area_level_3", "colloquial_area",
-] as const;
-export const AREA_PRECISE_TYPES = [
-  "street_address", "route", "intersection", "premise", "subpremise", "establishment",
-  "point_of_interest", "postal_code", "plus_code", "street_number",
-] as const;
 
 export type AreaClass = { kind: "ok"; placeId: string; bounds: Bounds } | { kind: "not_found" } | { kind: "too_precise" };
 
