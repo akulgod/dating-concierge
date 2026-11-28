@@ -114,18 +114,18 @@ export declare function TextField(props: TextFieldProps): React.ReactElement;
 
 /** One tab of the bottom nav. The caller owns the label. */
 export interface BottomNavItem {
-  /** Exactly '/', '/account/interests' or '/account': no query, fragment or identifier. */
+  /** Exactly '/', '/account/profiles', '/account/interests' or '/account': no query, fragment or identifier. */
   href: string;
-  /** The visible tab label, e.g. "My interests". Always shown. */
+  /** The visible tab label, e.g. "Interests". Always shown, on one line at 320px. */
   label: string;
-  /** Which built-in line icon to draw: plans = die, interests = sparkle, account = head and shoulders. */
-  icon: 'plans' | 'interests' | 'account';
+  /** Which built-in line icon to draw: plans = die, friends = two people, interests = sparkle, account = head and shoulders. */
+  icon: 'plans' | 'friends' | 'interests' | 'account';
 }
 
 export interface BottomNavProps {
   /** The nav landmark's accessible name, e.g. "Main". */
   label: string;
-  /** The tabs, in order: Plans, My interests, My account. */
+  /** The tabs, in order: Plans, Friends, Interests, Account. */
   items: BottomNavItem[];
   /** The href of the screen you're on; that tab gets aria-current="page". */
   current: string;

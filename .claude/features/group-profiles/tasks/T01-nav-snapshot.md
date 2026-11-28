@@ -1,7 +1,7 @@
 # T01: Commit the refreshed BottomNav snapshot (owner)
 
 Feature: group-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: the owner (waits for the refreshed design snapshot; don't start until the owner provides it)
 Covers: AT1, AT2, AT3 (design source for the Friends tab)

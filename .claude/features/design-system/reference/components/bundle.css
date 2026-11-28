@@ -275,12 +275,13 @@
   width: 100%;
   border-top: 1px solid var(--line);
   background: var(--surface-raised);
-  padding: var(--space-2) var(--space-6) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  /* A space-2 side gutter, not the column's space-6, so four labels fit on one line at 320px. */
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
 }
 .sio-nav-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
   max-width: var(--size-column);
   margin: 0 auto;
   padding: 0;

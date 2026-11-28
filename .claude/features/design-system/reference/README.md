@@ -10,6 +10,8 @@ Refreshed 2026-11-22 for `accounts`: the `google-fill`, `google-stroke` and `goo
 
 Refreshed 2026-11-26 for `bottom-nav`: a new `BottomNav` component (the app shell's three tabs, with its three inline SVG icons), a *Navigation* section in `brand-book.md` and a line on nav icons under *Iconography and imagery*. No new tokens. Unlike the two refreshes above, the reference implementation includes it: `bundle.css`, `bundle.js` and `index.d.ts` have `BottomNav`.
 
+Refreshed 2026-11-28 for `group-profiles`: `BottomNav` gains a fourth tab, Friends (`/account/profiles`), with a new two-people icon (outline, and filled on the current tab), in the order Plans, Friends, Interests, Account. The My interests and My account tabs' labels become "Interests" and "Account" (the screens keep their "My interests" and "My account" titles). The bar's side gutter narrows to `space-2` with no gap between tabs, so all four labels fit on one line at 320px (76 × 54 tabs; "Interests", the longest, is about 56px). Updated `components/BottomNav.md`, the `BottomNav` parts of `bundle.css`, `bundle.js` and `index.d.ts`, and the nav lines in `brand-book.md` (*Navigation*, *Iconography and imagery*, *Components*). No new tokens.
+
 - `brand-book.md`: the usage rules (voice, colour, type, spacing, shape, motion, iconography, accessibility).
 - `tokens.json`: every token, with light and dark values and a usage note. Colour values are hex or oklch, and `{name}` is an alias of another token.
 - `components/<Name>.md`: guidelines for each of the nineteen components.

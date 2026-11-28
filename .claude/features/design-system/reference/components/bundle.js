@@ -301,6 +301,13 @@
     account: [
       ["circle", { className: "sio-nav-fill", cx: 12, cy: 8, r: 4 }],
       ["path", { className: "sio-nav-fill", d: "M4.5 20.5c.6-3.9 3.6-6.5 7.5-6.5s6.9 2.6 7.5 6.5z" }]
+    ],
+    // Two people: a head and shoulders in front, a smaller one behind it, raised, kept apart by a clear gap.
+    friends: [
+      ["circle", { className: "sio-nav-fill", cx: 8.5, cy: 8.5, r: 3.5 }],
+      ["path", { className: "sio-nav-fill", d: "M2 20.5c.5-3.4 3-5.5 6.5-5.5s6 2.1 6.5 5.5z" }],
+      ["circle", { className: "sio-nav-fill", cx: 17.5, cy: 7.5, r: 2.5 }],
+      ["path", { className: "sio-nav-fill", d: "M16 13.2c.5-.1 1-.2 1.5-.2 2.5 0 4.2 1.9 4.5 5h-3.6c-.4-1.9-1.2-3.5-2.4-4.8z" }]
     ]
   };
 
