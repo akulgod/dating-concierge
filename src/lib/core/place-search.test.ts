@@ -174,7 +174,7 @@ describe("collectCandidates", () => {
     const p = place("p", { types: ["amusement_center"] });
     const out = collectCandidates([kindSearch("escape_room", ["creator"]), querySearch(["guest"])], [[p], [p]], B);
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ kind: "escape_room", searchIndex: 0, rankInSearch: 0, servedBy: ["creator", "guest"] });
+    expect(out[0]).toMatchObject({ kind: "escape_room", searchIndex: 0, rankInSearch: 0, servedBy: ["creator", "guest"], foundBy: [0, 1] });
   });
   it("query search uses global kinds", () => {
     const out = collectCandidates([querySearch()], [[place("a", { types: ["amusement_center"] }), place("b", { types: ["tourist_attraction"] })]], B);

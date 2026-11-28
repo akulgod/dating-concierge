@@ -49,24 +49,29 @@ export function fairTarget(n: number): number {
   return Math.min(FAIR_MIN, Math.floor(POOL_SIZE / n));
 }
 
-/** Each person is served by at least min(k, available) cards, swapping out the least-preferred cards nobody needs. */
-export function enforceFairness(
-  order: readonly Candidate[],
-  people: readonly PersonKey[] = ["creator", "guest"],
-  k = FAIR_MIN,
-): Candidate[] {
+/** Per-search target: every search (each kind and the free-text search) gets at least one card, up to FAIR_MIN. */
+export function searchTarget(searches: number): number {
+  return Math.max(1, Math.min(FAIR_MIN, Math.floor(POOL_SIZE / searches)));
+}
+
+/** A group of cards the pool should hold at least `min` of (fewer if fewer exist). */
+export type PoolMinimum = { has: (c: Candidate) => boolean; min: number };
+
+/**
+ * Meets each minimum in turn, swapping in that group's next-preferred card for the
+ * least-preferred card that no unmet or exactly-met minimum needs. Best effort when
+ * the minimums conflict or candidates run out.
+ */
+export function enforceMinimums(order: readonly Candidate[], minimums: readonly PoolMinimum[]): Candidate[] {
   const idx = new Map(order.map((c, i) => [c, i]));
-  const serves = (c: Candidate, p: PersonKey) => c.servedBy.includes(p);
-  const served = (pool: readonly Candidate[], p: PersonKey) => pool.filter((c) => serves(c, p)).length;
-  const target = (p: PersonKey) => Math.min(k, order.filter((c) => serves(c, p)).length);
   const pool = order.slice(0, POOL_SIZE);
-  for (const p of people) {
-    while (served(pool, p) < target(p)) {
-      const add = order.find((c) => !pool.includes(c) && serves(c, p));
+  const count = (m: PoolMinimum) => pool.filter(m.has).length;
+  const target = (m: PoolMinimum) => Math.min(m.min, order.filter(m.has).length);
+  for (const m of minimums) {
+    while (count(m) < target(m)) {
+      const add = order.find((c) => !pool.includes(c) && m.has(c));
       const removable = pool.filter(
-        (c) =>
-          !serves(c, p) &&
-          people.every((q) => q === p || !serves(c, q) || served(pool, q) - 1 >= target(q)),
+        (c) => !m.has(c) && minimums.every((q) => q === m || !q.has(c) || count(q) - 1 >= target(q)),
       );
       if (!add || removable.length === 0) break;
       const remove = removable.reduce((a, b) => (idx.get(b)! > idx.get(a)! ? b : a));
@@ -74,6 +79,25 @@ export function enforceFairness(
     }
   }
   return pool.sort((a, b) => idx.get(a)! - idx.get(b)!);
+}
+
+const personMinimums = (people: readonly PersonKey[], k: number): PoolMinimum[] =>
+  people.map((p) => ({ has: (c) => c.servedBy.includes(p), min: k }));
+
+/** Each person is served by at least min(k, available) cards, swapping out the least-preferred cards nobody needs. */
+export function enforceFairness(
+  order: readonly Candidate[],
+  people: readonly PersonKey[] = ["creator", "guest"],
+  k = FAIR_MIN,
+): Candidate[] {
+  return enforceMinimums(order, personMinimums(people, k));
+}
+
+/** One minimum per search that returned at least one candidate, so every searched kind and the free-text search show up. */
+export function searchMinimums(candidates: readonly Candidate[]): PoolMinimum[] {
+  const searches = [...new Set(candidates.flatMap((c) => c.foundBy))].sort((a, b) => a - b);
+  const min = searchTarget(searches.length);
+  return searches.map((i) => ({ has: (c) => c.foundBy.includes(i), min }));
 }
 
 export function labelPeople(sessionId: string): ["creator", "guest"] | ["guest", "creator"] {
@@ -98,7 +122,8 @@ export function selectPool(
 ): Candidate[] {
   if (candidates.length < POOL_SIZE) throw new Error("not enough candidates");
   const order = preferenceOrder(candidates, validRefs);
-  const chosen = people.length <= 1 ? order.slice(0, POOL_SIZE) : enforceFairness(order, people, fairTarget(people.length));
+  const fairness = people.length <= 1 ? [] : personMinimums(people, fairTarget(people.length));
+  const chosen = enforceMinimums(order, [...fairness, ...searchMinimums(candidates)]);
   return shufflePool(chosen, sessionId);
 }
 
