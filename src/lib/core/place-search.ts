@@ -167,6 +167,8 @@ export type Candidate = {
   searchIndex: number;
   rankInSearch: number;
   servedBy: PersonKey[];
+  /** Every search (by index) that returned this place. */
+  foundBy: number[];
 };
 
 export function collectCandidates(
@@ -188,6 +190,7 @@ export function collectCandidates(
       const existing = byId.get(p.id);
       if (existing) {
         existing.servedBy = order.filter((r) => existing.servedBy.includes(r) || search.servedBy.includes(r));
+        if (!existing.foundBy.includes(i)) existing.foundBy.push(i);
         return;
       }
       const c: Candidate = {
@@ -197,6 +200,7 @@ export function collectCandidates(
         searchIndex: i,
         rankInSearch: j,
         servedBy: order.filter((r) => search.servedBy.includes(r)),
+        foundBy: [i],
       };
       byId.set(p.id, c);
       out.push(c);

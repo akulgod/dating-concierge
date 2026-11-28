@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Candidate } from "./place-search";
 import {
-  enforceFairness, fairTarget, labelOrder, labelPeople, preferenceOrder, rotationOrder, selectPool, shufflePool, toPoolCards, validRankRefs,
+  enforceMinimums, searchMinimums, searchTarget, enforceFairness, fairTarget, labelOrder, labelPeople, preferenceOrder, rotationOrder, selectPool, shufflePool, toPoolCards, validRankRefs,
 } from "./pool";
 
 function cand(ref: number, searchIndex: number, rankInSearch: number, servedBy: string[], over: Partial<Candidate> = {}): Candidate {
@@ -12,6 +12,7 @@ function cand(ref: number, searchIndex: number, rankInSearch: number, servedBy: 
     searchIndex,
     rankInSearch,
     servedBy,
+    foundBy: [searchIndex],
     ...over,
   };
 }
@@ -188,9 +189,72 @@ describe("pool fairness for N people", () => {
     expect(labelOrder(four, "s")).toEqual(out);
   });
 
-  it("selectPool solo skips fairness", () => {
+  it("selectPool solo has no per-person fairness", () => {
     const c = range(1, 10).map((r) => cand(r, 0, r - 1, ["solo"]));
     const expected = shufflePool(preferenceOrder(c, []).slice(0, 8), "sid");
     expect(selectPool(c, [], "sid", ["solo"])).toEqual(expected);
+  });
+});
+
+describe("pool mixes every search", () => {
+  /** 10 bars from search 0, 10 parks from search 1, refs 1-10 and 11-20. */
+  function barsAndParks(servedBy: string[]) {
+    return [
+      ...range(1, 10).map((r) => cand(r, 0, r - 1, servedBy, { kind: "bar" })),
+      ...range(11, 20).map((r) => cand(r, 1, r - 11, servedBy, { kind: "park" })),
+    ];
+  }
+  const kinds = (cs: readonly Candidate[], k: string) => cs.filter((c) => c.kind === k).length;
+
+  it("searchTarget", () => {
+    expect([1, 2, 3].map(searchTarget)).toEqual([3, 3, 2]);
+    expect(searchTarget(9)).toBe(1);
+  });
+
+  it("solo: the model ranks only bars, parks still get 3", () => {
+    const c = barsAndParks(["solo"]);
+    const pool = selectPool(c, range(1, 8), "sid", ["solo"]);
+    expect(pool).toHaveLength(8);
+    expect(kinds(pool, "park")).toBe(3);
+    expect(kinds(pool, "bar")).toBe(5);
+    // The model's best bars are kept, its least-preferred ones swapped out.
+    expect(refs(pool.filter((x) => x.kind === "bar")).sort((a, b) => a - b)).toEqual(range(1, 5));
+  });
+
+  it("pair who both picked bars and parks: parks still get 3", () => {
+    const pool = selectPool(barsAndParks(["creator", "guest"]), range(1, 8), "sid");
+    expect(kinds(pool, "park")).toBe(3);
+  });
+
+  it("three searches including free text: each gets at least 2", () => {
+    const c = [
+      ...range(1, 10).map((r) => cand(r, 0, r - 1, ["solo"], { kind: "bar" })),
+      ...range(11, 15).map((r) => cand(r, 1, r - 11, ["solo"], { kind: "bar" })),
+      ...range(16, 20).map((r) => cand(r, 2, r - 16, ["solo"], { kind: "park" })),
+    ];
+    const pool = selectPool(c, range(1, 8), "sid", ["solo"]);
+    for (const i of [0, 1, 2]) expect(pool.filter((x) => x.foundBy.includes(i)).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a free-text result also found by a kind search counts for both", () => {
+    const shared = cand(9, 0, 8, ["solo"], { kind: "bar", foundBy: [0, 1] });
+    const c = [...range(1, 8).map((r) => cand(r, 0, r - 1, ["solo"], { kind: "bar" })), shared, ...range(10, 15).map((r) => cand(r, 2, r - 10, ["solo"], { kind: "park" }))];
+    const pool = selectPool(c, range(1, 8), "sid", ["solo"]);
+    expect(refs(pool)).toContain(9);
+    expect(kinds(pool, "park")).toBeGreaterThanOrEqual(2);
+  });
+
+  it("a search with fewer results than its target gives what it has", () => {
+    const c = [...range(1, 10).map((r) => cand(r, 0, r - 1, ["solo"], { kind: "bar" })), cand(11, 1, 0, ["solo"], { kind: "park" })];
+    expect(kinds(enforceMinimums(preferenceOrder(c, range(1, 8)), searchMinimums(c)), "park")).toBe(1);
+  });
+
+  it("per-person fairness still holds alongside the search minimums", () => {
+    const c = [
+      ...range(1, 10).map((r) => cand(r, 0, r - 1, ["creator"], { kind: "bar" })),
+      ...range(11, 20).map((r) => cand(r, 1, r - 11, ["guest"], { kind: "park" })),
+    ];
+    const pool = selectPool(c, range(1, 8), "sid");
+    expect(pool.filter((x) => x.servedBy.includes("guest")).length).toBeGreaterThanOrEqual(3);
   });
 });
