@@ -1,7 +1,7 @@
 # T02: Schema: account_profiles with pgTAP
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT6, AT7, AT8, AT9, AT10, AT11, AT14, AT18, AT19 (DB parts)
@@ -93,3 +93,6 @@ Revoke execute on `profile_name_ok(text)`, `create_account_profile(uuid, text, t
 - TypeScript data layer (T04). `scripts/auth-check.mjs` (T10). Any cleanup function (profiles are never purged).
 
 ## Notes / blocked reason
+- Touched outside the list: `supabase/tests/accounts.test.sql` (the two account-table scans now allow `account_profiles`, and its `name` column, which the "no name column" scan otherwise flags).
+- `create_account_profile` uses a `v_limit` variable: the migration runner's statement splitter choked on `case ... end then` inside the function body.
+- In the update test, `created_at`/`updated_at` are moved back an hour first, since `now()` is constant within the test transaction.

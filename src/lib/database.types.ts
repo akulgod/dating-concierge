@@ -39,6 +39,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      account_profiles: {
+        Row: {
+          created_at: string;
+          id: string;
+          interests: string[];
+          kind: string;
+          name: string;
+          name_key: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          interests: string[];
+          kind: string;
+          name: string;
+          name_key: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          interests?: string[];
+          kind?: string;
+          name?: string;
+          name_key?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       activities: {
         Row: {
           active: boolean;
@@ -525,6 +559,16 @@ export type Database = {
           session_id: string;
         }[];
       };
+      create_account_profile: {
+        Args: {
+          p_interests: string[];
+          p_kind: string;
+          p_name: string;
+          p_name_key: string;
+          p_user: string;
+        };
+        Returns: string;
+      };
       decide_pool_built: { Args: { p_cards: Json; p_session_id: string }; Returns: boolean };
       decide_pool_fallback: { Args: { p_session_id: string }; Returns: boolean };
       erase_expired_pick_texts: { Args: Record<PropertyKey, never>; Returns: number };
@@ -544,6 +588,7 @@ export type Database = {
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
       plan_match_ids_ok: { Args: { a: string[] }; Returns: boolean };
       plan_snapshot_pending: { Args: { p_session: string }; Returns: boolean };
+      profile_name_ok: { Args: { n: string }; Returns: boolean };
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
       purge_old_password_attempts: { Args: Record<PropertyKey, never>; Returns: number };
       purge_plan_handoffs: { Args: Record<PropertyKey, never>; Returns: number };
@@ -565,6 +610,16 @@ export type Database = {
       set_account_interests: {
         Args: { p_interests: string[]; p_user: string };
         Returns: undefined;
+      };
+      update_account_profile: {
+        Args: {
+          p_id: string;
+          p_interests: string[];
+          p_name: string;
+          p_name_key: string;
+          p_user: string;
+        };
+        Returns: string;
       };
     };
     Enums: {
