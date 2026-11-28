@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { z } from "zod";
 
 export const ACCOUNT_PATH = "/account";
+export const PROFILES_PATH = "/account/profiles";
 export const GOOGLE_START_PATH = "/account/google";
 export const GOOGLE_CALLBACK_PATH = "/account/google/callback";
 export const ACCOUNT_COOKIE = "acct";

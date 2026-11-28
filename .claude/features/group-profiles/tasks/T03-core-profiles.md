@@ -1,7 +1,7 @@
 # T03: Core profile rules and fixed values
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT5, AT6, AT7, AT8, AT9 (rules), AT4/AT11 (row line)
@@ -87,3 +87,4 @@ Covers: AT5, AT6, AT7, AT8, AT9 (rules), AT4/AT11 (row line)
 - Selection mode and mix-in sets (PR 2). Any UI or db code.
 
 ## Notes / blocked reason
+Added PROFILES_PATH to account.ts and the three log events. U+2028 and U+2029 are written as escapes in the regex.
