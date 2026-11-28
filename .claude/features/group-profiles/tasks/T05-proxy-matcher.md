@@ -1,7 +1,7 @@
 # T05: Proxy: match /account/profiles
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T03
 Covers: AT16, AT15 (the check header reaches the screen), AT13 (the notice is expired after it shows)

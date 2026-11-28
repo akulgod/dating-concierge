@@ -54,8 +54,13 @@ describe("proxy matcher", () => {
     }
   });
 
-  it("matcher is exactly the account page, My interests and My Plans", () => {
-    expect(config.matcher).toEqual(["/account", "/account/interests", "/account/plans"]);
+  it("matcher is exactly the account page, My interests, My Plans and Friends & groups", () => {
+    expect(config.matcher).toEqual(["/account", "/account/interests", "/account/plans", "/account/profiles"]);
+  });
+
+  it("runs on Friends & groups", () => {
+    expect(matches("/account/profiles")).toBe(true);
+    for (const url of ["/account/profiles/x", "/account/profile", "/account/profilesx"]) expect(matches(url), url).toBe(false);
   });
 
   it("runs on My Plans", () => {
@@ -134,6 +139,15 @@ describe("proxy clears the notice once shown", () => {
     expect(sc).toMatch(/Max-Age=0/i);
     expect(sc).toMatch(/Path=\/account/);
     expect(sc).toMatch(/HttpOnly/i);
+    expect(res.headers.get("x-middleware-request-cookie") ?? "").toContain("acct_notice=google_failed");
+  });
+
+  it("a Friends & groups load expires acct_notice but still forwards it", async () => {
+    stubAvailable();
+    const res = await proxy(new NextRequest("http://localhost/account/profiles", { headers: { cookie: "acct_notice=google_failed" } }));
+    const sc = res.headers.get("set-cookie") ?? "";
+    expect(sc).toMatch(/acct_notice=;/);
+    expect(sc).toMatch(/Max-Age=0/i);
     expect(res.headers.get("x-middleware-request-cookie") ?? "").toContain("acct_notice=google_failed");
   });
 
