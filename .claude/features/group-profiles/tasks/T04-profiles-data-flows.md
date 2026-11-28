@@ -1,7 +1,7 @@
 # T04: Profiles data layer, flows and loader
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T02, T03
 Covers: AT4, AT8, AT10, AT11, AT14, AT15, AT17 (server logic)
