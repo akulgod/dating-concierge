@@ -1,7 +1,7 @@
 # T09: Friends tab in the bottom nav
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T01, T07
 Covers: AT1 (Friends current), AT2, AT3
@@ -69,3 +69,7 @@ Manual (for the PR):
 - Hiding the nav during Plan for friends (T19). Docs (T10).
 
 ## Notes / blocked reason
+- Icon key is `friends` (the snapshot's name), not `people`; `NavIcon` = `"plans" | "friends" | "interests" | "account"`. SVG elements ported verbatim from `bundle.js`.
+- Layout per snapshot: side gutter `px-2`, `grid-cols-4`, no gap.
+- Out-of-list file: `src/app/accounts-separation.test.ts` asserted the "My account" label; now "Account".
+- 320px check (Chromium, `/`): every tab 76 x 54, every label 18px tall (one line).

@@ -1,4 +1,4 @@
-export type NavIcon = "plans" | "interests" | "account";
+export type NavIcon = "plans" | "friends" | "interests" | "account";
 export type NavItem = {
   readonly href: string;
   readonly label: string;
@@ -7,8 +7,9 @@ export type NavItem = {
 
 export const NAV_ITEMS = [
   { href: "/", label: "Plans", icon: "plans" },
-  { href: "/account/interests", label: "My interests", icon: "interests" },
-  { href: "/account", label: "My account", icon: "account" },
+  { href: "/account/profiles", label: "Friends", icon: "friends" },
+  { href: "/account/interests", label: "Interests", icon: "interests" },
+  { href: "/account", label: "Account", icon: "account" },
 ] as const satisfies readonly NavItem[];
 
 export type NavHref = (typeof NAV_ITEMS)[number]["href"];

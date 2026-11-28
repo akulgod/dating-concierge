@@ -100,12 +100,20 @@ describe("bottom nav source", () => {
     const text = read(NAV);
     const props = text.slice(text.indexOf("export function BottomNav"), text.indexOf("return ("));
     expect(props).not.toMatch(/className\??\s*:/);
-    for (const s of ['"Plans"', '"My interests"', '"My account"', '"Main"']) expect(text).not.toContain(s);
+    for (const s of ['"Plans"', '"Friends"', '"Interests"', '"Account"', '"Main"']) expect(text).not.toContain(s);
+  });
+
+  it("four equal tabs", () => {
+    const text = read(NAV);
+    expect(text).toContain("grid-cols-4");
+    expect(text).not.toContain("grid-cols-3");
   });
 
   it("icons follow the snapshot", () => {
     const text = read(NAV);
     for (const s of [
+      "M2 20.5c.5-3.4 3-5.5 6.5-5.5s6 2.1 6.5 5.5z",
+      "M16 13.2c.5-.1 1-.2 1.5-.2 2.5 0 4.2 1.9 4.5 5h-3.6c-.4-1.9-1.2-3.5-2.4-4.8z",
       "M12 3c.6 4.9 4.1 8.4 9 9-4.9.6-8.4 4.1-9 9-.6-4.9-4.1-8.4-9-9 4.9-.6 8.4-4.1 9-9z",
       "M4.5 20.5c.6-3.9 3.6-6.5 7.5-6.5s6.9 2.6 7.5 6.5z",
       "fill-surface-sunken", "strokeWidth={2}", 'stroke="currentColor"',

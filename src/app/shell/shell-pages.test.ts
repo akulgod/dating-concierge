@@ -13,6 +13,7 @@ const PAGES = [
     loader: "loadInterestsView",
   },
   { file: "src/app/account/plans/page.tsx", current: "/", loader: "loadPlansView" },
+  { file: "src/app/account/profiles/page.tsx", current: "/account/profiles", loader: "loadProfilesView" },
 ];
 
 function tsxFiles(dir: string): string[] {
@@ -44,6 +45,14 @@ describe("account pages shell", () => {
     const src = read(PAGES[2].file);
     expect(src.split('<AppShell current="/">').length - 1).toBe(1);
     expect(src).toContain("</AppShell>");
+    expect(src).toContain(MAIN);
+  });
+
+  it("Friends & groups renders the shell around everything", () => {
+    const src = read(PAGES[3].file);
+    expect(src.split('<AppShell current="/account/profiles">').length - 1).toBe(1);
+    expect(src).toContain("</AppShell>");
+    expect(src).toContain('from "@/app/shell/app-nav"');
     expect(src).toContain(MAIN);
   });
 

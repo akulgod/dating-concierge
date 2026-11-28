@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AppShell } from "@/app/shell/app-nav";
 import { loadProfilesView } from "@/lib/auth/profiles";
 import { PROFILES_PATH } from "@/lib/core/profiles";
 import { SignedOutView } from "../views/signed-out";
@@ -13,13 +14,15 @@ export const metadata = { title: "Friends & groups · Swipe it out" };
 // Deliberately no cache directive: every view is per-person.
 export default function ProfilesPage() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>
-          <ProfilesScreen />
-        </Suspense>
-      </div>
-    </main>
+    <AppShell current="/account/profiles">
+      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+        <div className="flex w-full max-w-sm flex-col items-center gap-6">
+          <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>
+            <ProfilesScreen />
+          </Suspense>
+        </div>
+      </main>
+    </AppShell>
   );
 }
 

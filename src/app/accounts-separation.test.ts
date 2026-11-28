@@ -73,7 +73,7 @@ describe("accounts separation scans", () => {
     expect(link.text).toMatch(/import \{[^}]*PLANS_PATH[^}]*\} from "@\/lib\/core\/my-plans"/);
     for (const n of ['href="/account"', ">Account<", "next/link", "Account"]) expect(page.text).not.toContain(n);
     expect(hits([page], ["next/headers", "cookies(", "@/lib/auth", '"use client"'])).toEqual([]);
-    expect(NAV_ITEMS).toContainEqual(expect.objectContaining({ href: "/account", label: "My account" }));
+    expect(NAV_ITEMS).toContainEqual(expect.objectContaining({ href: "/account", label: "Account" }));
     expect(one("src/app/shell/bottom-nav.tsx").text).toContain("prefetch={false}");
   });
   it("AT5: session screens don't know about accounts", () => {
