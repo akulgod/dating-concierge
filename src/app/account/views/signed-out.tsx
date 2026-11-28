@@ -1,9 +1,10 @@
+import type { SignInNext } from "@/lib/core/my-plans";
 import { ScreenHeader } from "@/app/s/[code]/views/ui";
 import { BackToStart } from "./back-link";
 import { GoogleButton } from "./google-button";
 import { PasswordForm } from "./password-form";
 
-export function SignedOutView({ googleFailed, extra, next }: { googleFailed: boolean; extra?: string; next?: "plans" }) {
+export function SignedOutView({ googleFailed, extra, next }: { googleFailed: boolean; extra?: string; next?: SignInNext }) {
   return (
     <>
       <ScreenHeader

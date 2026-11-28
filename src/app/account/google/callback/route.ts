@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCOUNT_PATH, accountCookieOptions, isVerifierCookie } from "@/lib/core/account";
-import { NEXT_COOKIE, NEXT_PLANS, PLANS_PATH, afterSignInPath } from "@/lib/core/my-plans";
+import { ACCOUNT_PATH, PROFILES_PATH, accountCookieOptions, isVerifierCookie } from "@/lib/core/account";
+import { NEXT_COOKIE, PLANS_PATH, afterSignInPath, parseNext } from "@/lib/core/my-plans";
 import { hasPendingSave } from "@/lib/auth/my-plans";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
@@ -20,10 +20,11 @@ async function notice(): Promise<void> {
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
-  const wantsPlans = request.cookies.get(NEXT_COOKIE)?.value === NEXT_PLANS;
-  const next = wantsPlans ? NEXT_PLANS : null;
+  const next = parseNext(request.cookies.get(NEXT_COOKIE)?.value);
   let pendingSave = false;
-  let path: string = wantsPlans ? PLANS_PATH : ACCOUNT_PATH;
+  let path: string = ACCOUNT_PATH;
+  if (next === "plans") path = PLANS_PATH;
+  if (next === "profiles") path = PROFILES_PATH;
   try {
     pendingSave = await hasPendingSave();
     if (pendingSave) path = PLANS_PATH;

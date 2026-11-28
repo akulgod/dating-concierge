@@ -83,7 +83,7 @@ export function failurePadMs(startedAt: number, now: number): number {
 export function canonicalAccountUrl(
   requestUrl: string,
   siteUrl: string | undefined,
-  page: typeof ACCOUNT_PATH | "/account/plans" = ACCOUNT_PATH,
+  page: typeof ACCOUNT_PATH | "/account/plans" | typeof PROFILES_PATH = ACCOUNT_PATH,
 ): string | null {
   if (!siteUrl) return null;
   try {

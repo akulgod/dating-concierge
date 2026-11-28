@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PROFILES_PATH } from "./account";
 import { localDate } from "./plan-day";
 import { SAVE_HANDOFF_PATH, type PlanStatus, type SeatStatus } from "./plan-handoff";
 import type { PlaceKind } from "./places";
@@ -8,6 +9,12 @@ export const PLANS_PATH = "/account/plans";
 export const MATCH_REQUESTS_PER_HOUR = 20;
 export const NEXT_FIELD = "next";
 export const NEXT_PLANS = "plans";
+export const NEXT_PROFILES = "profiles";
+export type SignInNext = "plans" | "profiles";
+
+export function parseNext(v: unknown): SignInNext | null {
+  return v === NEXT_PLANS || v === NEXT_PROFILES ? v : null;
+}
 export const NEXT_COOKIE = "acct_next";
 export const NEXT_COOKIE_MAX_AGE_S = 600;
 
@@ -132,9 +139,11 @@ export function inviteFor(row: PlanRowData, section: "upcoming" | "past"): strin
 export function afterSignInPath(i: {
   pendingSave: boolean;
   next: unknown;
-}): "/account" | "/account/plans" | "/account/plans/save" {
+}): "/account" | "/account/plans" | "/account/plans/save" | "/account/profiles" {
   if (i.pendingSave) return SAVE_HANDOFF_PATH;
-  return i.next === NEXT_PLANS ? PLANS_PATH : "/account";
+  if (i.next === NEXT_PLANS) return PLANS_PATH;
+  if (i.next === NEXT_PROFILES) return PROFILES_PATH;
+  return "/account";
 }
 
 export const PlansActionInputSchema = z.object({ op: z.enum(["remove", "open"]), id: z.uuid() });

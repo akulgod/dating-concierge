@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  PlansActionInputSchema, afterSignInPath, endedOutcome, inviteFor, parsePlansNotice,
+  PlansActionInputSchema, afterSignInPath, parseNext, endedOutcome, inviteFor, parsePlansNotice,
   planTitle, snapshotSetup, splitPlans, toPlanRow, type PlanRowData, type SavedPlanRecord,
 } from "./my-plans";
 import type { SeatStatus } from "./plan-handoff";
@@ -142,7 +142,17 @@ describe("my plans misc", () => {
     expect(afterSignInPath({ pendingSave: true, next: "plans" })).toBe("/account/plans/save");
     expect(afterSignInPath({ pendingSave: false, next: "plans" })).toBe("/account/plans");
     expect(afterSignInPath({ pendingSave: false, next: "x" })).toBe("/account");
+    expect(afterSignInPath({ pendingSave: false, next: "profiles" })).toBe("/account/profiles");
+    expect(afterSignInPath({ pendingSave: true, next: "profiles" })).toBe("/account/plans/save");
+    expect(afterSignInPath({ pendingSave: false, next: "Profiles" })).toBe("/account");
+    expect(afterSignInPath({ pendingSave: false, next: "/account/profiles" })).toBe("/account");
     expect(afterSignInPath({ pendingSave: false, next: null })).toBe("/account");
+  });
+
+  it("parses next", () => {
+    expect(parseNext("plans")).toBe("plans");
+    expect(parseNext("profiles")).toBe("profiles");
+    for (const v of ["x", null, 5, "PROFILES"]) expect(parseNext(v)).toBeNull();
   });
 
   it("action input", () => {

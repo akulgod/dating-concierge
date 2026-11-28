@@ -1,7 +1,7 @@
 # T06: Sign-in returns to Friends & groups
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T03
 Covers: AT13
@@ -68,3 +68,4 @@ Manual (with T07, for the PR): M6. Signed out on `/account/profiles`, a password
 - The profiles page (T07). The proxy (T05).
 
 ## Notes / blocked reason
+Also touched: `src/lib/core/account.ts` (`canonicalAccountUrl` page type accepts `PROFILES_PATH`) and `src/app/account/account-routes.test.ts` (updated the canonical-start string; the callback sets its initial path with ifs because a test forbids a `?` inside string literals).
