@@ -1,7 +1,7 @@
 # T07: Friends & groups page, actions and list
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T04, T06
 Covers: AT1 (screen, copy), AT13 (signed-out view), AT15 (page states), AT17 (no query, no console)
@@ -99,3 +99,5 @@ No try/catch (the flows catch their own errors). No `console.`, no `searchParams
 - The editor, delete confirmation and notices (T08). The nav and `AppShell` (T09). Separation scans (T10).
 
 ## Notes / blocked reason
+- Touched outside the list: `src/app/account/views/unreachable.tsx` (`retryHref` type now also allows `"/account/profiles"`; typed routes reject the literal otherwise).
+- The task's "feat/group-profiles" branch name was not used: the commit is on `claude/brave-gauss-9h4bb6` as instructed.
