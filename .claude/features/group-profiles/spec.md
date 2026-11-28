@@ -28,6 +28,7 @@ The request is two shippable slices (U3):
 
 ## Decisions (user, 2026-11-28, plan review)
 - **U9** The My interests tab's label becomes "Interests" (in the owner's snapshot refresh) so four labels fit on one line at 320 px. The screen title stays "My interests".
+- **U10** The My account tab's label becomes "Account" (with the nav's side gutter narrowed to 8px and no gap between tabs, in the design artifact) so four labels fit with room at 320 px. The screen title stays "My account".
 
 ## Decisions (user, 2026-11-28, second round)
 - **U7 The Friends tab icon comes from the design artifact (Q1 option a).** The owner adds a "people" icon to the BottomNav component in the design artifact, with outline and filled states on the same 24 × 24 grid and 2px stroke. The refreshed snapshot is committed in PR 1, and PR 1 waits for it (as bottom-nav D5).
@@ -107,10 +108,10 @@ Rules this needs recorded (not weakened):
 
 **Where it lives**
 - **R1** The system must show Friends & groups as one screen at `/account/profiles`, inside the account area. The bottom nav has a fourth tab, "Friends" (proposed copy), which opens `/account/profiles` and is marked current there.
-  - The tab order is "Plans", "Friends", "Interests", "My account" (Assumption A1). The My interests tab's label is shortened to "Interests" so four labels fit at 320 px (U9); the screen keeps its "My interests" title.
+  - The tab order is "Plans", "Friends", "Interests", "Account" (Assumption A1). The My interests and My account tabs' labels are shortened to "Interests" and "Account" so four labels fit at 320 px (U9, U10); the screens keep their "My interests" and "My account" titles.
   - The tab follows every bottom-nav rule that isn't amended here: static and the same for everyone (R6, R7), never prefetched (R8), hidden during setup (R9, extended by R17), safe-area aware (R11), tap size, keyboard and landmark (R12), tokens and the BottomNav snapshot (R14), no analytics change (R15), no query string, fragment or identifier in its link (R16).
   - Bottom-nav amendments:
-    - R1: four tabs in the order above, with the My interests tab labelled "Interests";
+    - R1: four tabs in the order above, with the My interests and My account tabs labelled "Interests" and "Account";
     - R2: the nav also shows on `/account/profiles` in every state;
     - R4 and R16: the new target `/account/profiles`;
     - R5: Friends is current on `/account/profiles`;
@@ -235,7 +236,7 @@ Abuse scenarios considered:
 ## Acceptance tests
 
 ### PR 1
-- **AT1** (R1, R2, R5, R11) Given a signed-in holder with no profiles, When they tap the "Friends" tab, Then `/account/profiles` shows both sections with their empty prompts, the nav shows Plans, Friends, Interests, My account with Friends current (`aria-current="page"`), and the title is "Friends & groups · Swipe it out".
+- **AT1** (R1, R2, R5, R11) Given a signed-in holder with no profiles, When they tap the "Friends" tab, Then `/account/profiles` shows both sections with their empty prompts, the nav shows Plans, Friends, Interests, Account with Friends current (`aria-current="page"`), and the title is "Friends & groups · Swipe it out".
 - **AT2** (R1) Given `/`, `/account`, `/account/interests` and `/account/plans`, When each loads, Then the nav has the four tabs in order, each current tab is as before, and Friends' link is exactly `/account/profiles`, not prefetched. And no `/s/...` view shows the nav.
 - **AT3** (R1) Given a 320 px viewport, When any nav screen loads, Then all four labels show on one line without truncation, and each tab is at least 48 × 48 px. And at 200% text zoom, labels stay readable and unclipped (manual check).
 - **AT4** (R5, R11, R13) Given that holder, When they add friend "Sam" with Eat and Games, and group "Climbing crew" with Parks, Then "Saved." is announced, "Sam · Eat, Games" appears under Friends and "Climbing crew · Parks" under Groups, and both are still there after a reload.
@@ -317,7 +318,7 @@ Abuse scenarios considered:
 - Picks line: "We'll mix in the interests of 2 saved friends and groups." / "We'll mix in the interests of 1 saved friend or group."
 
 ## Assumptions
-- **A1:** Tab order is Plans, Friends, Interests, My account: the people you plan with sit next to Plans, and My account stays last.
+- **A1:** Tab order is Plans, Friends, Interests, Account: the people you plan with sit next to Plans, and My account stays last.
 - **A2:** Names are unique per kind per account, ignoring case, so rows and the selection are never ambiguous.
 - **A3:** With no profiles, "Plan for friends" is hidden rather than disabled; the empty prompts already point to adding one. (The old signed-out case is moot: the screen is signed-in only.)
 - **A4:** At most 5 profiles per plan, so the creator plus the sets is at most 6 people, matching the group cap that search planning, fairness and person labels already handle. A group profile counts as one person.
@@ -339,3 +340,4 @@ None.
   - old A3 and A5 replaced.
 - 2026-11-28 recorded U7 (Friends icon from the design artifact, PR 1 waits for the snapshot) and U8 (owner access to testers' profiles accepted for beta; old A7). No open questions remain.
 - 2026-11-28 recorded U9 (tab label "Interests") and reworded AT27 (the picks form needs at least 3 chips).
+- 2026-11-28 recorded U10 (tab label "Account"; nav gutter 8px, no gap).

@@ -44,12 +44,12 @@ Docs:
   - Roles: "Account holder" also saves friend and group profiles.
   - Stack & architecture → Accounts: a "Friends & groups" sub-bullet naming `src/lib/core/profiles.ts`, `flows/profiles.ts`, `auth/profiles.ts` (`loadProfilesView`), `db/profiles.ts`, the screen in `src/app/account/profiles/`, the table `account_profiles` (`name_key` server-computed) and `create_account_profile` / `update_account_profile`.
   - The proxy bullet's matcher list adds `/account/profiles`. The Routes bullet adds `/account/profiles`.
-  - Design system → app shell: the nav has four tabs (Plans, Friends, Interests, My account; the My interests tab label is "Interests").
+  - Design system → app shell: the nav has four tabs (Plans, Friends, Interests, Account; the My interests and My account tab labels are "Interests" and "Account").
   - Fixed `logEvent` names for accounts gain `profiles_load_failed`, `profiles_save_failed`, `profiles_delete_failed`.
   - A "Deploy order for group profiles (PR 1)" gotcha: `npx supabase db push` → `npm run auth:check` against hosted → merge; tell password testers in person that the owner can see their friend and group profiles.
   - Current status: "Group profiles PR 1 (Friends & groups at `/account/profiles`, the Friends tab) is built on `feat/group-profiles`; its spec and plan are in `.claude/features/group-profiles/`."
   - "Out of scope until a spec says otherwise": add friend and group profiles to the allowed account features.
-- **`.claude/features/bottom-nav/spec.md` *History*:** "2026-11-28 R1, R2, R4, R5, R13 and R16 amended by group-profiles: a fourth tab, Friends (`/account/profiles`), between Plans and Interests; the My interests tab label shortened to “Interests”; current on `/account/profiles`; all four labels must fit at 320 px."
+- **`.claude/features/bottom-nav/spec.md` *History*:** "2026-11-28 R1, R2, R4, R5, R13 and R16 amended by group-profiles: a fourth tab, Friends (`/account/profiles`), between Plans and Interests; the My interests and My account tab labels shortened to “Interests” and “Account”; the side gutter narrowed to 8px with no gap; current on `/account/profiles`; all four labels must fit at 320 px."
 - **`.claude/features/accounts/spec.md` *History*:** "2026-11-28 group-profiles: friend and group profiles are account-owned data (`account_profiles`, deleted with the account, R33)."
 
 No spec, plan or task ids in source or test comments. Test titles may keep the existing `AT…` prefixes used in this file.

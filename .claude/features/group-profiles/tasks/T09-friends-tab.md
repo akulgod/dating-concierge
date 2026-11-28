@@ -7,7 +7,7 @@ Depends on: T01, T07
 Covers: AT1 (Friends current), AT2, AT3
 
 ## Goal
-The bottom nav has four tabs: Plans, Friends, Interests, My account (the My interests tab label is "Interests", spec U9; the screen title stays "My interests"). Friends opens `/account/profiles`, is marked current there, and uses the snapshot's people icon. `/account/profiles` renders inside `AppShell`.
+The bottom nav has four tabs: Plans, Friends, Interests, Account (the My interests and My account tab labels are "Interests" and "Account", spec U9/U10; the screen titles stay). Follow the refreshed snapshot's spacing: side gutter `space-2` (8px), no gap between tabs, four columns. Friends opens `/account/profiles`, is marked current there, and uses the snapshot's people icon. `/account/profiles` renders inside `AppShell`.
 
 ## Context to read first
 - `CLAUDE.md` ("The bottom nav is per page"; a new tab needs its `NAV_ITEMS` entry and the proxy-matcher entry (done in T05); tokens only; shadows; focus)
@@ -18,7 +18,7 @@ The bottom nav has four tabs: Plans, Friends, Interests, My account (the My inte
 ## Design (copied from plan.md)
 - `src/lib/core/nav.ts`:
   - `NavIcon` = `"plans" | "people" | "interests" | "account"`;
-  - `NAV_ITEMS` = `[{ href: "/", label: "Plans", icon: "plans" }, { href: "/account/profiles", label: "Friends", icon: "people" }, { href: "/account/interests", label: "Interests", icon: "interests" }, { href: "/account", label: "My account", icon: "account" }]`.
+  - `NAV_ITEMS` = `[{ href: "/", label: "Plans", icon: "plans" }, { href: "/account/profiles", label: "Friends", icon: "people" }, { href: "/account/interests", label: "Interests", icon: "interests" }, { href: "/account", label: "Account", icon: "account" }]`.
   - If the T01 snapshot renames a label (plan question 1), use its label and update the tests to match.
 - `src/app/shell/bottom-nav.tsx`:
   - add the `people` branch to `NavIcon`, porting the snapshot's SVG elements and attributes exactly (outline when `filled` is false; filled shapes via `fill={fill}` and, if the snapshot cuts details out, `className={pip}`);
