@@ -18,6 +18,7 @@ import { handlePicksSubmission, type SubmitPicksDeps } from "@/lib/flows/submit-
 import { ensurePool } from "@/lib/ensure-pool";
 import { matchInterestsWithEnv, matchPlacesInterestsWithEnv } from "@/lib/llm/server";
 import { newParticipantToken, setParticipantCookie } from "@/lib/participant";
+import { recordFinalMatches } from "@/lib/plan-seat";
 import { loadSessionView } from "@/lib/session-view";
 
 const CodeSchema = z.string().refine(isValidCode);
@@ -48,6 +49,7 @@ const swipeDeps: RecordSwipeDeps = {
     if (s.view === "not_found") {
       return {
         view: "not_found",
+        sessionId: null,
         callerId: null,
         otherId: null,
         groupSize: 2,
@@ -61,6 +63,7 @@ const swipeDeps: RecordSwipeDeps = {
     const caller = s.caller;
     return {
       view: s.view,
+      sessionId: s.session.id,
       callerId: caller?.id ?? null,
       otherId: s.otherId,
       groupSize: s.session.groupSize,
@@ -74,6 +77,7 @@ const swipeDeps: RecordSwipeDeps = {
   insertSwipe,
   markFinished,
   getSavedAnswers,
+  onFinished: (sid) => after(() => recordFinalMatches(sid)),
 };
 
 /**
@@ -95,6 +99,7 @@ export async function finishSwiping(code: unknown): Promise<SwipeResult> {
     return { ok: false, reason: "not_allowed" };
   }
   await markFinished(state.caller.id, state.round);
+  after(() => recordFinalMatches(state.session.id));
   return { ok: true, finished: true, match: false };
 }
 

@@ -1,3 +1,4 @@
+import { SaveButton } from "./save-button";
 import { ScreenHeader } from "./ui";
 import { ShareControls } from "./share-controls";
 
@@ -21,6 +22,7 @@ export function ShareView({
       />
       {area && <p className="text-body text-ink-muted">Ideas around {area}</p>}
       <ShareControls code={code} startLabel={sharedDeck ? "Start swiping" : "Start"} />
+      <SaveButton code={code} />
     </div>
   );
 }

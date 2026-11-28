@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { moveCookieName } from "@/lib/core/plan-handoff";
 import { generateToken, hashToken, isWellFormedToken } from "@/lib/core/token";
 
 // Participant identity: a random token in an httpOnly cookie p_<sessionId>.
@@ -29,12 +30,30 @@ export function newParticipantToken(): { token: string; tokenHash: string } {
 export async function setParticipantCookie(
   session: { id: string; code: string },
   token: string,
+  maxAgeSeconds: number = MAX_AGE_SECONDS,
 ): Promise<void> {
   (await cookies()).set(participantCookieName(session.id), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: `/s/${session.code}`,
-    maxAge: MAX_AGE_SECONDS,
+    maxAge: maxAgeSeconds,
+  });
+}
+
+/** The move code from this browser's cookie for the session, only when it looks like one we issued. */
+export async function readMoveToken(sessionId: string): Promise<string | null> {
+  const token = (await cookies()).get(moveCookieName(sessionId))?.value;
+  return token && isWellFormedToken(token) ? token : null;
+}
+
+/** Route Handlers only. Expires the move cookie on the same path it was set on. */
+export async function clearMoveCookie(session: { id: string; code: string }): Promise<void> {
+  (await cookies()).set(moveCookieName(session.id), "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: `/s/${session.code}`,
+    maxAge: 0,
   });
 }

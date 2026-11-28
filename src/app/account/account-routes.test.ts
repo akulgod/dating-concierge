@@ -25,7 +25,7 @@ describe("account routes, actions and headers", () => {
   });
 
   it("callback lands on /account with no query (R11)", () => {
-    expect(callback).toContain("new URL(ACCOUNT_PATH, request.url)");
+    expect(callback).toContain("new URL(path, request.url)");
     expect(callback).not.toMatch(/["'`][^"'`\n]*\?[^"'`\n]*["'`]/);
   });
 
@@ -49,7 +49,7 @@ describe("account routes, actions and headers", () => {
   });
 
   it("start sends other hosts to the canonical account page before starting", () => {
-    const i = start.indexOf("canonicalAccountUrl(request.url, env.siteUrl)");
+    const i = start.indexOf('canonicalAccountUrl(request.url, env.siteUrl, next === "plans" ? PLANS_PATH : ACCOUNT_PATH)');
     expect(i).toBeGreaterThan(-1);
     expect(i).toBeLessThan(start.indexOf("handleGoogleStart({"));
   });
@@ -59,9 +59,9 @@ describe("account routes, actions and headers", () => {
       const body = fnBody(actions, name);
       const ok = body.slice(body.indexOf("if (r.ok) {"));
       expect(ok.indexOf("await clearNotice();"), name).toBeGreaterThan(-1);
-      expect(ok.indexOf("await clearNotice();"), name).toBeLessThan(ok.indexOf("redirect(ACCOUNT_PATH)"));
+      expect(ok.indexOf("await clearNotice();"), name).toBeLessThan(ok.indexOf("redirect("));
     }
-    expect(callback).toContain('if (r.kind === "signed_in") await clearNotice()');
+    expect(callback).toContain('if (r.kind === "signed_in") {\n      await clearNotice()');
   });
 
   it("start is POST-only", () => {
@@ -91,7 +91,7 @@ describe("account routes, actions and headers", () => {
     const returns = (actions.match(/return \{[^}]*\}/g) ?? []).map((s) => s.replace(/\s+/g, " "));
     expect(returns.length).toBeGreaterThan(0);
     for (const r of returns) {
-      expect(['return { failed: true }', 'return { kind: "failed" }', 'return { kind: "deleted", google }']).toContain(r);
+      expect(['return { failed: true }', 'return { failed: false, handoff: true }', 'return { kind: "failed" }', 'return { kind: "deleted", google }']).toContain(r);
     }
   });
 

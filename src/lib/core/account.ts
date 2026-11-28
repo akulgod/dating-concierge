@@ -77,13 +77,18 @@ export function failurePadMs(startedAt: number, now: number): number {
 }
 
 // The PKCE verifier cookie lives on the host that starts Google sign-in, and the callback always
-// returns to the site URL. On any other host, send the browser to the canonical account page first.
-export function canonicalAccountUrl(requestUrl: string, siteUrl: string | undefined): string | null {
+// returns to the site URL. On any other host, send the browser to the same account page on the
+// canonical host first (the account page, or My Plans when sign-in started there).
+export function canonicalAccountUrl(
+  requestUrl: string,
+  siteUrl: string | undefined,
+  page: typeof ACCOUNT_PATH | "/account/plans" = ACCOUNT_PATH,
+): string | null {
   if (!siteUrl) return null;
   try {
     const site = new URL(siteUrl);
     if (new URL(requestUrl).origin === site.origin) return null;
-    return new URL(ACCOUNT_PATH, site.origin).toString();
+    return new URL(page, site.origin).toString();
   } catch {
     return null;
   }
@@ -164,7 +169,9 @@ export function parseNotice(value: string | undefined): AccountNotice {
   return value === NOTICE_VALUE || value === NOTICE_DELETED || value === NOTICE_DELETED_GOOGLE ? value : null;
 }
 
-export type PasswordFormState = { failed: boolean };
+// `handoff`: signed in with a save pending. The browser itself must load the save route, so its
+// cookies reach the browser; a Server Action redirect would be fetched by the server instead.
+export type PasswordFormState = { failed: boolean; handoff?: true };
 // `invalid`: Supabase checked and refused the credentials. `unreachable`: it couldn't be asked
 // (network, timeout, 5xx, rate limited), so no password was tested.
 export type PasswordCheck = "ok" | "invalid" | "unreachable";

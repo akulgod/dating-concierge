@@ -625,3 +625,52 @@ describe("resolveView: groups and solo (plan-setup)", () => {
     expect(view({ ...size(2), ...own, round1Match: true, participants: ps, callerId: "zz" })).toBe("full");
   });
 });
+
+describe("resolveView: a moved seat", () => {
+  const groupOf4 = { session: { expiresAt: session.expiresAt, groupSize: 4 } };
+
+  it("a moved browser sees the moved screen", () => {
+    expect(view({ participants: [creator(), guest()], callerId: null, callerMoved: true })).toBe("moved");
+  });
+
+  it("moved even when seats are open or the group is full", () => {
+    const three = [creator(), g("g1"), g("g2")];
+    const four = [...three, g("g3")];
+    expect(view({ ...groupOf4, participants: three, callerId: null, callerMoved: true })).toBe("moved");
+    expect(view({ ...groupOf4, participants: four, callerId: null, callerMoved: true })).toBe("moved");
+  });
+
+  it("expired and not found come first", () => {
+    const ps = [creator(), guest()];
+    expect(view({ participants: ps, callerMoved: true, now: new Date(session.expiresAt.getTime()) })).toBe("expired");
+    expect(view({ session: null, participants: [], callerMoved: true })).toBe("not_found");
+  });
+
+  it("a current secret wins", () => {
+    const ps = [creator(), guest()];
+    const without = view({ participants: ps, callerId: "c" });
+    const withFlag = view({ participants: ps, callerId: "c", callerMoved: true });
+    expect(withFlag).toBe(without);
+    expect(withFlag).not.toBe("moved");
+  });
+
+  it("visitors are unchanged", () => {
+    const open = [creator()];
+    const full = [creator(), guest()];
+    for (const flag of [undefined, false]) {
+      expect(view({ participants: open, callerMoved: flag })).toBe("join");
+      expect(view({ participants: full, callerMoved: flag })).toBe("full");
+    }
+  });
+
+  it("moved refuses swiping, picking and joining", () => {
+    const fixtures: Partial<ViewInput>[] = [
+      { participants: [creator()] },
+      { participants: [creator(), guest()] },
+      { participants: [creator(), guest()], poolPending: true },
+      { participants: [creator(), guest()], sharedDeck: false, callerDeckBuilt: false },
+      { participants: [creator(done), guest(done)], round1Match: true },
+    ];
+    for (const f of fixtures) expect(view({ ...f, callerId: null, callerMoved: true })).toBe("moved");
+  });
+});

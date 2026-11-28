@@ -15,7 +15,8 @@ export type View =
   | "results" // everyone finished
   | "picks" // participant, no deck yet, hasn't submitted picks
   | "waiting_picks" // submitted picks; deck not built yet
-  | "waiting_pool"; // submitted picks; the session's pool isn't decided yet
+  | "waiting_pool" // submitted picks; the session's pool isn't decided yet
+  | "moved"; // this browser's seat moved to another browser
 
 export type ViewParticipant = {
   id: string;
@@ -50,6 +51,8 @@ export type ViewInput = {
   round1Match: boolean | null;
   /** The session has an area and its pool isn't decided. Absent = false. */
   poolPending?: boolean;
+  /** The cookie matches a replaced secret of this session and no current one. Absent = false. */
+  callerMoved?: boolean;
 };
 
 export function resolveView(input: ViewInput): View {
@@ -64,7 +67,10 @@ export function resolveView(input: ViewInput): View {
   // Full by count against N; a solo session is full from the start.
   const full = participants.length >= session.groupSize;
 
-  if (!caller) return full ? "full" : "join";
+  if (!caller) {
+    if (input.callerMoved) return "moved";
+    return full ? "full" : "join";
+  }
 
   // The share screen shows only to the creator, only while the group isn't full.
   const shareable = caller.role === "creator" && !full && !skipShare;

@@ -6,9 +6,11 @@ import { getActivitiesInCatalogueOrder, getDeckActivities } from "@/lib/db/swipe
 import { roleForKind, roleForSlug } from "@/lib/core/planner";
 import { resultsPlan, wantsHours } from "@/lib/core/results-plan";
 import { loadPlaceDetailsViews, loadPlaceViews } from "@/lib/place-view-loader";
+import { OWN_SEAT_VALUE } from "@/lib/core/plan-handoff";
 import { loadSessionView } from "@/lib/session-view";
 import { ExpiredView, FullView, NotFoundView } from "./views/dead-end";
 import { JoinView } from "./views/join";
+import { MovedView, OwnSeatNotice } from "./views/moved";
 import { ResultsView } from "./views/results";
 import { PicksView } from "./views/picks";
 import { ShareView } from "./views/share";
@@ -47,7 +49,7 @@ async function SessionScreen({
   searchParams: PageProps<"/s/[code]">["searchParams"];
 }) {
   const { code } = await params;
-  const { swipe } = await searchParams;
+  const { swipe, seat } = await searchParams;
   const state = await loadSessionView(code, { skipShare: swipe === "1" });
 
   // The setup summary shows to participants on six views only.
@@ -63,6 +65,15 @@ async function SessionScreen({
   const full = state.view !== "not_found" && state.full;
   const kind = state.view !== "not_found" ? state.kind : "pair";
 
+  const ownSeat = seat === OWN_SEAT_VALUE && state.view !== "not_found" && state.caller !== null;
+  return (
+    <>
+      {ownSeat && <OwnSeatNotice />}
+      {await renderView()}
+    </>
+  );
+
+  async function renderView(): Promise<ReactNode> {
   switch (state.view) {
     case "not_found":
       return <NotFoundView />;
@@ -70,6 +81,8 @@ async function SessionScreen({
       return <ExpiredView />;
     case "full":
       return <FullView pair={state.session.groupSize === 2} />;
+    case "moved":
+      return <MovedView occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} />;
     case "join":
       return <JoinView code={code} occasion={state.session.setup ? occasionInfo(state.session.setup.occasion) : null} group={state.session.groupSize >= 3} />;
     case "share":
@@ -169,4 +182,5 @@ async function SessionScreen({
       );
     }
   }
+}
 }

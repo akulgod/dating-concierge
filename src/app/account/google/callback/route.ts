@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCOUNT_PATH, isVerifierCookie } from "@/lib/core/account";
+import { ACCOUNT_PATH, accountCookieOptions, isVerifierCookie } from "@/lib/core/account";
+import { NEXT_COOKIE, NEXT_PLANS, PLANS_PATH, afterSignInPath } from "@/lib/core/my-plans";
+import { hasPendingSave } from "@/lib/auth/my-plans";
 import { logEvent } from "@/lib/core/log-event";
 import { accountEnv } from "@/lib/auth/env";
 import { authPort, clearAccountCookies, clearNotice, setNotice } from "@/lib/auth/server";
 import { handleGoogleCallback } from "@/lib/flows/account";
 
-// Completes Google sign-in. Reads only `code`; always lands on /account with no query.
+// Completes Google sign-in. Reads only `code`; lands with no query.
 
 const HEADERS = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } as const;
 
@@ -18,7 +20,13 @@ async function notice(): Promise<void> {
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
+  const wantsPlans = request.cookies.get(NEXT_COOKIE)?.value === NEXT_PLANS;
+  const next = wantsPlans ? NEXT_PLANS : null;
+  let pendingSave = false;
+  let path: string = wantsPlans ? PLANS_PATH : ACCOUNT_PATH;
   try {
+    pendingSave = await hasPendingSave();
+    if (pendingSave) path = PLANS_PATH;
     const code = request.nextUrl.searchParams.get("code");
     const r = await handleGoogleCallback(
       {
@@ -31,9 +39,14 @@ export async function GET(request: NextRequest): Promise<Response> {
       code,
     );
     if (r.kind === "failed") await notice();
-    if (r.kind === "signed_in") await clearNotice().catch(() => {});
+    if (r.kind === "signed_in") {
+      await clearNotice().catch(() => {});
+      path = afterSignInPath({ pendingSave, next });
+    }
   } catch {
     await notice();
   }
-  return NextResponse.redirect(new URL(ACCOUNT_PATH, request.url), { status: 303, headers: HEADERS });
+  const res = NextResponse.redirect(new URL(path, request.url), { status: 303, headers: HEADERS });
+  res.cookies.set(NEXT_COOKIE, "", accountCookieOptions({ maxAge: 0 }, accountEnv().secure));
+  return res;
 }

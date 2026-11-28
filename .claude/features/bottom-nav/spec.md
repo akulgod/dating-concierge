@@ -159,3 +159,4 @@ None. All seven questions from the first draft were answered on 2026-11-25 (D1 t
 - 2026-11-25 draft written (GitHub issue #17).
 - 2026-11-25 revised: the user answered all seven open questions with the recommended options; recorded as D1 to D7, open questions removed. Still draft, awaiting approval.
 - 2026-11-26 design snapshot refreshed with `BottomNav` (D5). The user chose its SVG line icons over the emoji suggested under *Proposed copy* (noted there). The snapshot pins `position: sticky` as the last child of a full-height page rather than A4's "fixed"; same visible result, never covers content (R11).
+- 2026-11-27 R5 amended by my-plans: Plans is also current on `/account/plans`.

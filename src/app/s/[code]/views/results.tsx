@@ -13,9 +13,10 @@ import { PlacePhoto } from "./place-photo";
 import { uniqueTitles } from "@/lib/core/plan-swap";
 import type { ResultsPlan } from "@/lib/core/results-plan";
 import { SwappablePlan } from "./swappable-plan";
+import { SaveButton } from "./save-button";
 import { ScreenHeader } from "./ui";
 
-function ActivityRow({ a, as: Tag = "li" }: { a: DeckActivity; as?: "li" | "div" }) {
+export function ActivityRow({ a, as: Tag = "li" }: { a: DeckActivity; as?: "li" | "div" }) {
   return (
     <Tag className="flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink">
       <span
@@ -42,7 +43,7 @@ function ActivityRows({ items }: { items: DeckActivity[] }) {
   );
 }
 
-function PlaceRow({ view, photos, as: Tag = "li" }: { view: PlaceView; photos: boolean; as?: "li" | "div" }) {
+export function PlaceRow({ view, photos, as: Tag = "li" }: { view: PlaceView; photos: boolean; as?: "li" | "div" }) {
   const frame = "flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink";
   if (view.status === "unavailable") {
     return (
@@ -153,6 +154,7 @@ export function ResultsView({
         {plan ? (
           <SwappablePlan plan={plan} kind={kind} rows={rows} titles={titles} />
         ) : places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
+        <SaveButton code={code} />
         {nudge && (
           <NudgeButton
             code={code}
@@ -187,6 +189,7 @@ export function ResultsView({
           </p>
         </>
       )}
+      <SaveButton code={code} />
       {nudge && (
         <NudgeButton
           code={code}

@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { NAV_ITEMS } from "@/lib/core/nav";
 import { describe, expect, it } from "vitest";
 
@@ -38,8 +38,10 @@ const S: F[] = [
     "src/lib/place-view-loader.ts",
     "src/lib/photo-gate.ts",
   ].map(one),
-  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts"]),
-  ...dir("src/lib/db", ["accounts.ts", "client.ts"]),
+  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts"]).filter(
+    (f) => !basename(f.path).startsWith("my-plans"),
+  ),
+  ...dir("src/lib/db", ["accounts.ts", "client.ts", "my-plans.ts"]),
   ...dir("src/lib/places"),
   ...dir("src/lib/llm"),
 ];
@@ -62,9 +64,13 @@ describe("accounts separation scans", () => {
   it("R37: no account data to OpenAI or Google Places", () => {
     expect(hits([...dir("src/lib/llm"), ...dir("src/lib/places")], ["@/lib/auth", "@/lib/core/account", "@/lib/flows/account"])).toEqual([]);
   });
-  it("the landing page is static and reaches the account only through the nav", () => {
+  it("the landing page is static and reaches the account only through the nav and the My Plans link", () => {
     const page = one("src/app/page.tsx");
     expect(page.text).toContain('<AppNav current="/" />');
+    expect(page.text).toContain("<MyPlansLink />");
+    const link = one("src/app/shell/my-plans-link.tsx");
+    expect(link.text).toContain("prefetch={false}");
+    expect(link.text).toMatch(/import \{[^}]*PLANS_PATH[^}]*\} from "@\/lib\/core\/my-plans"/);
     for (const n of ['href="/account"', ">Account<", "next/link", "Account"]) expect(page.text).not.toContain(n);
     expect(hits([page], ["next/headers", "cookies(", "@/lib/auth", '"use client"'])).toEqual([]);
     expect(NAV_ITEMS).toContainEqual(expect.objectContaining({ href: "/account", label: "My account" }));
@@ -73,9 +79,9 @@ describe("accounts separation scans", () => {
   it("AT5: session screens don't know about accounts", () => {
     expect(hits(dir("src/app/s"), ["sign in", "signed in", "sign-in", "account"], true)).toEqual([]);
   });
-  it("A2: one proxy, only for the account page and My interests", () => {
+  it("A2: one proxy, only for the account page, My interests and My Plans", () => {
     expect(existsSync(join(ROOT, "src/middleware.ts"))).toBe(false);
-    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account",\s*"\/account\/interests"\]/);
+    expect(one("src/proxy.ts").text).toMatch(/matcher:\s*\["\/account",\s*"\/account\/interests",\s*"\/account\/plans"\]/);
   });
   it("my-interests R16/AT19/AT20: session code never reads interests", () => {
     expect(
@@ -90,10 +96,88 @@ describe("accounts separation scans", () => {
     expect(text).not.toContain("account_interests");
     expect(text).not.toContain("set_account_interests");
   });
+  it("session code never imports My Plans account code", () => {
+    expect(
+      hits(S, [
+        "core/my-plans", "flows/my-plans", "db/my-plans", "auth/my-plans", "saved_plans", "plan_match_requests",
+        "redeem_plan_save",
+      ]),
+    ).toEqual([]);
+  });
+  it("My Plans loading never reaches Google or OpenAI", () => {
+    const files = ["src/lib/flows/my-plans.ts", "src/lib/auth/my-plans.ts", "src/lib/flows/plan-seat.ts", "src/lib/plan-seat.ts"].map(one);
+    expect(
+      hits(files, [
+        "@/lib/places", "@/lib/llm", "ensure-pool", "ensure-participant-deck", "savePoolFallback", "setParticipantDeckIfUnset",
+      ]),
+    ).toEqual([]);
+  });
+  it("every saved-plan query is scoped to the holder", () => {
+    const text = one("src/lib/db/my-plans.ts").text;
+    const count = (needle: string) => text.split(needle).length - 1;
+    expect(count('.from("saved_plans")')).toBeGreaterThan(0);
+    expect(count('.eq("user_id", userId)')).toBeGreaterThanOrEqual(count('.from("saved_plans")'));
+    for (const n of ["email", "name:", "area_text"]) expect(text).not.toContain(n);
+  });
   it("account cookies never on a session path", () => {
     const all = dir("src");
     const allowed = ["src/lib/core/account.ts"];
     expect(hits(all.filter((f) => !allowed.includes(f.path)), ['path: "/account"'])).toEqual([]);
     expect(hits([...dir("src/lib/auth"), ...dir("src/app/account")], ['path: "/"'])).toEqual([]);
+  });
+  it("the snapshot never reaches the account area's sign-in", () => {
+    const files = [
+      "src/lib/plan-seat.ts", "src/lib/flows/plan-seat.ts", "src/lib/db/plan-snapshot.ts", "src/lib/plan-handoff.ts",
+      "src/lib/db/plan-save.ts", "src/lib/flows/plan-save.ts", "src/lib/core/plan-handoff.ts",
+    ].map(one);
+    expect(
+      hits(files, ["@/lib/auth", "core/account", "core/my-plans", "flows/my-plans", "db/my-plans", "getUser(", "user_id"]),
+    ).toEqual([]);
+  });
+  it("session views and polls never read saved plans", () => {
+    const files = [one("src/lib/session-view.ts"), ...dir("src/app/s")];
+    const needles = ["saved_plans", "plan_snapshot_pending", "record_plan_matches", "recordFinalMatches"];
+    const actions = "src/app/s/[code]/actions.ts";
+    expect(hits(files.filter((f) => f.path !== actions), needles)).toEqual([]);
+    const text = files.find((f) => f.path === actions)!.text;
+    expect(hits([{ path: actions, text }], needles.slice(0, 3))).toEqual([]);
+    const uses = text.split("recordFinalMatches").length - 1;
+    const inAfter = text.match(/after\(\(\) => recordFinalMatches\(/g)?.length ?? 0;
+    // One import, plus every call inside after().
+    expect(uses - 1).toBe(inAfter);
+    expect(inAfter).toBeGreaterThan(0);
+  });
+  it("the account area never creates or sets a seat secret", () => {
+    const files = [
+      ...dir("src/app/account"), ...dir("src/lib/auth"),
+      ...dir("src/lib/flows").filter((f) => basename(f.path).startsWith("my-plans")),
+      one("src/lib/db/my-plans.ts"), one("src/lib/core/my-plans.ts"),
+    ];
+    expect(
+      hits(files, [
+        "newParticipantToken", "setParticipantCookie", "participantCookieName", "`p_${", '"p_"', "token_hash",
+        "moved_tokens", "redeem_seat_move", "isMovedToken",
+      ]),
+    ).toEqual([]);
+  });
+  it("moved markers live in session code only", () => {
+    const generated = "src/lib/database.types.ts";
+    const all = dir("src").filter((f) => f.path !== generated);
+    expect(hits(all, ["moved_tokens"])).toEqual(["src/lib/db/sessions.ts"]);
+    const move = one("src/lib/db/seat-move.ts");
+    expect(move.text).toContain("redeem_seat_move");
+    expect(hits([move], ["moved_tokens"])).toEqual([]);
+  });
+  it("the moved screen imports nothing from accounts", () => {
+    const moved = one("src/app/s/[code]/views/moved.tsx");
+    expect(hits([moved], ["@/lib/auth", "core/account", "my-plans"])).toEqual([]);
+    expect(hits([moved], ["account", "sign in"], true)).toEqual([]);
+  });
+  it("no sign-in cookie path covers a session path", () => {
+    const text = one("src/lib/auth/my-plans.ts").text;
+    expect(text.split("/s/").length - 1).toBe(1);
+    const fn = text.slice(text.indexOf("setMoveCookie"));
+    expect(fn).toContain("/s/");
+    expect(text.slice(0, text.indexOf("setMoveCookie"))).not.toContain("/s/");
   });
 });

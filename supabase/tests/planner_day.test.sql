@@ -48,7 +48,7 @@ select is((select count(*) from public.sessions where id = 'd1d1d1d1-0000-0000-0
   'AT43: the day goes with the session');
 
 select is((select count(*) from information_schema.columns where table_schema = 'public' and column_name = 'plan_day'),
-  1::bigint, 'the day lives only on sessions');
+  2::bigint, 'the day lives only on sessions and saved plans');
 
 select * from finish();
 rollback;

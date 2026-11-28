@@ -464,3 +464,4 @@ Abuse scenarios considered:
   - R32: "Your account is deleted." is a 30-second server-read notice that survives the action's re-render and shows once more if `/account` is reopened within 30 s.
   - User decision: two auth-js limits accepted for beta and added to the risks and before-leaving-beta notes: up to 30 s stall on refresh during a Supabase outage; a 429 on refresh with an expired access token signs the person out, contrary to R43.
 - 2026-11-26 amended by bottom-nav D7: the landing page's "Account" link (R1, A1, AT1) is replaced by the bottom nav's "My account" tab; the static-landing check in `accounts-separation.test.ts` now checks the landing page renders the nav and has no separate link.
+- 2026-11-27 R2 and R3 amended by my-plans: session screens offer Save to My Plans; a saved plan references a participant while the session exists; the sign-in subtitle changes.

@@ -19,12 +19,14 @@ export function SetupLauncher({
   prefill,
   fromCode,
   children,
+  after,
 }: {
   label: string;
   variant: "primary" | "secondary";
   prefill?: SetupPrefill;
   fromCode?: string;
   children?: ReactNode;
+  after?: ReactNode;
 }) {
   const opened = useSetupOpened();
   const [open, setOpen] = useState(false);
@@ -39,6 +41,7 @@ export function SetupLauncher({
         }}>
         {label}
       </Button>
+      {after}
     </>
   );
 }
