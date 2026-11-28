@@ -31,7 +31,7 @@ describe("account copy", () => {
 
   it("AT6/AT24: no other method or flow", () => {
     const banned = ["sign up", "sign-up", "signup", "create account", "register", "magic link", "one-time", "otp", "reset password", "forgot password?</", "phone", "apple", "passkey"];
-    for (const { f, s } of all()) for (const b of banned) expect(s.toLowerCase().replaceAll("another phone or browser", ""), `${f}: ${b}`).not.toContain(b);
+    for (const { f, s } of all()) for (const b of banned) expect(s.toLowerCase().replaceAll("another phone or browser", "").replaceAll("links or phone numbers", ""), `${f}: ${b}`).not.toContain(b);
   });
 
   it("AT20: the password form posts through the action", () => {
@@ -140,7 +140,7 @@ describe("account copy", () => {
   it("AT25: no change of password, email or name", () => {
     for (const { f, s } of all())
       for (const b of ["change password", "new password", "update password", "change email", "edit name", "change name"])
-        expect(s.toLowerCase().replaceAll("another phone or browser", ""), `${f}: ${b}`).not.toContain(b);
+        expect(s.toLowerCase().replaceAll("another phone or browser", "").replaceAll("links or phone numbers", ""), `${f}: ${b}`).not.toContain(b);
     for (const rel of ["views/account-actions.tsx", "views/signed-in.tsx"])
       for (const b of ["<input", "TextInput", "PasswordInput"]) expect(read(rel), `${rel}: ${b}`).not.toContain(b);
   });

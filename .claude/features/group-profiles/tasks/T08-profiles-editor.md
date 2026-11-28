@@ -1,7 +1,7 @@
 # T08: Add, edit and delete on Friends & groups
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T07
 Covers: AT4, AT6 to AT12 (UI paths), AT17 (no URL change)
@@ -93,3 +93,9 @@ Manual (for the PR):
 - "Plan for friends" and selection mode (PR 2). The nav (T09). Client-side validation beyond `maxLength`: the server is the authority.
 
 ## Notes / blocked reason
+
+Notes:
+- Branch is `claude/brave-gauss-9h4bb6` (not `feat/group-profiles`), per the caller.
+- Touched outside the list: `src/app/account/account-copy.test.ts` (the "no phone" scan now ignores the required name-error phrase "links or phone numbers").
+- Delete results are handled by a render-time state comparison (the lint rule forbids setState in an effect); the editor's `onDone` runs from an effect keyed on the state object.
+- Manual checks M4, M5, M7 and AT6 to AT11 by hand were not run (no browser).
