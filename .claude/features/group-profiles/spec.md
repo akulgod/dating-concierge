@@ -1,6 +1,6 @@
 # Group profiles: saved friends and groups, and planning for them
 
-Status: approved <!-- draft → approved (user only) → building → shipped -->
+Status: building <!-- draft → approved (user only) → building → shipped -->
 Slug: group-profiles
 Build order: new (GitHub issue #20; supersedes the "#8 group step" item in my-plans *Later*)
 Depends on: accounts (identity, account area, proxy, deletion R30/R33), My interests (the tap-to-pick list of the 6 places chips), bottom-nav (`NAV_ITEMS`, `AppShell`, the BottomNav snapshot, the rule that the nav hides during setup), plan-setup (the setup flow in `src/app/setup`, solo sessions, `createSession`), preferences (picks, per-person curated deck), real-places (the pool build from every person's chips and query, OpenAI ranking labelled person 1 to N).
@@ -25,6 +25,9 @@ The request is two shippable slices (U3):
 - **U4 Plan for friends starts from the Friends & groups screen (Q1 option b).** The setup runs inside the account area. Nothing is added to the "Who's coming?" step on `/`, and there are no routes crossing from `/` to the account area. Replaces the draft's "Skip the invite" tile, its hand-off code and its rate limit (old R17 to R22).
 - **U5 A fourth bottom-nav tab, "Friends" (Q2 option b)**, for `/account/profiles`. Amends bottom-nav R1, R2, R4, R5, R13 and R16 (see R1).
 - **U6 A count-only line on the picks screen (Q3 option a)**: "We'll mix in the interests of 2 saved friends and groups." No names.
+
+## Decisions (user, 2026-11-28, plan review)
+- **U9** The My interests tab's label becomes "Interests" (in the owner's snapshot refresh) so four labels fit on one line at 320 px. The screen title stays "My interests".
 
 ## Decisions (user, 2026-11-28, second round)
 - **U7 The Friends tab icon comes from the design artifact (Q1 option a).** The owner adds a "people" icon to the BottomNav component in the design artifact, with outline and filled states on the same 24 × 24 grid and 2px stroke. The refreshed snapshot is committed in PR 1, and PR 1 waits for it (as bottom-nav D5).
@@ -104,10 +107,10 @@ Rules this needs recorded (not weakened):
 
 **Where it lives**
 - **R1** The system must show Friends & groups as one screen at `/account/profiles`, inside the account area. The bottom nav has a fourth tab, "Friends" (proposed copy), which opens `/account/profiles` and is marked current there.
-  - The tab order is "Plans", "Friends", "My interests", "My account" (Assumption A1).
+  - The tab order is "Plans", "Friends", "Interests", "My account" (Assumption A1). The My interests tab's label is shortened to "Interests" so four labels fit at 320 px (U9); the screen keeps its "My interests" title.
   - The tab follows every bottom-nav rule that isn't amended here: static and the same for everyone (R6, R7), never prefetched (R8), hidden during setup (R9, extended by R17), safe-area aware (R11), tap size, keyboard and landmark (R12), tokens and the BottomNav snapshot (R14), no analytics change (R15), no query string, fragment or identifier in its link (R16).
   - Bottom-nav amendments:
-    - R1: four tabs in the order above;
+    - R1: four tabs in the order above, with the My interests tab labelled "Interests";
     - R2: the nav also shows on `/account/profiles` in every state;
     - R4 and R16: the new target `/account/profiles`;
     - R5: Friends is current on `/account/profiles`;
@@ -232,7 +235,7 @@ Abuse scenarios considered:
 ## Acceptance tests
 
 ### PR 1
-- **AT1** (R1, R2, R5, R11) Given a signed-in holder with no profiles, When they tap the "Friends" tab, Then `/account/profiles` shows both sections with their empty prompts, the nav shows Plans, Friends, My interests, My account with Friends current (`aria-current="page"`), and the title is "Friends & groups · Swipe it out".
+- **AT1** (R1, R2, R5, R11) Given a signed-in holder with no profiles, When they tap the "Friends" tab, Then `/account/profiles` shows both sections with their empty prompts, the nav shows Plans, Friends, Interests, My account with Friends current (`aria-current="page"`), and the title is "Friends & groups · Swipe it out".
 - **AT2** (R1) Given `/`, `/account`, `/account/interests` and `/account/plans`, When each loads, Then the nav has the four tabs in order, each current tab is as before, and Friends' link is exactly `/account/profiles`, not prefetched. And no `/s/...` view shows the nav.
 - **AT3** (R1) Given a 320 px viewport, When any nav screen loads, Then all four labels show on one line without truncation, and each tab is at least 48 × 48 px. And at 200% text zoom, labels stay readable and unclipped (manual check).
 - **AT4** (R5, R11, R13) Given that holder, When they add friend "Sam" with Eat and Games, and group "Climbing crew" with Parks, Then "Saved." is announced, "Sam · Eat, Games" appears under Friends and "Climbing crew · Parks" under Groups, and both are still there after a reload.
@@ -260,7 +263,7 @@ Abuse scenarios considered:
 - **AT24** (R19, R20, R21) Given that flow with a resolved area, When the holder submits Where, Then the browser is on a solo session's picks screen showing "We'll mix in the interests of 2 saved friends and groups.". And once they submit picks, the pool build plans searches from 3 people (creator, Sam's chips, the crew's chips), with no free text or query for the two sets.
 - **AT25** (R19) Given a captured create post from Friends & groups, When it's inspected, Then it holds the setup answers and the chip-id sets only: no name, no profile id, no account id. And the request URL is `/account/profiles` with no query.
 - **AT26** (R21) Given AT24's session, When the OpenAI ranking request and the Google requests are captured, Then the ranking lists person 1 to person 3 with chip labels only. Neither "Sam" nor "Climbing crew" appears in any request.
-- **AT27** (R21) Given a solo session with one set (Museums) and no Google key, When the creator picks Eat only, Then their curated deck is chosen from the food-drink and culture categories.
+- **AT27** (R21) Given a solo session with one set (Museums) and no Google key, When the creator's stored picks include Eat and no culture chip, Then their curated deck is chosen from the food-drink and culture categories.
 - **AT28** (R22) Given AT24's session, When the pool is decided (built or fallback), Then the extra sets are gone in that same write, and the picks line no longer shows. And for a curated session, they're gone once the creator's deck is built.
 - **AT29** (R23) Given a session with sets, When the creator finishes, saves to My Plans and taps Swipe again, Then results show their own likes as in any solo session, the snapshot holds no set data, and the setup opens with "Just me" and no sets.
 - **AT30** (R18) Given the holder selected Sam (Eat) and tapped Next, When Sam is edited to Parks or deleted (in another tab) before Where is submitted, Then the session still gets Eat.
@@ -314,7 +317,7 @@ Abuse scenarios considered:
 - Picks line: "We'll mix in the interests of 2 saved friends and groups." / "We'll mix in the interests of 1 saved friend or group."
 
 ## Assumptions
-- **A1:** Tab order is Plans, Friends, My interests, My account: the people you plan with sit next to Plans, and My account stays last.
+- **A1:** Tab order is Plans, Friends, Interests, My account: the people you plan with sit next to Plans, and My account stays last.
 - **A2:** Names are unique per kind per account, ignoring case, so rows and the selection are never ambiguous.
 - **A3:** With no profiles, "Plan for friends" is hidden rather than disabled; the empty prompts already point to adding one. (The old signed-out case is moot: the screen is signed-in only.)
 - **A4:** At most 5 profiles per plan, so the creator plus the sets is at most 6 people, matching the group cap that search planning, fairness and person labels already handle. A group profile counts as one person.
@@ -335,3 +338,4 @@ None.
   - accounts R2 needs no amendment (clarifying note only);
   - old A3 and A5 replaced.
 - 2026-11-28 recorded U7 (Friends icon from the design artifact, PR 1 waits for the snapshot) and U8 (owner access to testers' profiles accepted for beta; old A7). No open questions remain.
+- 2026-11-28 recorded U9 (tab label "Interests") and reworded AT27 (the picks form needs at least 3 chips).
