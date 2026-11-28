@@ -1,6 +1,6 @@
 # My Plans: saved upcoming and past plans, with invites
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: my-plans
 Build order: owner's build order 6 of 10 (GitHub issue #18)
 Depends on: accounts (identity, account area, deletion R30/R33), bottom-nav (Plans tab, `AppShell`), plan-setup (occasion, group size, time window, summary line, share link and nudge), planner (stored day `plan_day`, used to split Upcoming from Past), async-swipe and plan-setup PR 2 (per-participant view rules, rounds, groups of 1 to 6, the 70% match rule), real-places (pool place IDs, Place Details fetched fresh, Google attribution). Issue #8 (group step: saved friend/group profiles) is **not built**; this slice's "invite" is today's share link (D3).
@@ -374,3 +374,4 @@ None.
 - 2026-11-27 open questions answered: the old browser can't join again (D13) and the moved screen lasts until the session is deleted (D14). Assumptions A15–A16 became decisions. No open questions remain.
 - 2026-11-27 approved by the user.
 - 2026-11-27 amended after planning, still approved (user decisions D15–D17): our own place kind is kept beside each saved place ID so an unloadable past place keeps its label, art and Google Maps link (D15; R16, R28, data table, privacy review and exception text); the account sign-in subtitle changes (D16; R3, copy, accounts amendment); a plain sign-in from My Plans returns to My Plans (D17; R3). Gaps from the senior developer fixed: rate-limit records `plan_handoff_taps` and `plan_match_requests` added to the data table, R32 and the retention exception (hourly purge, user-keyed ones go with account deletion); R16 spells out the ended row's couldn't-load state plus "Try again"; R14 titles pre-setup sessions "A plan · N people"; R24 allows the non-secret `?seat=own` query parameter as the only My Plans value ever in a URL. AT20, AT28, AT29, AT31, AT39 updated; new AT47–AT50.
+- 2026-11-28 built on `feat/my-plans` and sent for review.
