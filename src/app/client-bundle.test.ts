@@ -18,7 +18,9 @@ function sources(dir: string): string[] {
 }
 
 const read = (file: string) => readFileSync(file, "utf8");
-const directive = (src: string, name: string) => new RegExp(`^\\s*["']use ${name}["']`).test(src);
+// Next allows comments before a directive, so skip them first.
+const directive = (src: string, name: string) =>
+  new RegExp(`^(?:\\s|//[^\\n]*|/\\*[\\s\\S]*?\\*/)*["']use ${name}["']`).test(src);
 
 // Value imports only: `import type`, `export type` and named lists of nothing but `type` names
 // are erased at build time and ship nothing.
@@ -27,7 +29,8 @@ function specifiers(src: string): string[] {
   for (const m of src.matchAll(/(?:^|[;\n])\s*(import|export)\s+(type\s+)?([^;]*?)\s*from\s+["']([^"']+)["']/g)) {
     if (m[2]) continue;
     const names = m[3].match(/^\{([^}]*)\}$/);
-    if (names && names[1].split(",").map((n) => n.trim()).filter(Boolean).every((n) => n.startsWith("type "))) continue;
+    const listed = names?.[1].split(",").map((n) => n.trim()).filter(Boolean) ?? [];
+    if (listed.length > 0 && listed.every((n) => n.startsWith("type "))) continue;
     out.push(m[4]);
   }
   for (const m of src.matchAll(/(?:^|[;\n])\s*import\s+["']([^"']+)["']/g)) out.push(m[1]);
@@ -35,12 +38,16 @@ function specifiers(src: string): string[] {
   return out;
 }
 
+/** The source file for a project import; null for a package; throws if a project import can't be found. */
 function resolveSpec(from: string, spec: string): string | null {
   let base: string;
   if (spec.startsWith("@/")) base = join(SRC, spec.slice(2));
   else if (spec.startsWith(".")) base = resolve(dirname(from), spec);
   else return null;
-  return [`${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")].find(existsSync) ?? null;
+  const found = [`${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")].find(existsSync);
+  // Failing loudly keeps an import the walker can't follow from hiding a chain.
+  if (!found) throw new Error(`client-bundle walker can't resolve "${spec}" from ${relative(SRC, from)}`);
+  return found;
 }
 
 /** Import chains from `entry` to node:crypto, one per crypto-importing module reached. */
@@ -72,9 +79,10 @@ function cryptoChains(entry: string): string[] {
 describe("client bundle", () => {
   it("finds a crypto import through a chain of core modules", () => {
     // Guards the walker itself: core/account imports node:crypto.
-    expect(cryptoChains(join(SRC, "lib/core/account.ts"))).toEqual(["lib/core/account.ts -> node:crypto"]);
+    expect(cryptoChains(join(SRC, "lib/core/account.ts"))).toContain("lib/core/account.ts -> node:crypto");
     expect(specifiers('import { type A, type B } from "./x";\nimport type C from "./y";')).toEqual([]);
-    expect(specifiers('import { a, type B } from "./x";\nexport { c } from "./y";')).toEqual(["./x", "./y"]);
+    expect(specifiers('import { a, type B } from "./x";\nexport { c } from "./y";\nimport {} from "./z";')).toEqual(["./x", "./y", "./z"]);
+    expect(directive('// A comment\n/* another */\n"use client";', "client")).toBe(true);
   });
 
   it("client modules never reach node:crypto, directly or through anything they import", () => {
