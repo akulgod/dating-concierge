@@ -38,10 +38,10 @@ const S: F[] = [
     "src/lib/place-view-loader.ts",
     "src/lib/photo-gate.ts",
   ].map(one),
-  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts", "profiles.ts", "profile-links.ts"]).filter(
+  ...dir("src/lib/flows", ["account.ts", "password-sign-in.ts", "interests.ts", "profiles.ts", "profile-links.ts", "friend-link.ts"]).filter(
     (f) => !basename(f.path).startsWith("my-plans"),
   ),
-  ...dir("src/lib/db", ["accounts.ts", "client.ts", "my-plans.ts", "profiles.ts", "profile-links.ts"]),
+  ...dir("src/lib/db", ["accounts.ts", "client.ts", "my-plans.ts", "profiles.ts", "profile-links.ts", "friend-link.ts"]),
   ...dir("src/lib/places"),
   ...dir("src/lib/llm"),
 ];

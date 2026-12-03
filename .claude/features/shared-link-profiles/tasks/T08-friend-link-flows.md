@@ -1,7 +1,7 @@
 # T08: Friend link flows and data layer
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T02, T03, T05
 Covers: AT11, AT13, AT14, AT15, AT18, AT23 (server logic)
@@ -95,3 +95,4 @@ describe `handleFriendLink` remove:
 
 ## Notes / blocked reason
 - Removal is never rate-limited (user decision): `remove_profile_link` returns only `removed` or `gone`; any other value throws.
+- Done as designed; no deviations. Files outside the list: none.
