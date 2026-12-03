@@ -21,7 +21,7 @@ The anonymous friend side can check a link, save picks and remove answers by cod
 `src/lib/db/friend-link.ts` (`import "server-only"`; every failure throws exactly `new Error("profile_links")`; never reads `error.message`):
 - `checkProfileLink(hash: string): Promise<boolean>` → `rpc("check_profile_link", { p_code_hash: hash })`; a non-boolean `data` throws.
 - `saveProfileLink(hash: string, interests: readonly string[]): Promise<{ outcome: "saved"; until: string } | { outcome: "limited" } | { outcome: "gone" }>` → `rpc("save_profile_link", { p_code_hash: hash, p_interests: [...interests] })`; `data` must be an array of exactly one `{ outcome, valid_until }`; `saved` needs a string `valid_until` (returned as `until`); anything else throws.
-- `removeProfileLink(hash: string): Promise<"removed" | "limited" | "gone">` → `rpc("remove_profile_link", { p_code_hash: hash })`; other values throw.
+- `removeProfileLink(hash: string): Promise<"removed" | "gone">` → `rpc("remove_profile_link", { p_code_hash: hash })`; other values throw.
 This file never selects from a table and never mentions `name`, `user_id` or `account_profiles`.
 
 `src/lib/flows/friend-link.ts` (no `server-only`, no db, no `@/lib/auth`, no `core/account*`, no `next/*` imports):
@@ -38,7 +38,7 @@ export async function loadFriendLink(
 export async function handleFriendLink(
   deps: { hash(code: string): string;
           save(hash: string, interests: readonly PlacesChipId[]): Promise<{ outcome: "saved"; until: string } | { outcome: "limited" } | { outcome: "gone" }>;
-          remove(hash: string): Promise<"removed" | "limited" | "gone">;
+          remove(hash: string): Promise<"removed" | "gone">;
           log(e: LogEvent): void },
   input: { op: unknown; code: unknown; interests: unknown[] },
 ): Promise<FriendLinkState>
@@ -49,7 +49,7 @@ export async function handleFriendLink(
   3. `save(hash(code), picks)`: `saved` → `{ kind: "saved", until }`; `limited` → `{ kind: "limited" }`; `gone` → `{ kind: "gone" }`; throws → log `profile_link_save_failed`, `{ kind: "failed" }`.
 - `op === "remove"`:
   1. code malformed → `gone`.
-  2. `remove(hash(code))`: `removed` → `{ kind: "removed" }`; `limited`; `gone`; throws → log `profile_link_save_failed`, `failed`.
+  2. `remove(hash(code))`: `removed` → `{ kind: "removed" }`; `gone`; throws → log `profile_link_save_failed`, `failed`.
 - Any other `op` → `{ kind: "failed" }` (no log).
 - Always return fresh literal objects of exactly these shapes, so a dead link never differs by cause.
 
@@ -80,7 +80,6 @@ describe `handleFriendLink` save:
 
 describe `handleFriendLink` remove:
 - "AT15 removes": remove → `removed` → `{ kind: "removed" }`; remove got `"HASH:CODEabc123XY"`; save not called.
-- "AT14 limited": `limited` → `{ kind: "limited" }`.
 - "AT18 gone": remove → `gone` and malformed code → both `{ kind: "gone" }`.
 - "remove failure": throws → `failed`; log `["profile_link_save_failed"]`.
 - "unknown op": `{ op: "delete" }` → `{ kind: "failed" }`; nothing called, no log.
@@ -95,4 +94,4 @@ describe `handleFriendLink` remove:
 - The page and action (T09). Scans (T10).
 
 ## Notes / blocked reason
-- If plan question 1 is decided as "removal is never limited", `remove` can still return `limited` from an older database; keep the mapping.
+- Removal is never rate-limited (user decision): `remove_profile_link` returns only `removed` or `gone`; any other value throws.

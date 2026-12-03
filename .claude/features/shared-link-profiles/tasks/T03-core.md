@@ -41,7 +41,7 @@ profileLine(p): unchanged without `link`; with `link`: `${p.name} · ${interestL
 
 New `src/lib/core/profile-links.ts` (client-safe: imports only `./profiles` and `./places` types/values; never `./token`, `./random`, `./account*`, `node:*`):
 ```ts
-// Must equal the SQL functions: 30-day links, 10 saves and removals per hour, 5 waiting asks.
+// Must equal the SQL functions: 30-day links, 10 saves per hour (removal is never limited), 5 waiting asks.
 export const FRIEND_LINK_DAYS = 30;
 export const FRIEND_LINK_TAPS_PER_HOUR = 10;
 export const WAITING_ASKS_MAX = 5;

@@ -18,6 +18,7 @@ The issue's premise "matching what the plan screen promises in #4" doesn't hold:
 - **D3 The holder sees the friend's picks, read-only (Q3 option a).** The row shows the picks marked "Filled in by them". The holder can rename or delete it but never change its interests, even after the link ends. The link page tells the friend the sender sees their picks. Replaces old A4.
 - **D4 A friend link works for 30 days and can be reused (Q4 option a).** Within the 30 days the friend can save any number of times (within the rate limit). The link is shown once and stored hashed. The holder can make a new link (ending the old one) or stop it at any time. Replaces old A2.
 - **D5 "Remove my answers" deletes the profile and ends the link (Q5 option a).** It deletes the whole row (filled or waiting) from the holder's list, with no empty or ghost row. The holder can infer the removal; that's accepted. Replaces old A6.
+- **D6 Removal is never rate-limited (user, plan review).** Only saves count toward the hourly limit; "Remove my answers" always works while the link is live.
 
 ## Problem & users
 - **Account holder:** saves friend profiles today by guessing each friend's interests and tapping them in by hand (group-profiles R5). Those guesses go stale, and the friend has no say.
@@ -88,7 +89,7 @@ What goes wrong today: there's no way for a friend to say what they like except 
 
   The page then shows "Thanks, your picks are saved. You can change them with this link until <date>." (proposed copy; the link's expiry date, no time).
 - **R12** A save with 0 chips, more than 6, a duplicate or an unknown id must be refused, with nothing changed and "Pick at least one." shown for 0.
-- **R13** A link accepts at most **10 saves and removals per hour**. Past that, the page shows "Too many tries. Try again later." (proposed copy) and nothing changes.
+- **R13** A link accepts at most **10 saves per hour**. Past that, a save shows "Too many tries. Try again later." (proposed copy) and nothing changes. Removal is never rate-limited: it ends the link, so it can't repeat, and the friend can always take their data back at once (D6).
 - **R14** "Remove my answers", after a confirmation ("Remove your answers? Your friend's list will no longer include them, and this link will stop working."; proposed copy), must delete the friend profile (or the waiting ask) from the holder's account and end the link, in one operation (D5). The page then shows "Your answers are removed." (proposed copy).
 - **R15** An unknown, malformed, expired, stopped or replaced code, or a link whose profile or account was deleted, must show one and the same screen, "This link doesn't work any more. Ask your friend for a new one." (proposed copy), with the same status and response shape. A save or removal posted with such a code changes nothing and shows that same screen.
 - **R16** The link page and its actions must never read the account sign-in (the `acct*` cookies don't reach `/f/…`) or any session cookie, never set a cookie, and never create or touch a session. Responses are `private, no-store` and the page asks not to be indexed.
@@ -112,7 +113,7 @@ What goes wrong today: there's no way for a friend to say what they like except 
 | "Filled in by them" flag | System | The holder | Same as the name |
 | Link code | Generated at "Ask a friend" / "New link" | The holder, once, at creation; whoever the holder sends it to | Only a one-way hash is stored; deleted on New link, Stop link, Remove, Delete, or by cleanup within a day after the 30-day expiry |
 | Link expiry date | System | The holder (no), the friend (shown after a save) | With the link |
-| Link rate-limit records (link reference and time) | Each save or removal | Nobody | Purged after an hour |
+| Link rate-limit records (link reference and time) | Each save | Nobody | Purged after an hour |
 | Interest sets copied by Plan for friends (unnamed chip ids) | Unchanged from group-profiles | Unchanged | Unchanged (erased when the deck or pool is decided) |
 | Request metadata (IP, user agent, path with code) | Vercel platform request logs | Owner via Vercel dashboard | Vercel's retention (about 1 hour on Hobby), as for session links |
 
@@ -172,7 +173,7 @@ Abuse scenarios considered:
 - **AT11** (R11) Given a waiting ask "Sam", When the friend picks Eat and Games and saves, Then "Thanks, your picks are saved. You can change them with this link until <date>." shows with the date 30 days after creation, and the holder's list shows "Sam · Eat, Games · Filled in by them".
 - **AT12** (R10, R11) Given Sam saved Eat and Games, When the link is opened again, Then no chip is pre-selected. When the friend saves Parks, Then the holder's row reads "Sam · Parks · Filled in by them".
 - **AT13** (R12) Given the link page, When it's posted with 0 chips, 7, a duplicate or `bowling`, Then each is refused and the holder's row is unchanged; 0 shows "Pick at least one."
-- **AT14** (R13) Given a valid link, When 10 saves are made within an hour, Then all succeed; the 11th shows "Too many tries. Try again later." and changes nothing; after the hour, a save succeeds.
+- **AT14** (R13) Given a valid link, When 10 saves are made within an hour, Then all succeed; the 11th shows "Too many tries. Try again later." and changes nothing; "Remove my answers" still works while saves are limited; after the hour, a save succeeds.
 - **AT15** (R14) Given Sam's filled profile, When the friend taps "Remove my answers" and confirms, Then "Your answers are removed." shows, Sam is gone from the holder's list, and the link shows the doesn't-work screen. And Cancel on the confirmation changes nothing.
 - **AT16** (R14) Given a waiting ask, When the friend removes their answers, Then the waiting row is gone too.
 - **AT17** (R5, R15) Given a link made 30 days minus 1 minute ago, When it's opened, Then the chips show. Given 30 days plus 1 minute, Then the doesn't-work screen shows and a save posted with that code changes nothing.

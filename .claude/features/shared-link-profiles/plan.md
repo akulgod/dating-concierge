@@ -127,9 +127,9 @@ save_profile_link(p_code_hash text, p_interests text[]) returns table (outcome t
 remove_profile_link(p_code_hash text) returns text   plpgsql volatile
   1. hash null or malformed → 'gone'
   2. same live-link lookup `for update`; not found → 'gone'
-  3. same hourly count >= 10 → 'limited'
-  4. delete from public.account_profiles p where p.id = v_profile and p.source = 'link'
+  3. delete from public.account_profiles p where p.id = v_profile and p.source = 'link'
      (cascades the link and the taps); return 'removed'
+     (never rate-limited and records no tap: removal ends the link)
 
 purge_profile_links() returns integer   language sql volatile
   with l as (delete from public.profile_links where expires_at <= now() returning 1),
@@ -154,7 +154,7 @@ Rules:
 | Value | Where | Must equal |
 |---|---|---|
 | Link lifetime 30 days | `FRIEND_LINK_DAYS` in `src/lib/core/profile-links.ts` | `interval '30 days'` in `create_profile_ask`, `renew_profile_link` |
-| 10 saves + removals per hour | `FRIEND_LINK_TAPS_PER_HOUR` | `>= 10` in `save_profile_link`, `remove_profile_link` |
+| 10 saves per hour (removal never limited) | `FRIEND_LINK_TAPS_PER_HOUR` | `>= 10` in `save_profile_link` |
 | 5 waiting asks | `WAITING_ASKS_MAX` | `>= 5` in `create_profile_ask` |
 | 20 friends | existing `PROFILE_LIMITS.friend` | existing SQL |
 | Code | `generateCode()` (12 chars of `[A-Za-z0-9]`, `src/lib/core/code.ts`), shape check `isValidCode` | hashed with `hashToken` (`src/lib/core/token.ts`, SHA-256 hex) |
@@ -333,7 +333,7 @@ None. Nothing about links, names or friend picks goes to OpenAI, Google Places o
 - **D8 After a save, the page shows only the thanks line;** the friend reopens the link to change again (the spec defines no other control).
 - **D9 Dead links render with status 200**, the same as every other outcome of the page (Suspense streaming fixes the status before the check runs); R15 requires sameness, not a 404.
 - **D10 The holder-side link panels reuse `ShareControls`** with two new optional props rather than a copy, so copy/share behaviour stays one component; session callers don't change.
-- **Risk: removal is rate-limited** as R13 says (10 saves and removals per hour), so a friend who saved 10 times in an hour must wait to remove. See question 1.
+- **Decided: removal is never rate-limited** (user, plan review; spec D6). Only saves count toward the 10-per-hour limit.
 - **Risk:** the Next RSC payload of `/f/<code>` contains the code (it's the route param), so responses for different dead codes differ in those bytes only; that's the "framework noise" AT18 allows.
 
 ## Acceptance test mapping

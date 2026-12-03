@@ -7,7 +7,7 @@ Depends on: T01
 Covers: AT6, AT7, AT11, AT12, AT14, AT15, AT16, AT17, AT18, AT24, AT25, AT26, AT28 (database side)
 
 ## Goal
-The friend link's three database operations (check, save, remove) work by code hash alone, with the 30-day expiry and the 10-per-hour limit; the daily cleanup purges expired links and hour-old taps.
+The friend link's three database operations (check, save, remove) work by code hash alone, with the 30-day expiry and the 10-saves-per-hour limit (removal is never limited); the daily cleanup purges expired links and hour-old taps.
 
 ## Context to read first
 - `CLAUDE.md` (Commands: `db:cleanup`; Conventions)
@@ -41,9 +41,9 @@ save_profile_link(p_code_hash text, p_interests text[]) returns table (outcome t
 remove_profile_link(p_code_hash text) returns text   plpgsql volatile
   1. hash malformed → 'gone'
   2. same live-link lookup `for update`; not found → 'gone'
-  3. same hourly count >= 10 → 'limited'
-  4. delete from public.account_profiles p where p.id = v_profile and p.source = 'link';   (cascades link and taps)
+  3. delete from public.account_profiles p where p.id = v_profile and p.source = 'link';   (cascades link and taps)
      return 'removed'
+     (no rate limit and no tap: removal ends the link, so it can't repeat)
 
 purge_profile_links() returns integer   language sql volatile
   with l as (delete from public.profile_links where expires_at <= pg_catalog.now() returning 1),
@@ -79,7 +79,7 @@ Save (AT11, AT12):
 - `save_profile_link(hashA, '{}'::text[])` throws `23514`; interests still `{parks}`; tap count unchanged.
 
 Rate limit (AT14):
-- New ask hashB; insert 9 taps for it directly → save = `'saved'` (the 10th); next save = `('limited', null)` and interests unchanged; `remove_profile_link(hashB)` = `'limited'` and the row still exists.
+- New ask hashB; insert 9 taps for it directly → save = `'saved'` (the 10th); next save = `('limited', null)` and interests unchanged; `remove_profile_link(hashB)` = `'removed'` even while limited, and the row is gone.
 - `update profile_link_taps set created_at = now() - interval '61 minutes'` for that profile → save = `'saved'`.
 
 Expiry (AT17):
@@ -116,4 +116,4 @@ Account deletion (AT26):
 - TypeScript wrappers for these functions (T08). `auth:check` (T11).
 
 ## Notes / blocked reason
-- Pending plan question 1: if the user decides removal is never rate-limited, the senior-developer will update this task before it starts (drop step 3 of `remove_profile_link` and turn the "remove = limited" assertion into "remove = removed"). Build it as written unless this file says otherwise.
+- Removal is never rate-limited (user decision): `remove_profile_link` neither checks nor records taps.
