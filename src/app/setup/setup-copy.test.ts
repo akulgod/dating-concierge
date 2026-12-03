@@ -130,3 +130,35 @@ describe("plan-setup review fixes", () => {
     expect(rd("../create-form.tsx")).toMatch(/querySelector<HTMLInputElement>\("#area"\)\?\.focus\(\)/);
   });
 });
+
+describe("solo-only setup", () => {
+  const flow = read("setup-flow.tsx");
+  const form = read("../create-form.tsx");
+
+  it("solo-only mode is opt-in", () => {
+    for (const n of [
+      "{ soloOnly: mixIn !== undefined }",
+      "stepIndicator(s.step, s.soloOnly)",
+      "onBack={mixIn?.onBack}",
+      "mixIn={mixIn ? mixIn.sets.map(encodeMixIn) : undefined}",
+    ])
+      expect(flow).toContain(n);
+    const launcher = flow.slice(flow.indexOf("export function SetupLauncher"), flow.indexOf("export function SetupFlow"));
+    expect(launcher).not.toContain("mixIn");
+  });
+
+  it("the sets go only as hidden chip fields", () => {
+    expect(form).toContain('type="hidden" name={MIX_IN_FIELD} value={v}');
+    expect(form).toContain('import { MIX_IN_FIELD } from "@/lib/core/mix-in"');
+    for (const src of [flow, form]) {
+      expect(src).not.toMatch(/profile|friend/i);
+      expect(src).not.toMatch(/name=\{`/);
+    }
+  });
+
+  it("no URL, history or storage", () => {
+    for (const src of [flow, form])
+      for (const n of ["useRouter", "router.", "history.", "useSearchParams", "localStorage", "sessionStorage", "document.title", "window.location"])
+        expect(src).not.toContain(n);
+  });
+});

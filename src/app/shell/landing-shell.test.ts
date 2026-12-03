@@ -80,4 +80,14 @@ describe("landing shell", () => {
     expect(shell).toContain("className={SHELL_COLUMN}");
     expect(shell).toContain('from "./column"');
   });
+
+  it("the shell can show the nav again", () => {
+    for (const n of [
+      "export function useSetupClosed()",
+      "useCallback(() => setSetupOpen(false), [])",
+      "<SetupClosedContext value={closed}>",
+      "export const SetupShell = LandingShell;",
+    ])
+      expect(shell).toContain(n);
+  });
 });

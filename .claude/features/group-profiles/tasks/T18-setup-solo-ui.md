@@ -1,7 +1,7 @@
 # T18: Setup solo-only mode in the UI
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T12
 Covers: AT22 (UI wiring), AT25 (hidden fields), AT35 (standard setup unchanged)
