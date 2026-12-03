@@ -1,7 +1,7 @@
 # T06: Ask a friend and the link panel
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T05
 Covers: AT1, AT3 (UI parts)
