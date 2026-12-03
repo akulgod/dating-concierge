@@ -1,7 +1,7 @@
 # T11: Schema: sessions.mix_in and erase points
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T10 (PR 1 complete; work on `feat/group-profiles-plan`, branched from `feat/group-profiles`)
 Covers: AT28 (DB), AT31 (DB backstop), AT20/AT34 (group size 1 only)
@@ -90,3 +90,4 @@ Comments in plain words: "Unnamed interest sets for a solo session; erased when 
 - TypeScript use of the column (T14 to T17). Cleanup changes (none: undecided sets go with the session row).
 
 ## Notes / blocked reason
+Migration is `20261128130000_session_mix_in.sql` (not 110000): PR 1's `20261128120000_profile_name_visible.sql` is later than the planned timestamp, and `migration up` refuses an earlier one. Test fixtures needed area columns for pending pools and three chips in picks (check constraints); the "other column" update uses `expires_at` because `pool_claimed_at` is constrained.
