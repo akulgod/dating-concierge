@@ -1,26 +1,16 @@
 # PlaceResultRow
 
-One real place in a results list: a match after "You both said yes to:", or a near miss after "You were close on these:". It has two states: **ok** and **couldn't load**.
+One real place in a results list: a match after "You both said yes to:", or a near miss after "You were close on these:". Two states: **ok** and **couldn't load**.
 
-**You provide:** `view` (the fresh details for that place) and `photos` (true for match rows, false for near-miss rows). It renders an `<li>`, so put rows in a `<ul>` with a `space-3` gap, as with `ResultRow`. The strings below are fixed copy; the caller passes Google's data and never changes it.
+**You provide:** `view` (the fresh details, or `{ status: "failed" }`), `base` (the kind's `label`, `emoji`, `art` and `mapsUrl`) and `photos` (true for match rows, false for near-miss rows). It renders an `<li>` for a `td-rows` list.
 
-**Frame (both states):** the same as `ResultRow`: `surface-sunken`, `radius-md`, `space-3` padding, flat (no shadow, no border), a 56px tile on the left and the text beside it, `space-4` apart. The row is Google's container: everything in an ok row comes from Google Maps.
+**Frame:** like `ResultRow`: `surface-sunken`, `radius-md`, `space-3` padding, flat, a 56px tile and the text `space-4` apart. On an ok row the whole row is Google's container.
 
 **Ok:**
-- **Tile:** match rows show a `PlacePhoto` at row size (56px, `radius-tile`). Near-miss rows show the kind's emoji (30px) on its `cat-<art>` gradient tile, never a photo. A match row with no photo, or a failed one, shows the emoji tile too.
-- **Text, in order:**
-  1. The name in `row-title`, `ink`.
-  2. One line in `body-sm`, `ink-muted`: the short area, the rating ("4.5 ★ (1,203)") and the price ("₹₹", label "Price level 2 of 4"), joined by " · ", leaving out any that's missing.
-  3. "Open in Google Maps", a `GoogleLink` in `body-sm`, `ink`.
-  4. Match rows with a photo: the `PhotoCredit` without the avatar ("Photo: <author>" · "View photo"), in `body-sm`, `ink-muted`.
-  5. `GoogleMapsText`: "Google Maps" in the `attribution` colour, last, on its own line.
-- Rows use the text "Google Maps", never the logo: there isn't room for the logo's clear space.
-- Near-miss rows have no photo and no photo credit, but still show "Google Maps".
+- Tile: match rows show a `PlacePhoto` at row size; near-miss rows (and a match with no photo) show the kind's emoji on its art.
+- Text: the name in `row-title`; one `body-sm` `ink-muted` line (area · rating · price); "Open in Google Maps" in `body-sm` `ink`; match rows with a photo add `PhotoCredit` without the avatar; last, `GoogleMapsText` on its own line.
+- Rows use the words "Google Maps", never the logo: there's no room for its clear space. Near-miss rows still show the words.
 
-**Couldn't load:**
-- The kind's emoji tile, the kind's label ("Restaurant") in `row-title`, "Couldn't load details." in `body-sm`, `ink-muted`, and "Open in Google Maps".
-- No Google attribution (no "Google Maps", no credit). Reloading the page tries again; there's no button.
+**Couldn't load:** the emoji tile, the kind's label, "Couldn't load details." in `body-sm` `ink-muted`, and "Open in Google Maps". No Google attribution. Reloading tries again; no button.
 
-**Rules:**
-- Rows list places in pool order and never show who liked what. Near misses stay unattributed: "One of you liked each of these."
-- The row itself is never tappable. Only its links are.
+- Rows list places in pool order and never show who liked what. The row itself is never tappable; only its links are.

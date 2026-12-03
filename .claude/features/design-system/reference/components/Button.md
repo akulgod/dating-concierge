@@ -2,12 +2,12 @@
 
 A full-width pill for the one or two actions a screen offers.
 
-**You provide:** the label (`children`), and `variant`, `onClick` or `href`, plus `pending` with a `pendingLabel` while a server action runs.
+**You provide:** the label (`children`) and `variant`, plus `onClick` or `href`, and `pending` with a `pendingLabel` while a server action runs.
 
-- Use `primary` (the `brand` → `brand-end` gradient, `on-brand` text) for the single thing the screen wants you to do: "Start", "Start swiping", "Swipe again". Use one per screen, at the bottom of the column.
-- Use `secondary` (outlined in `line-strong`, `ink` text) for everything else: "Copy link", "Share", "Start a new one".
-- Use `danger` (outlined like `secondary`, with a 2px `danger` border and `danger` label text on the same transparent fill) only for an irreversible action: "Delete account". It never uses the brand gradient or a red fill. It's the confirming action of a confirmation screen, and the screen's way out ("Keep my account") is a `secondary` button beside it in the column. Where it starts the flow (the account page), it only opens that confirmation screen. `danger` passes on `surface` at 4.6:1 in light and 7.1:1 in dark, for both the label and the border.
-- Labels are two or three words, verb first and in sentence case. While pending, swap the label for one ending in "…" ("Starting…"). Never use a spinner.
-- Pass `href` to render a link that looks like the button (as `PrimaryLink` does today).
-- It is always full width. Put it in a column, not beside another button.
-- It shrinks to 0.95 when pressed. Disabled buttons drop to 50% opacity, so disable only while pending. This applies to all three variants.
+- `primary`: solid `brand` (cobalt) with `on-brand` text and `shadow-button`. The single thing the screen wants you to do ("Start", "Start swiping", "Swipe again"). One per screen, at the bottom of the column. Never the gradient.
+- `secondary`: transparent with a 1.5px `line-strong` ring and `ink` text. Everything else ("Copy link", "Share", "Save to My Plans", "Try again").
+- `danger`: transparent with a 2px `danger` ring and `danger` text, only for an irreversible action ("Delete account"), always on a confirmation screen beside a `secondary` way out ("Keep my account"). Never a red fill.
+- Always full width and `size-button` (58px) tall, in a column, never side by side.
+- Labels are two or three words, verb first, sentence case, in `button` type. While pending, the label ends in "…" ("Starting…") and the button drops to 60% opacity. Never a spinner. Disable only while pending.
+- Pass `href` to render a link that looks like the button.
+- Press: scales to 0.96 over `dur-press` on `ease-spring`, so it bounces back a little on release. No press scale with reduced motion.
