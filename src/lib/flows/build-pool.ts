@@ -30,6 +30,12 @@ export type BuildPoolDeps = {
 };
 export type BuildPoolResult = "not_ready" | "already_claimed" | "built" | "fallback" | "lost_race";
 
+/** Each unnamed interest set of a solo session counts as one more person, with chips only. */
+export function withMixInPeople(people: PoolPerson[], sets: readonly (readonly string[])[]): PoolPerson[] {
+  if (sets.length === 0) return people;
+  return [...people, ...sets.map((chips, i) => ({ key: `mix-${i + 1}`, chips: [...chips], freeText: null, query: null }))];
+}
+
 const isChipId = (c: string): c is PlacesChipId => (PLACES_CHIP_IDS as readonly string[]).includes(c);
 
 export async function buildPool(deps: BuildPoolDeps, sessionId: string): Promise<BuildPoolResult> {
