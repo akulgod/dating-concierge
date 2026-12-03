@@ -1,11 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useLayoutEffect, useReducer, useRef, useState, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { DangerButton, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { useSetupClosed, useSetupOpened } from "@/app/shell/landing-shell";
+import { DangerButton, PrimaryButton, SecondaryButton } from "@/app/s/[code]/views/ui";
 import { guardSubmit } from "@/lib/core/account-client";
+import { PLAN_LIST, planReducer, showPlanButton } from "@/lib/core/friends-plan";
 import { PROFILE_IDLE, profileLine, splitProfiles, type ProfileActionState, type ProfileKind, type ProfileRow } from "@/lib/core/profiles";
 import { deleteProfile } from "./actions";
+import { FriendsPlanner } from "./friends-planner";
 import { ProfileEditor } from "./profile-editor";
 
 // A hidden page re-keys the list so it comes back fresh.
@@ -33,6 +36,9 @@ function List({ profiles }: { profiles: ProfileRow[] }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  const [plan, dispatch] = useReducer(planReducer, PLAN_LIST);
+  const opened = useSetupOpened();
+  const closed = useSetupClosed();
 
   const [state, deleteAction, pending] = useActionState(remove, PROFILE_IDLE);
   // One submission at a time: a ref, because two presses can land before `pending` re-renders.
@@ -71,8 +77,35 @@ function List({ profiles }: { profiles: ProfileRow[] }) {
   const onCancel = () => setEditing(null);
 
   const props = { editing, confirming, edit, confirm, onDone, onCancel, deleteAction, guard, pending, cancelConfirm: () => setConfirming(null) };
+  if (plan.mode !== "list") {
+    return (
+      <FriendsPlanner
+        profiles={profiles}
+        state={plan}
+        dispatch={dispatch}
+        onCancel={() => {
+          dispatch({ type: "cancel" });
+          closed();
+        }}
+      />
+    );
+  }
   return (
     <>
+      {showPlanButton(profiles) && (
+        <PrimaryButton
+          type="button"
+          onClick={() => {
+            setEditing(null);
+            setConfirming(null);
+            setNotice(null);
+            opened();
+            dispatch({ type: "start" });
+          }}
+        >
+          Plan for friends
+        </PrimaryButton>
+      )}
       <Section id="friends-heading" title="Friends" kind="friend" rows={friends} empty="No friends saved yet." add="Add a friend" {...props} />
       <Section id="groups-heading" title="Groups" kind="group" rows={groups} empty="No groups saved yet." add="Add a group" {...props} />
       <p role="status" aria-live="polite" className="text-body-sm text-ink-muted">
