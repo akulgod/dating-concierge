@@ -161,3 +161,4 @@ None. All seven questions from the first draft were answered on 2026-11-25 (D1 t
 - 2026-11-26 design snapshot refreshed with `BottomNav` (D5). The user chose its SVG line icons over the emoji suggested under *Proposed copy* (noted there). The snapshot pins `position: sticky` as the last child of a full-height page rather than A4's "fixed"; same visible result, never covers content (R11).
 - 2026-11-27 R5 amended by my-plans: Plans is also current on `/account/plans`.
 - 2026-11-28 R1, R2, R4, R5, R13 and R16 amended by group-profiles: a fourth tab, Friends (`/account/profiles`), between Plans and Interests; the My interests and My account tab labels shortened to “Interests” and “Account”; the side gutter narrowed to 8px with no gap; current on `/account/profiles`; all four labels must fit at 320 px.
+- 2026-11-28 R9 extended by group-profiles: the nav is also hidden on `/account/profiles` while Plan for friends' selection or setup is open.
