@@ -1,6 +1,6 @@
 # Shared-link profiles: friends fill in their own interests
 
-Status: approved <!-- draft → approved (user only) → building → shipped -->
+Status: building <!-- draft → approved (user only) → building → shipped -->
 Slug: shared-link-profiles
 Build order: owner's build order 9 of 10 (GitHub issue #21)
 Depends on: group-profiles PR 1 and PR 2 (Friends & groups at `/account/profiles`, friend profiles of a name plus 1 to 6 places chips, the 20-friend limit, Plan for friends copying chip ids into a solo session's unnamed mix-in sets), accounts (identity, account area, deletion R30/R33, R4 "nobody can learn whether another person has an account"), My interests (the 6 places chips and tap-to-pick tiles), plan-swap (D1 and R13: the results screen never promises that the plan updates), my-plans (share controls reused for a link), core-loop (unguessable codes).
