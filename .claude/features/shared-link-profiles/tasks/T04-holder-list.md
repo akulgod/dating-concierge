@@ -1,7 +1,7 @@
 # T04: Holder list returns waiting asks
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T03
 Covers: AT4, AT8 (loader)
@@ -47,3 +47,4 @@ The Friends & groups loader reads the list through `list_account_profiles` and r
 - Rendering asks (T07). Link actions (T05).
 
 ## Notes / blocked reason
+Also touched `src/app/account/profiles/profiles-routes.test.ts`: its data-layer scan now expects 3 rpc calls (list is an rpc) and the list rpc instead of the old select.

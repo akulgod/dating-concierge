@@ -58,10 +58,9 @@ describe("friends and groups: loader, actions and data layer", () => {
 
   it("every query is the caller's", () => {
     expect(count(dbSrc, '.eq("user_id", userId)')).toBeGreaterThanOrEqual(count(dbSrc, '.from("account_profiles")'));
-    expect(count(dbSrc, "p_user: userId")).toBe(2);
-    expect(count(dbSrc, "rpc(")).toBe(2);
-    const selects = dbSrc.match(/\.select\("[^"]*"\)/g) ?? [];
-    expect(selects).toContain('.select("id, kind, name, interests")');
+    expect(count(dbSrc, "p_user: userId")).toBe(3);
+    expect(count(dbSrc, "rpc(")).toBe(3);
+    expect(dbSrc).toContain('rpc("list_account_profiles", { p_user: userId })');
     expect(dbSrc).not.toMatch(/select\([^)]*name_key/);
   });
 

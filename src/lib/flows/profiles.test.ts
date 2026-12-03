@@ -79,7 +79,7 @@ describe("loadProfiles", () => {
   });
   it("an account with no profiles lists none", async () => {
     const list = vi.fn(async () => []);
-    expect(await loadProfiles({ ...base(), auth: signedIn(), list })).toEqual({ kind: "signed_in", profiles: [] });
+    expect(await loadProfiles({ ...base(), auth: signedIn(), list })).toEqual({ kind: "signed_in", profiles: [], asks: [] });
   });
   it("sorted rows, own user only", async () => {
     const row = (id: string, name: string) => ({ id, kind: "friend", name, interests: ["eat"] });
@@ -96,6 +96,37 @@ describe("loadProfiles", () => {
     ];
     const r = await loadProfiles({ ...base(), auth: signedIn(), list });
     expect(r.kind === "signed_in" && r.profiles.map((p) => p.name)).toEqual(["Ok"]);
+  });
+  it("AT4 waiting asks come apart from profiles", async () => {
+    const list = async () => [
+      { id: ID, kind: "friend", name: "Sam", interests: null, source: "link", link_valid: true },
+      { id: OTHER, kind: "friend", name: "Alex", interests: ["eat"], source: "link", link_valid: false },
+      { id: "h", kind: "group", name: "Crew", interests: ["parks"], source: "holder", link_valid: false },
+    ];
+    expect(await loadProfiles({ ...base(), auth: signedIn(), list })).toStrictEqual({
+      kind: "signed_in",
+      profiles: [
+        { id: OTHER, kind: "friend", name: "Alex", interests: ["eat"], link: { valid: false } },
+        { id: "h", kind: "group", name: "Crew", interests: ["parks"] },
+      ],
+      asks: [{ id: ID, name: "Sam", linkValid: true }],
+    });
+  });
+  it("AT8 nothing time-like reaches the view", async () => {
+    const times = { created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-08T10:00:00Z" };
+    const list = async () => [
+      { id: ID, kind: "friend", name: "Sam", interests: null, source: "link", link_valid: true, ...times },
+      { id: OTHER, kind: "friend", name: "Alex", interests: ["eat"], source: "link", link_valid: true, ...times },
+      { id: "h", kind: "group", name: "Crew", interests: ["parks"], source: "holder", link_valid: false, ...times },
+    ];
+    const text = JSON.stringify(await loadProfiles({ ...base(), auth: signedIn(), list }));
+    for (const bad of ["created_at", "updated_at", "expires_at", '"2026']) expect(text).not.toContain(bad);
+  });
+  it("asks sorted by name", async () => {
+    const ask = (id: string, name: string) => ({ id, kind: "friend", name, interests: null, source: "link", link_valid: true });
+    const list = async () => [ask("1", "zed"), ask("2", "Bea")];
+    const r = await loadProfiles({ ...base(), auth: signedIn(), list });
+    expect(r.kind === "signed_in" && r.asks.map((a) => a.name)).toEqual(["Bea", "zed"]);
   });
   it("read fails", async () => {
     const list = async () => {
