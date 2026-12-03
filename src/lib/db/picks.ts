@@ -1,5 +1,6 @@
 import "server-only";
 import type { ParticipantPick } from "@/lib/flows/build-participant-deck";
+import { storedMixIns } from "@/lib/core/mix-in";
 import { db } from "./client";
 
 /** First submission wins: insert ... on conflict do nothing. matched_ids = null while the text step runs (pending), [] when there is no text. */
@@ -66,23 +67,27 @@ export async function getPickForBuild(participantId: string): Promise<Participan
     .select("categories, matched_ids, created_at, deck")
     .eq("participant_id", participantId)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throw new Error("getPickForBuild failed");
   if (!data) return null;
+  const { data: part, error: partErr } = await db().from("participants").select("session_id").eq("id", participantId).maybeSingle();
+  if (partErr) throw new Error("getPickForBuild failed");
+  let mixIn: unknown = null;
+  if (part) {
+    const { data: row, error: sessErr } = await db().from("sessions").select("mix_in").eq("id", part.session_id).maybeSingle();
+    if (sessErr) throw new Error("getPickForBuild failed");
+    mixIn = row?.mix_in ?? null;
+  }
   return {
     categories: data.categories,
     matchedIds: data.matched_ids,
     createdAt: new Date(data.created_at),
     deck: data.deck,
+    mixIns: storedMixIns(mixIn),
   };
 }
 
 export async function setParticipantDeckIfUnset(participantId: string, deck: string[]): Promise<"set" | "already_set"> {
-  const { data, error } = await db()
-    .from("picks")
-    .update({ deck })
-    .eq("participant_id", participantId)
-    .is("deck", null)
-    .select("participant_id");
-  if (error) throw error;
-  return data.length === 1 ? "set" : "already_set";
+  const { data, error } = await db().rpc("set_participant_deck", { p_participant_id: participantId, p_deck: deck });
+  if (error) throw new Error("setParticipantDeckIfUnset failed");
+  return data === true ? "set" : "already_set";
 }

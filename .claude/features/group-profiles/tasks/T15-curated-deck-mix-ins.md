@@ -1,7 +1,7 @@
 # T15: Curated deck takes the mix-ins
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T11, T12
 Covers: AT27, AT28 (curated erase through the new write), AT35 (decks without sets unchanged)
