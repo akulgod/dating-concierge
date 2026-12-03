@@ -1,7 +1,7 @@
 # T05: Holder link flows, data layer and actions
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T03
 Covers: AT1, AT2, AT3, AT6, AT23, AT27 (server logic)
@@ -113,3 +113,4 @@ describe `handleLinkRow`:
 - UI (T06, T07). Source tests of `link-actions.ts` (T07). Friend side (T08).
 
 ## Notes / blocked reason
+Deviation: the test log scan omits the "eat" needle, because it is a substring of the fixed event name `profile_link_create_failed`. In the shared-link rename path, `name_invalid` is checked before getUser as designed.
