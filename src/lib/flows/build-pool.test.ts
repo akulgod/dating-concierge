@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlacesFailure } from "@/lib/core/log-event";
-import { KIND_INFO, PLACES_CHIPS, type Bounds, type PlacesChipId, type RawPlace, type TextSearchRequest } from "@/lib/core/places";
-import { labelOrder, labelPeople, type PoolCardInsert } from "@/lib/core/pool";
+import { KIND_INFO, placeKindsFor, PLACES_CHIPS, type Bounds, type PlacesChipId, type RawPlace, type TextSearchRequest } from "@/lib/core/places";
+import { collectCandidates, planGroupSearches, toTextSearch } from "@/lib/core/place-search";
+import { labelOrder, labelPeople, selectPool, toPoolCards, validRankRefs, type PoolCardInsert } from "@/lib/core/pool";
 import { logEvent } from "@/lib/core/log-event";
 import type { RankCandidate, RankPerson } from "@/lib/llm/rank";
 import {
   buildPool,
   toPoolCardRows,
+  withMixInPeople,
   type BuildPoolDeps,
   type PlacesSearchResult,
   type PoolBuildInputs,
@@ -385,6 +387,77 @@ describe("buildPool for N people", () => {
       const expected = labelPeople(sid).map((r) => (r === "creator" ? "ramen please, near my office" : "rooftop bar with Sam"));
       expect(f.ranks[0].people.map((p) => p.text)).toEqual(expected);
     }
+  });
+});
+
+describe("mix-in people", () => {
+  const creator = person("creator-id", ["coffee", "museums"], "quiet cafe", "quiet");
+  const withSets = (sets: string[][]) => ({ bounds: B, people: withMixInPeople([creator], sets) });
+
+  it("no mix-ins: same people", () => {
+    const people = [creator];
+    expect(withMixInPeople(people, [])).toBe(people);
+  });
+
+  it("appends chips-only people", () => {
+    const out = withMixInPeople([creator], [["eat", "games"], ["parks"]]);
+    expect(out).toHaveLength(3);
+    expect(out.slice(1)).toEqual([
+      { key: "mix-1", chips: ["eat", "games"], freeText: null, query: null },
+      { key: "mix-2", chips: ["parks"], freeText: null, query: null },
+    ]);
+  });
+
+  it("mix-ins plan as extra people", async () => {
+    const inp = withSets([["eat", "games"], ["parks"]]);
+    const f = fake({ in: inp });
+    expect(await buildPool(f.deps, SID)).toBe("built");
+    const planned = planGroupSearches(
+      inp.people.map((p) => ({ key: p.key, kinds: placeKindsFor(p.chips), query: p.query })),
+      SID,
+    );
+    expect(f.searches).toEqual(planned.map((s) => toTextSearch(s, B)));
+    expect(f.searches.length).toBeLessThanOrEqual(3);
+    const setOnly = new Set(placeKindsFor(["eat", "games", "parks"]));
+    for (const k of placeKindsFor(["coffee", "museums"])) setOnly.delete(k);
+    expect(planned.some((s) => s.type === "kind" && setOnly.has(s.kind))).toBe(true);
+  });
+
+  it("ranking sees person 1 to 3, chips only", async () => {
+    const f = fake({ in: withSets([["eat", "games"], ["parks"]]) });
+    await buildPool(f.deps, SID);
+    expect(f.ranks).toHaveLength(1);
+    const ppl = f.ranks[0].people;
+    expect(ppl.map((p) => p.label)).toEqual(["person 1", "person 2", "person 3"]);
+    expect(ppl.filter((p) => p.text === "quiet")).toHaveLength(1);
+    const sets = ppl.filter((p) => p.text === null);
+    expect(sets.map((p) => p.chips).sort()).toEqual([["eat", "games"], ["parks"]].map((c) => c.map(chipLabelOf)).sort());
+    const all = JSON.stringify([f.ranks, f.searches]);
+    expect(all).not.toContain("mix-1");
+    expect(all).not.toContain("mix-2");
+  });
+
+  it("fairness counts the sets", async () => {
+    const inp = withSets([["eat", "games"], ["parks"]]);
+    const f = fake({ in: inp });
+    await buildPool(f.deps, SID);
+    const planned = planGroupSearches(
+      inp.people.map((p) => ({ key: p.key, kinds: placeKindsFor(p.chips), query: p.query })),
+      SID,
+    );
+    const letters = "abcdefg";
+    const values = planned.map((s, i) => places(20, letters[i], typeFor(toTextSearch(s, B))));
+    const keys = inp.people.map((p) => p.key);
+    const cands = collectCandidates(planned, values, B, keys);
+    const valid = validRankRefs([1, 2, 3, 4, 5, 6, 7, 8], cands);
+    expect(f.saved[0]).toEqual(toPoolCards(selectPool(cands, valid, SID, ["creator-id", "mix-1", "mix-2"])));
+  });
+
+  it("five sets make six people", async () => {
+    const f = fake({ in: withSets([["eat"], ["parks"], ["drinks"], ["games"], ["coffee"]]) });
+    expect(await buildPool(f.deps, SID)).toBe("built");
+    expect(f.ranks[0].people.map((p) => p.label)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `person ${n}`));
+    expect(f.searches.length).toBeLessThanOrEqual(3);
   });
 });
 

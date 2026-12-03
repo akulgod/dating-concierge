@@ -1,7 +1,7 @@
 # T12: Core mix-in rules and the solo-only setup reducer
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T10
 Covers: AT22 (step order and indicator), AT31 (refusals), AT35 (standard flow unchanged)
@@ -79,3 +79,4 @@ A neutral, client-safe `src/lib/core/mix-in.ts` validates, encodes and merges un
 - `SetupFlow` / `CreateForm` UI (T18). The create path (T14).
 
 ## Notes / blocked reason
+Deviation: the existing "prefill" case in `setup-flow.test.ts` compares the whole state with `toEqual`, so it gained `soloOnly: false` (the only edit to an existing case).

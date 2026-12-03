@@ -1,7 +1,7 @@
 # T20: PR 2 scans and docs
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T15, T16, T17, T19
 Covers: AT29, AT33, AT34 (scan and manual), AT35 (manual); records the spec's CLAUDE.md, accounts and bottom-nav notes for PR 2

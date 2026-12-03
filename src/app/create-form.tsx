@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import type { AreaSuggesterHost } from "./use-area-suggestions";
 import { AreaCombobox } from "./area-combobox";
+import { MIX_IN_FIELD } from "@/lib/core/mix-in";
 import { createSession, type CreateState } from "./actions";
 import { PrimaryButton, SecondaryButton } from "./s/[code]/views/ui";
 
@@ -13,6 +14,7 @@ export function CreateForm({
   onAreaChange,
   onBack,
   fromCode,
+  mixIn,
   host,
 }: {
   stepLabel: string;
@@ -21,6 +23,7 @@ export function CreateForm({
   onAreaChange(text: string): void;
   onBack(): void;
   fromCode?: string;
+  mixIn?: readonly string[];
   host: AreaSuggesterHost;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -50,6 +53,9 @@ export function CreateForm({
       />
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
+      ))}
+      {mixIn?.map((v, i) => (
+        <input key={`mix-${i}`} type="hidden" name={MIX_IN_FIELD} value={v} />
       ))}
       {fromCode && <input type="hidden" name="fromCode" value={fromCode} />}
       <PrimaryButton type="submit" disabled={pending || Object.keys(fields).length === 0}>

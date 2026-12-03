@@ -1,7 +1,8 @@
 import { isValidCode } from "@/lib/core/code";
+import { parseMixIns } from "@/lib/core/mix-in";
 import type { LogEvent } from "@/lib/core/log-event";
 import { canCopyBounds, classifyArea } from "@/lib/core/place-search";
-import { PLACE_ID_RE, type AreaCandidate, type Bounds } from "@/lib/core/places";
+import { PLACE_ID_RE, type AreaCandidate, type Bounds, type PlacesChipId } from "@/lib/core/places";
 import { parseSetup, type SetupAnswers } from "@/lib/core/setup";
 import { parseArea } from "@/lib/core/text-checks";
 import type { PlacesResult } from "@/lib/places/google";
@@ -16,7 +17,7 @@ export type CreateSessionDeps = {
   getAreaForCopy(sessionId: string): Promise<StoredArea | null>;
   now(): Date;
   generateCode(): string;
-  insertSession(row: { code: string; area: AreaToStore | null; setup: SetupAnswers }): Promise<{ id: string } | "code_taken">;
+  insertSession(row: { code: string; area: AreaToStore | null; setup: SetupAnswers; mixIns: PlacesChipId[][] | null }): Promise<{ id: string } | "code_taken">;
   insertCreator(sessionId: string, tokenHash: string): Promise<void>;
   deleteSession(sessionId: string): Promise<void>;
   newToken(): { token: string; tokenHash: string };
@@ -50,6 +51,7 @@ export async function handleCreateSession(
     timeEnd: unknown;
     groupSize: unknown;
     day?: unknown;
+    mixIn?: unknown;
   },
 ): Promise<CreateOutcome> {
   try {
@@ -67,6 +69,11 @@ export async function handleCreateSession(
       now,
     );
     if (!setup) return { ok: false, error: "failed" };
+    const mixIns = parseMixIns(
+      Array.isArray(input.mixIn) ? input.mixIn : input.mixIn == null ? [] : [input.mixIn],
+      setup.groupSize,
+    );
+    if (mixIns === null) return { ok: false, error: "failed" };
 
     let area: AreaToStore | null = null;
 
@@ -157,7 +164,7 @@ export async function handleCreateSession(
     let created: { id: string; code: string } | null = null;
     for (let attempt = 0; attempt < 3 && !created; attempt++) {
       const code = deps.generateCode();
-      const result = await deps.insertSession({ code, area, setup });
+      const result = await deps.insertSession({ code, area, setup, mixIns: mixIns.length > 0 ? mixIns : null });
       if (result !== "code_taken") created = { id: result.id, code };
     }
     if (!created) {

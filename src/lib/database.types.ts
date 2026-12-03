@@ -456,6 +456,7 @@ export type Database = {
           expires_at: string;
           group_size: number;
           id: string;
+          mix_in: Json | null;
           occasion: string | null;
           plan_day: string | null;
           pool_claimed_at: string | null;
@@ -480,6 +481,7 @@ export type Database = {
           expires_at?: string;
           group_size?: number;
           id?: string;
+          mix_in?: Json | null;
           occasion?: string | null;
           plan_day?: string | null;
           pool_claimed_at?: string | null;
@@ -503,6 +505,7 @@ export type Database = {
           expires_at?: string;
           group_size?: number;
           id?: string;
+          mix_in?: Json | null;
           occasion?: string | null;
           plan_day?: string | null;
           pool_claimed_at?: string | null;
@@ -586,6 +589,7 @@ export type Database = {
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
       interest_ids_ok: { Args: { a: string[] }; Returns: boolean };
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
+      mix_in_ok: { Args: { m: Json }; Returns: boolean };
       plan_match_ids_ok: { Args: { a: string[] }; Returns: boolean };
       plan_snapshot_pending: { Args: { p_session: string }; Returns: boolean };
       profile_name_ok: { Args: { n: string }; Returns: boolean };
@@ -610,6 +614,10 @@ export type Database = {
       set_account_interests: {
         Args: { p_interests: string[]; p_user: string };
         Returns: undefined;
+      };
+      set_participant_deck: {
+        Args: { p_deck: string[]; p_participant_id: string };
+        Returns: boolean;
       };
       update_account_profile: {
         Args: {

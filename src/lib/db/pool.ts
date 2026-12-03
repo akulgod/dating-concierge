@@ -2,7 +2,8 @@ import "server-only";
 import { PLACE_KINDS, type PlaceKind } from "@/lib/core/places";
 import type { PoolCardRef } from "@/lib/core/place-view";
 import type { PoolCardInsert } from "@/lib/core/pool";
-import { toPoolCardRows, type PoolBuildInputs, type PoolPerson } from "@/lib/flows/build-pool";
+import { storedMixIns } from "@/lib/core/mix-in";
+import { toPoolCardRows, withMixInPeople, type PoolBuildInputs, type PoolPerson } from "@/lib/flows/build-pool";
 import { db } from "./client";
 
 // Rows hold the picks' free text, so every function throws only a fixed Error, never the PostgrestError.
@@ -10,7 +11,7 @@ import { db } from "./client";
 export async function getPoolBuildInputs(sessionId: string): Promise<PoolBuildInputs | null> {
   const s = await db()
     .from("sessions")
-    .select("pool_status, group_size, area_south, area_west, area_north, area_east")
+    .select("pool_status, group_size, mix_in, area_south, area_west, area_north, area_east")
     .eq("id", sessionId)
     .maybeSingle();
   if (s.error) throw new Error("getPoolBuildInputs failed");
@@ -43,7 +44,7 @@ export async function getPoolBuildInputs(sessionId: string): Promise<PoolBuildIn
   }
   return {
     bounds: { south: row.area_south, west: row.area_west, north: row.area_north, east: row.area_east },
-    people,
+    people: withMixInPeople(people, storedMixIns(row.mix_in)),
   };
 }
 

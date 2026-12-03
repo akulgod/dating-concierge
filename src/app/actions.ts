@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { generateCode } from "@/lib/core/code";
+import { MIX_IN_FIELD } from "@/lib/core/mix-in";
 import { logEvent } from "@/lib/core/log-event";
 import {
   deleteSession,
@@ -30,7 +31,8 @@ const ERROR_COPY: Record<CreateError, string> = {
  * session and its creator, set the creator's cookie and go to the share screen.
  * A picked suggestion's `placeId` is resolved first, with
  * the typed text as fallback. The setup answers (occasion, when, time window) are validated
- * first; a bad post shows the generic failure. Input is validated in handleCreateSession (parseArea, Zod). Never logs the area.
+ * first; a bad post shows the generic failure. Input is validated in handleCreateSession (parseArea, Zod). Optional unnamed interest sets (chip ids) for a solo session are validated
+ * with the setup answers. Never logs the area.
  */
 export async function createSession(_prev: CreateState, formData: FormData): Promise<CreateState> {
   void _prev;
@@ -61,6 +63,7 @@ export async function createSession(_prev: CreateState, formData: FormData): Pro
       timeEnd: formData.get("timeEnd"),
       groupSize: formData.get("groupSize"),
       day: formData.get("day"),
+      mixIn: formData.getAll(MIX_IN_FIELD),
     },
   );
   if (!outcome.ok) return { error: ERROR_COPY[outcome.error] };

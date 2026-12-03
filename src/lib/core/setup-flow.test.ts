@@ -132,7 +132,7 @@ describe("setup flow", () => {
 
   it("prefill", () => {
     const s = initialFlow({ occasion: "date", when: { kind: "none" }, area: "Pune", groupSize: 2 }, T0);
-    expect(s).toEqual({ step: 0, occasion: "date", who: { tile: "two", size: 2 }, when: { kind: "none" }, day: null, area: "Pune" });
+    expect(s).toEqual({ step: 0, occasion: "date", who: { tile: "two", size: 2 }, when: { kind: "none" }, day: null, area: "Pune", soloOnly: false });
   });
 
   const withDay = (day: DayAnswer | null): FlowState => ({ ...afterTwo(), day, step: 4 });
@@ -189,5 +189,66 @@ describe("setup flow", () => {
   it("form fields carry the size", () => {
     expect(setupFormFields(withDay(nov28))).toHaveProperty("groupSize", "4");
     expect(setupFormFields(initialFlow({ occasion: "date", when: { kind: "none" }, area: "", groupSize: null }, T0))).toBeNull();
+  });
+});
+
+describe("solo-only setup", () => {
+  const solo = () => initialFlow(undefined, T0, { soloOnly: true });
+  const ind = (s: FlowState) => stepIndicator(s.step, s.soloOnly);
+
+  it("starts as Just me", () => {
+    const s = solo();
+    expect(s.soloOnly).toBe(true);
+    expect(s.who).toEqual({ tile: "me", size: 1 });
+    expect(s.step).toBe(0);
+    expect(ind(s)).toBe("1 of 4");
+  });
+
+  it("ignores a prefilled group size", () => {
+    const s = initialFlow({ occasion: "birthday", groupSize: 4, when: null, day: null, area: "" } as never, T0, { soloOnly: true });
+    expect(s.who).toEqual({ tile: "me", size: 1 });
+  });
+
+  it("steps count as 4", () => {
+    let s = setupReducer(solo(), { type: "occasion", id: "birthday" });
+    expect(s.step).toBe(2);
+    expect(ind(s)).toBe("2 of 4");
+    s = setupReducer(s, { type: "when", when: night });
+    expect(ind(s)).toBe("3 of 4");
+    s = setupReducer(s, { type: "day", day: { kind: "unsure" } });
+    expect(s.step).toBe(4);
+    expect(ind(s)).toBe("4 of 4");
+  });
+
+  it("Not sure yet skips the day", () => {
+    let s = setupReducer(solo(), { type: "occasion", id: "birthday" });
+    s = setupReducer(s, { type: "when", when: { kind: "none" } });
+    expect(s.step).toBe(4);
+    expect(ind(s)).toBe("4 of 4");
+    expect(setupReducer(s, { type: "back" }).step).toBe(2);
+  });
+
+  it("back", () => {
+    let s = setupReducer(solo(), { type: "occasion", id: "birthday" });
+    s = setupReducer(s, { type: "when", when: night });
+    s = setupReducer(s, { type: "back" });
+    expect(s.step).toBe(2);
+    s = setupReducer(s, { type: "back" });
+    expect(s.step).toBe(0);
+    expect(setupReducer(s, { type: "back" }).step).toBe(0);
+  });
+
+  it("form fields give a group size of 1", () => {
+    let s = setupReducer(solo(), { type: "occasion", id: "birthday" });
+    s = setupReducer(s, { type: "when", when: night });
+    s = setupReducer(s, { type: "day", day: { kind: "unsure" } });
+    expect(setupFormFields(s)?.groupSize).toBe("1");
+  });
+
+  it("standard flow is unchanged", () => {
+    const s = initialFlow(undefined, T0);
+    expect(s.soloOnly).toBe(false);
+    expect(setupReducer(s, { type: "occasion", id: "birthday" }).step).toBe(1);
+    expect(stepIndicator(1)).toBe("2 of 5");
   });
 });

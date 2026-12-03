@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CATALOGUE } from "@/lib/core/catalogue.fixture";
 import type { LogEvent } from "@/lib/core/log-event";
+import { toCatalogueCategories } from "@/lib/core/places";
 import { selectDeck } from "@/lib/core/select-deck";
 import { buildParticipantDeck, PICK_STALE_MS, type BuildDeckDeps, type ParticipantPick } from "./build-participant-deck";
 
 const NOW = new Date("2026-11-15T12:00:00Z");
 const input = (participantId: string) => ({ participantId, now: NOW });
 
-const pick = (categories: string[], matchedIds: string[] | null = [], createdAt = NOW, deck: string[] | null = null): ParticipantPick => ({
-  categories, matchedIds, createdAt, deck,
+const pick = (categories: string[], matchedIds: string[] | null = [], createdAt = NOW, deck: string[] | null = null, mixIns: string[][] = []): ParticipantPick => ({
+  categories, matchedIds, createdAt, deck, mixIns,
 });
 const P1 = pick(["food-drink", "culture", "chill"]);
 
@@ -167,5 +168,39 @@ describe("buildParticipantDeck", () => {
     await buildParticipantDeck(s.deps, input("p1"));
     const expected = selectDeck(CATALOGUE, { categories: ["chill", "active", "culture"], matchedIds: [] }, "p1");
     expect(s.store.picks.get("p1")?.deck).toEqual(expected);
+  });
+
+  it("mix-ins widen the curated categories", async () => {
+    const inSets = CATALOGUE.filter((c) => c.category === "food-drink" || c.category === "culture");
+    expect(inSets.length).toBeGreaterThanOrEqual(5);
+    const s = makeStore({ p1: pick(["eat"], [], NOW, null, [["museums"]]) });
+    await buildParticipantDeck(s.deps, input("p1"));
+    const deck = s.store.picks.get("p1")!.deck!;
+    expect(deck).toEqual(selectDeck(CATALOGUE, { categories: ["food-drink", "culture"], matchedIds: [] }, "p1"));
+    for (const id of deck) expect(["food-drink", "culture"]).toContain(CATALOGUE.find((c) => c.id === id)!.category);
+  });
+
+  it("realistic picks plus two sets", async () => {
+    const s = makeStore({ p1: pick(["eat", "drinks", "coffee"], [], NOW, null, [["parks"], ["games"]]) });
+    await buildParticipantDeck(s.deps, input("p1"));
+    const categories = toCatalogueCategories(["eat", "drinks", "coffee", "parks", "games"]);
+    expect(s.store.picks.get("p1")!.deck).toEqual(selectDeck(CATALOGUE, { categories, matchedIds: [] }, "p1"));
+  });
+
+  it("free text stays the creator's own", async () => {
+    const s = makeStore({ p1: pick(["eat"], ["id-bowling"], NOW, null, [["museums"]]) });
+    await buildParticipantDeck(s.deps, input("p1"));
+    expect(s.store.picks.get("p1")!.deck).toEqual(
+      selectDeck(CATALOGUE, { categories: ["food-drink", "culture"], matchedIds: ["id-bowling"] }, "p1"),
+    );
+  });
+
+  it("no mix-ins: same deck as before", async () => {
+    const p = pick(["eat", "drinks"], ["id-karaoke"]);
+    const s = makeStore({ p1: p });
+    await buildParticipantDeck(s.deps, input("p1"));
+    expect(s.store.picks.get("p1")!.deck).toEqual(
+      selectDeck(CATALOGUE, { categories: toCatalogueCategories(p.categories), matchedIds: p.matchedIds! }, "p1"),
+    );
   });
 });

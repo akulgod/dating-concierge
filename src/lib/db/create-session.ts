@@ -1,5 +1,6 @@
 import "server-only";
 import type { AreaToStore, StoredArea } from "@/lib/flows/create-session";
+import type { PlacesChipId } from "@/lib/core/places";
 import type { SetupAnswers } from "@/lib/core/setup";
 import { db } from "./client";
 
@@ -11,8 +12,9 @@ export async function insertSession(row: {
   code: string;
   area: AreaToStore | null;
   setup: SetupAnswers;
+  mixIns: PlacesChipId[][] | null;
 }): Promise<{ id: string } | "code_taken"> {
-  const { code, area, setup } = row;
+  const { code, area, setup, mixIns } = row;
   const insert = {
     code,
     chip_set: "places",
@@ -33,6 +35,7 @@ export async function insertSession(row: {
         pool_status: "pending",
       }
       : {}),
+    ...(mixIns ? { mix_in: mixIns } : {}),
   };
   const { data, error } = await db().from("sessions").insert(insert).select("id").single();
   if (!error) return { id: data.id };

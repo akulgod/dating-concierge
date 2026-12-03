@@ -4,6 +4,7 @@ import { useReducer, useState, type ReactNode } from "react";
 import { OCCASIONS, type SetupPrefill } from "@/lib/core/setup";
 import { SETUP_STEPS, initialFlow, setupFormFields, setupReducer, stepIndicator } from "@/lib/core/setup-flow";
 import { localDate } from "@/lib/core/plan-day";
+import { encodeMixIn } from "@/lib/core/mix-in";
 import { useAreaSuggesterHost } from "../use-area-suggestions";
 import { CreateForm } from "../create-form";
 import { PrimaryButton, SecondaryButton } from "../s/[code]/views/ui";
@@ -46,10 +47,20 @@ export function SetupLauncher({
   );
 }
 
-export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromCode?: string }) {
-  const [s, dispatch] = useReducer(setupReducer, prefill, (p) => initialFlow(p, localDate(new Date())));
+export function SetupFlow({
+  prefill,
+  fromCode,
+  mixIn,
+}: {
+  prefill?: SetupPrefill;
+  fromCode?: string;
+  mixIn?: { sets: readonly (readonly string[])[]; onBack(): void };
+}) {
+  const [s, dispatch] = useReducer(setupReducer, prefill, (p) =>
+    initialFlow(p, localDate(new Date()), { soloOnly: mixIn !== undefined }),
+  );
   const host = useAreaSuggesterHost();
-  const stepLabel = stepIndicator(s.step);
+  const stepLabel = stepIndicator(s.step, s.soloOnly);
   const back = () => dispatch({ type: "back" });
   switch (SETUP_STEPS[s.step]) {
     case "occasion":
@@ -59,6 +70,7 @@ export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromC
           question="What's the occasion?"
           options={OCCASIONS.map((o) => ({ key: o.id, emoji: o.emoji, label: o.label }))}
           selectedKey={s.occasion}
+          onBack={mixIn?.onBack}
           onChoose={(id) => dispatch({ type: "occasion", id: id as (typeof OCCASIONS)[number]["id"] })}
         />
       );
@@ -98,6 +110,7 @@ export function SetupFlow({ prefill, fromCode }: { prefill?: SetupPrefill; fromC
           onAreaChange={(text) => dispatch({ type: "area", text })}
           onBack={back}
           fromCode={fromCode}
+          mixIn={mixIn ? mixIn.sets.map(encodeMixIn) : undefined}
           host={host}
         />
       );

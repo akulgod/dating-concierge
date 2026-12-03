@@ -23,6 +23,7 @@ export type FlowState = {
   when: WhenAnswer | null;
   day: DayAnswer | null;
   area: string;
+  soloOnly: boolean;
 };
 
 export type FlowAction =
@@ -42,7 +43,8 @@ function whoFrom(n: number | null | undefined): FlowState["who"] {
 }
 
 // `today` is the device's date (localDate), passed in by the client so this stays pure.
-export function initialFlow(prefill: SetupPrefill | undefined, today: string): FlowState {
+export function initialFlow(prefill: SetupPrefill | undefined, today: string, opts: { soloOnly?: boolean } = {}): FlowState {
+  const soloOnly = opts.soloOnly === true;
   let day: DayAnswer | null = null;
   if (prefill?.when && prefill.when.kind !== "none") {
     day = prefill.day ?? null;
@@ -52,10 +54,11 @@ export function initialFlow(prefill: SetupPrefill | undefined, today: string): F
   return {
     step: 0,
     occasion: prefill?.occasion ?? null,
-    who: whoFrom(prefill?.groupSize),
+    who: soloOnly ? { tile: "me", size: 1 } : whoFrom(prefill?.groupSize),
     when: prefill?.when ?? null,
     day,
     area: prefill?.area ?? "",
+    soloOnly,
   };
 }
 
@@ -64,7 +67,7 @@ const next = (step: number) => Math.min(step + 1, SETUP_STEPS.length - 1);
 export function setupReducer(s: FlowState, a: FlowAction): FlowState {
   switch (a.type) {
     case "occasion":
-      return { ...s, occasion: a.id, step: next(s.step) };
+      return { ...s, occasion: a.id, step: s.soloOnly ? 2 : next(s.step) };
     case "who":
       return { ...s, who: { tile: a.tile, size: a.size }, step: next(s.step) };
     case "when":
@@ -76,11 +79,17 @@ export function setupReducer(s: FlowState, a: FlowAction): FlowState {
       return { ...s, area: a.text };
     case "back":
       if (s.step === 4) return { ...s, step: s.when?.kind === "none" ? 2 : 3 };
+      if (s.step === 2 && s.soloOnly) return { ...s, step: 0 };
       return { ...s, step: Math.max(s.step - 1, 0) };
   }
 }
 
-export function stepIndicator(step: number): string {
+export function stepIndicator(step: number, soloOnly = false): string {
+  if (soloOnly) {
+    const solo = SETUP_STEPS.filter((k) => k !== "who");
+    const at = solo.indexOf(SETUP_STEPS[step] as (typeof solo)[number]);
+    return `${Math.max(at, 0) + 1} of ${solo.length}`;
+  }
   return `${step + 1} of ${SETUP_STEPS.length}`;
 }
 

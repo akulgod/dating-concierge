@@ -1,7 +1,7 @@
 # Group profiles: implementation plan
 
 Spec: ./spec.md (`Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 ## Base
 - **PR 1** (Friends & groups, the Friends tab): branch `feat/group-profiles` from `main`. Tasks T01 to T10.

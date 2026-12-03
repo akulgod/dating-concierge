@@ -91,7 +91,7 @@ What goes wrong today: every identity is a per-session cookie that dies with the
 
 **Entry point and separation from sessions**
 - **R1** The landing page must show an "Account" link that opens the account area. The landing page must otherwise look and behave the same whether or not the person has an account or is signed in (Assumption A1).
-- **R2** Creating, joining, swiping in and seeing results of a session must never require, offer or prompt for an account. Every session screen behaves identically for a signed-in and a signed-out person.
+- **R2** Creating, joining, swiping in and seeing results of a session must never require, offer or prompt for an account. Every session screen behaves identically for a signed-in and a signed-out person. A solo session can also be started from Friends & groups; the session itself is the same as any other (group-profiles).
 - **R3** In this feature no session, participant, pick, swipe, pool or result record may reference an account. The server must not read the sign-in on any session page, session action or session route. The browser must send the sign-in cookies only to the account area (Assumption A2).
 - **R4** Nobody can learn whether another person has an account: there are no usernames, public pages, profile views or search, and no session screen shows account status.
 
@@ -466,3 +466,4 @@ Abuse scenarios considered:
 - 2026-11-26 amended by bottom-nav D7: the landing page's "Account" link (R1, A1, AT1) is replaced by the bottom nav's "My account" tab; the static-landing check in `accounts-separation.test.ts` now checks the landing page renders the nav and has no separate link.
 - 2026-11-27 R2 and R3 amended by my-plans: session screens offer Save to My Plans; a saved plan references a participant while the session exists; the sign-in subtitle changes.
 - 2026-11-28 group-profiles: friend and group profiles are account-owned data (`account_profiles`, deleted with the account, R33).
+- 2026-11-28 R2 noted by group-profiles: a solo session can also be started from Friends & groups; the session itself is unchanged.

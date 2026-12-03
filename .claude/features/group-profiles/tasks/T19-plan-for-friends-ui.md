@@ -1,7 +1,7 @@
 # T19: Plan for friends on Friends & groups
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T13, T14, T18 (and PR 1's T08, T09)
 Covers: AT20, AT21, AT22, AT23, AT25, AT30 (UI); end-to-end AT24 with T14 to T17

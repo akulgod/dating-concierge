@@ -1,7 +1,7 @@
 # T14: Create path accepts mix-ins
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T11, T12
 Covers: AT24 (stored), AT31, AT32, AT35 (create input unchanged), AT36

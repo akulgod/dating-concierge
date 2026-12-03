@@ -50,8 +50,8 @@ describe("account pages shell", () => {
 
   it("Friends & groups renders the shell around everything", () => {
     const src = read(PAGES[3].file);
-    expect(src.split('<AppShell current="/account/profiles">').length - 1).toBe(1);
-    expect(src).toContain("</AppShell>");
+    expect(src.split('<SetupShell nav={<AppNav current="/account/profiles" />}>').length - 1).toBe(1);
+    expect(src).toContain("</SetupShell>");
     expect(src).toContain('from "@/app/shell/app-nav"');
     expect(src).toContain(MAIN);
   });
@@ -59,13 +59,14 @@ describe("account pages shell", () => {
   it("the nav is outside Suspense, so every view gets it", () => {
     for (const { file } of PAGES) {
       const s = read(file);
+      const shell = s.includes("<SetupShell") ? "SetupShell" : "AppShell";
       const order = [
-        "<AppShell",
+        `<${shell}`,
         "<main",
         "<Suspense",
         "</Suspense>",
         "</main>",
-        "</AppShell>",
+        `</${shell}>`,
       ].map((t) => s.indexOf(t));
       expect(order.every((i) => i >= 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);

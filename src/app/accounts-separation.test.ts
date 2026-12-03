@@ -157,7 +157,7 @@ describe("accounts separation scans", () => {
     expect(
       hits(files, [
         "newParticipantToken", "setParticipantCookie", "participantCookieName", "`p_${", '"p_"', "token_hash",
-        "moved_tokens", "redeem_seat_move", "isMovedToken",
+        "moved_tokens", "redeem_seat_move", "isMovedToken", "createSession", "CreateState",
       ]),
     ).toEqual([]);
   });
@@ -217,5 +217,58 @@ describe("accounts separation scans", () => {
     expect(
       hits([...dir("src/lib/llm"), ...dir("src/lib/places")], ["core/profiles", "ProfileRow", "profileLine"]),
     ).toEqual([]);
+  });
+  const PLANNER = "src/app/account/profiles/friends-planner.tsx";
+  it("group-profiles: only the Friends screen imports the setup", () => {
+    const files = [
+      ...dir("src/app/account"), ...dir("src/lib/auth"), one("src/lib/core/profiles.ts"),
+      one("src/lib/core/friends-plan.ts"), one("src/lib/flows/profiles.ts"), one("src/lib/db/profiles.ts"),
+    ];
+    expect(hits(files, ["@/app/setup", "@/app/create-form", '@/app/actions"'])).toEqual([PLANNER]);
+    const text = one(PLANNER).text;
+    expect(text).toContain('@/app/setup/setup-flow"');
+    expect(text.split("@/app/setup").length - 1).toBe(1);
+    expect(hits([one(PLANNER)], ["@/app/create-form", '@/app/actions"'])).toEqual([]);
+  });
+  it("group-profiles: the Friends screen passes only chip-id sets", () => {
+    const planner = one(PLANNER).text;
+    expect(planner).toContain("<SetupFlow mixIn={{ sets: state.sets,");
+    if (planner.includes("toMixInSets")) expect(planner).toContain('from "@/lib/core/friends-plan"');
+    const plan = one("src/lib/core/friends-plan.ts").text;
+    const start = plan.indexOf("export function toMixInSets");
+    expect(start).toBeGreaterThan(-1);
+    const body = plan.slice(start, plan.indexOf("\n}\n", start));
+    expect(body).toContain("[...p.interests]");
+    expect(body).not.toContain("name");
+  });
+  it("group-profiles: session code still never reads the sign-in or names profiles", () => {
+    expect(
+      hits(S, [
+        ...PROFILE_NEEDLES, "core/friends-plan", "friends-planner", "toMixInSets", "planReducer",
+        "PROFILES_PATH", "/account/profiles",
+      ]),
+    ).toEqual([]);
+  });
+  it("group-profiles: mix-ins reach only the create, deck, pool and count code", () => {
+    const all = dir("src").filter((f) => f.path !== "src/lib/database.types.ts");
+    expect(hits(all, ["mix_in"]).sort()).toEqual([
+      "src/lib/db/create-session.ts", "src/lib/db/picks.ts", "src/lib/db/pool.ts", "src/lib/db/sessions.ts",
+    ]);
+    const allowed = [
+      "src/lib/core/mix-in.ts", "src/lib/flows/create-session.ts", "src/lib/flows/build-participant-deck.ts",
+      "src/lib/flows/build-pool.ts", "src/app/actions.ts", "src/app/create-form.tsx", "src/app/setup/setup-flow.tsx",
+      "src/lib/core/friends-plan.ts",
+    ];
+    const outside = hits(all, ["mixIns", "MIX_IN_FIELD"]).filter(
+      (p) => !allowed.includes(p) && !p.startsWith("src/lib/db/") && !p.startsWith("src/app/account/profiles/"),
+    );
+    expect(outside).toEqual([]);
+  });
+  it("group-profiles: snapshots, results and llm-call-log never carry sets", () => {
+    const files = [
+      "src/lib/flows/plan-seat.ts", "src/lib/plan-seat.ts", "src/lib/db/plan-snapshot.ts",
+      "src/lib/flows/llm-call-log.ts", "src/lib/db/llm-calls.ts", "src/app/s/[code]/views/results.tsx",
+    ].map(one);
+    expect(hits([...files, ...dir("src/lib/llm"), ...dir("src/lib/places")], ["mix_in", "mixIn", "mixInChips"])).toEqual([]);
   });
 });

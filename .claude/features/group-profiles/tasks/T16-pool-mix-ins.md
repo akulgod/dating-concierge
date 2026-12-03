@@ -1,7 +1,7 @@
 # T16: Pool build counts the mix-ins as people
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T11, T12
 Covers: AT24 (searches from 3 people), AT26, AT35 (pool inputs without sets unchanged)
