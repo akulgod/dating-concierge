@@ -27,7 +27,7 @@ describe("friends and groups: copy and page states", () => {
       "<UnreachableView retryHref={PROFILES_PATH} />",
       "<ProfilesLoadFailedView />",
       '<SignedOutView googleFailed={v.googleFailed} next="profiles"',
-      "<ProfilesView profiles={v.profiles} />",
+      "<ProfilesView profiles={v.profiles} asks={v.asks} />",
       "<Suspense",
     ]) {
       expect(page).toContain(s);

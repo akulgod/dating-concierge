@@ -39,6 +39,6 @@ async function ProfilesScreen() {
     case "signed_out":
       return <SignedOutView googleFailed={v.googleFailed} next="profiles" extra="Sign in to save friends and groups." />;
     case "signed_in":
-      return <ProfilesView profiles={v.profiles} />;
+      return <ProfilesView profiles={v.profiles} asks={v.asks} />;
   }
 }

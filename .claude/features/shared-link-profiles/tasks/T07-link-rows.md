@@ -1,7 +1,7 @@
 # T07: Link rows on Friends & groups
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T04, T06
 Covers: AT1, AT4, AT5, AT9, AT29 (UI); manual M1, M4
@@ -79,3 +79,4 @@ Manual (for the PR): M1 and M4 from `plan.md`.
 - The friend page (T09). Separation scans (T10).
 
 ## Notes / blocked reason
+Manual checks M1 and M4 not run (no browser here); left for the PR. The plans-line test compares after unescaping &apos;, since the JSX uses the entity.
