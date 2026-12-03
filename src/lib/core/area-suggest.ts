@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AREA_ACCEPTED_TYPES, AREA_PRECISE_TYPES } from "./place-search";
+import { AREA_ACCEPTED_TYPES, AREA_PRECISE_TYPES } from "./area-types";
 import { PLACE_ID_RE } from "./places";
 import { AREA_MAX, hasControlChars, isContactLike, parseArea } from "./text-checks";
 
