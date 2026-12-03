@@ -1,7 +1,7 @@
 # T03: Core: link rows, friend-link rules and log names
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT4, AT5, AT8, AT9, AT11, AT13, AT20, AT21, AT23 (pure rules)

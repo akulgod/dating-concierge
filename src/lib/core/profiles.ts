@@ -65,7 +65,17 @@ export function parseProfileSave(input: {
   return { op: "update", id: (id as { data: string }).data, name: name.name, key: name.key, interests };
 }
 
-export type ProfileRow = { id: string; kind: ProfileKind; name: string; interests: PlacesChipId[] };
+export type ProfileRow = {
+  id: string;
+  kind: ProfileKind;
+  name: string;
+  interests: PlacesChipId[];
+  link?: { valid: boolean };
+};
+export type AskRow = { id: string; name: string; linkValid: boolean };
+
+const chosenInterests = (v: unknown): PlacesChipId[] =>
+  Array.isArray(v) ? PROFILE_INTEREST_IDS.filter((id) => (v as unknown[]).includes(id)) : [];
 
 export function toProfileRow(raw: unknown): ProfileRow | null {
   if (typeof raw !== "object" || raw === null) return null;
@@ -73,19 +83,48 @@ export function toProfileRow(raw: unknown): ProfileRow | null {
   if (typeof r.id !== "string" || !isKind(r.kind) || typeof r.name !== "string" || !Array.isArray(r.interests)) {
     return null;
   }
-  const interests = PROFILE_INTEREST_IDS.filter((id) => (r.interests as unknown[]).includes(id));
+  const fromLink = r.source === "link";
+  if (r.source !== undefined && r.source !== null && r.source !== "holder" && !fromLink) return null;
+  if (fromLink && r.kind !== "friend") return null;
+  const interests = chosenInterests(r.interests);
   if (interests.length === 0) return null;
-  return { id: r.id, kind: r.kind, name: r.name, interests };
+  const row: ProfileRow = { id: r.id, kind: r.kind, name: r.name, interests };
+  if (fromLink) row.link = { valid: r.link_valid === true };
+  return row;
 }
 
-export function sortProfiles(rows: readonly ProfileRow[]): ProfileRow[] {
-  return [...rows].sort((a, b) => {
-    const c = a.name.toLowerCase().localeCompare(b.name.toLowerCase(), "en");
-    if (c !== 0) return c;
-    if (a.name !== b.name) return a.name < b.name ? -1 : 1;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  });
+export function toAskRow(raw: unknown): AskRow | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (r.source !== "link" || r.kind !== "friend" || typeof r.id !== "string" || typeof r.name !== "string") return null;
+  if (r.interests !== null && r.interests !== undefined && !Array.isArray(r.interests)) return null;
+  if (chosenInterests(r.interests).length > 0) return null;
+  return { id: r.id, name: r.name, linkValid: r.link_valid === true };
 }
+
+const byName = (a: { id: string; name: string }, b: { id: string; name: string }): number => {
+  const c = a.name.toLowerCase().localeCompare(b.name.toLowerCase(), "en");
+  if (c !== 0) return c;
+  if (a.name !== b.name) return a.name < b.name ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+};
+
+export function sortProfiles(rows: readonly ProfileRow[]): ProfileRow[] {
+  return [...rows].sort(byName);
+}
+
+export type FriendItem = { type: "profile"; row: ProfileRow } | { type: "ask"; row: AskRow };
+
+export function friendItems(friends: readonly ProfileRow[], asks: readonly AskRow[]): FriendItem[] {
+  const items: FriendItem[] = [
+    ...friends.map((row): FriendItem => ({ type: "profile", row })),
+    ...asks.map((row): FriendItem => ({ type: "ask", row })),
+  ];
+  return items.sort((a, b) => byName(a.row, b.row));
+}
+
+export const hasLinkRows = (profiles: readonly ProfileRow[], asks: readonly AskRow[]): boolean =>
+  asks.length > 0 || profiles.some((p) => p.link !== undefined);
 
 export function splitProfiles(rows: readonly ProfileRow[]): { friends: ProfileRow[]; groups: ProfileRow[] } {
   return {
@@ -97,8 +136,10 @@ export function splitProfiles(rows: readonly ProfileRow[]): { friends: ProfileRo
 export const interestLabels = (ids: readonly PlacesChipId[]): string =>
   PROFILE_INTEREST_IDS.filter((id) => ids.includes(id)).map(chipLabel).join(", ");
 
-export const profileLine = (p: Pick<ProfileRow, "name" | "interests">): string =>
-  `${p.name} · ${interestLabels(p.interests)}`;
+export const profileLine = (p: Pick<ProfileRow, "name" | "interests" | "link">): string =>
+  `${p.name} · ${interestLabels(p.interests)}${p.link ? " · Filled in by them" : ""}`;
+
+export const askLine = (a: Pick<AskRow, "name">): string => `${a.name} · Waiting for their answers`;
 
 export type ProfileActionState =
   | { kind: "idle" }
