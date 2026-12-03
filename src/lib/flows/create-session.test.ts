@@ -100,6 +100,7 @@ describe("typed area", () => {
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
       setup: SETUP,
+      mixIns: null,
     });
     expect(d.insertCreator).toHaveBeenCalledWith("s1", "hash");
     expect(d.log).not.toHaveBeenCalled();
@@ -125,13 +126,13 @@ describe("typed area", () => {
     for (const reason of ["timeout", "quota", "auth", "server_error", "invalid_response"] as const) {
       const d = setup({ resolveArea: vi.fn(async () => ({ ok: false as const, reason })) });
       expect((await run(d, "Pune")).ok).toBe(true);
-      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
+      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP, mixIns: null });
       expect(loggedEvents(d)).toEqual(["area_lookup_failed"]);
       expect(d.resolveArea).toHaveBeenCalledTimes(1);
     }
     const d = setup({ resolveArea: vi.fn(async () => ({ ok: false as const, reason: "no_key" as const })) });
     expect((await run(d, "Pune")).ok).toBe(true);
-    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP, mixIns: null });
     expect(loggedEvents(d)).toEqual(["places_fallback:no_key"]);
     expect(d.resolveArea).toHaveBeenCalledTimes(1);
   });
@@ -153,6 +154,7 @@ describe("Swipe again", () => {
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJold", bounds: B, boundsAt: at },
       setup: SETUP,
+      mixIns: null,
     });
     expect(d.resolveArea).not.toHaveBeenCalled();
     expect(d.getAreaForCopy).toHaveBeenCalledWith("old");
@@ -166,6 +168,7 @@ describe("Swipe again", () => {
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJold", bounds: B, boundsAt: at },
       setup: SETUP,
+      mixIns: null,
     });
     expect(d.resolveArea).not.toHaveBeenCalled();
   });
@@ -179,6 +182,7 @@ describe("Swipe again", () => {
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
       setup: SETUP,
+      mixIns: null,
     });
   });
 
@@ -200,7 +204,7 @@ describe("Swipe again", () => {
         resolveArea: vi.fn(async () => res),
       });
       expect((await run(d, "Koregaon Park, Pune", "AbcdEfgh12")).ok).toBe(true);
-      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
+      expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP, mixIns: null });
       expect(loggedEvents(d)).toEqual([event]);
     }
   });
@@ -285,6 +289,7 @@ describe("picked place ID", () => {
       code: "AbcdEfgh1234",
       area: { text: "Koregaon Park, Pune, Maharashtra, India", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
       setup: SETUP,
+      mixIns: null,
     });
   });
 
@@ -295,6 +300,7 @@ describe("picked place ID", () => {
       code: "AbcdEfgh1234",
       area: expect.objectContaining({ text: "Koregaon Park, Pune" }),
       setup: SETUP,
+      mixIns: null,
     });
   });
 
@@ -333,6 +339,7 @@ describe("picked place ID", () => {
       code: "AbcdEfgh1234",
       area: expect.objectContaining({ placeId: "ChIJtext" }),
       setup: SETUP,
+      mixIns: null,
     });
     expect(loggedEvents(d)).toContain("area_id_lookup_failed");
   });
@@ -343,7 +350,7 @@ describe("picked place ID", () => {
       resolveArea: vi.fn(async () => ({ ok: false as const, reason: "timeout" as const })),
     });
     expect((await runId(d, "Pune", "ChIJkp")).ok).toBe(true);
-    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP, mixIns: null });
     expect(loggedEvents(d)).toEqual(["area_id_lookup_failed", "area_lookup_failed"]);
   });
 
@@ -352,7 +359,7 @@ describe("picked place ID", () => {
       resolveArea: vi.fn(async () => ({ ok: false as const, reason: "no_key" as const })),
     });
     expect((await runId(d, "Pune", "ChIJkp")).ok).toBe(true);
-    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP });
+    expect(d.insertSession).toHaveBeenCalledWith({ code: "AbcdEfgh1234", area: null, setup: SETUP, mixIns: null });
     expect(loggedEvents(d)).toEqual(["places_fallback:no_key"]);
   });
 
@@ -469,6 +476,7 @@ describe("setup", () => {
       code: "AbcdEfgh1234",
       area: { text: "Mumbai", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
       setup: { ...SETUP, groupSize: 6 },
+      mixIns: null,
     });
   });
 
@@ -481,6 +489,7 @@ describe("setup", () => {
       code: "AbcdEfgh1234",
       area: { text: "Pune", placeId: "ChIJpune", bounds: B, boundsAt: at },
       setup: SETUP,
+      mixIns: null,
     });
     expect(d.log).not.toHaveBeenCalled();
   });
@@ -504,6 +513,7 @@ describe("setup", () => {
       code: "AbcdEfgh1234",
       area: { text: "Mumbai", placeId: "ChIJkp", bounds: B, boundsAt: NOW },
       setup: SETUP,
+      mixIns: null,
     });
     const d2 = setup({
       getAreaForCopy: vi.fn(stored),
@@ -585,5 +595,81 @@ describe("planner day", () => {
     expect({ ...sa, setup: { ...sa.setup, day: null } }).toEqual({ ...sb, setup: { ...sb.setup, day: null } });
     expect(sa.setup.day).toBe("2026-11-17");
     expect(sb.setup.day).toBe("2026-11-18");
+  });
+});
+
+describe("mix-ins", () => {
+  const SOLO = { groupSize: "1", when: "none", day: null };
+  const runSolo = (d: CreateSessionDeps, mixIn?: unknown) =>
+    handleCreateSession(d, { area: "Koregaon Park, Pune", fromCode: null, ...SETUP_FIELDS, ...SOLO, mixIn });
+
+  it("stores mix-ins", async () => {
+    const d = setup();
+    const out = await runSolo(d, ["eat,games", "parks"]);
+    expect(out.ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith(expect.objectContaining({ mixIns: [["eat", "games"], ["parks"]] }));
+    expect(d.resolveArea).toHaveBeenCalledTimes(1);
+  });
+
+  it("no mix-ins leaves the insert unchanged", async () => {
+    const a = setup();
+    const b = setup();
+    await runSolo(a, []);
+    await runSolo(b);
+    const ra = callsOf(a.insertSession)[0]![0] as Record<string, unknown>;
+    const rb = callsOf(b.insertSession)[0]![0] as Record<string, unknown>;
+    expect(ra.mixIns).toBeNull();
+    expect(rb).toEqual(ra);
+    expect(Object.keys(ra).sort()).toEqual(["area", "code", "mixIns", "setup"]);
+  });
+
+  it("invalid mix-ins touch nothing", async () => {
+    const cases: [string, unknown][] = [
+      ["2", ["eat"]],
+      ["1", ["eat", "games", "parks", "movies", "museums", "bars"]],
+      ["1", [""]],
+      ["1", ["eat,eat"]],
+      ["1", ["bowling"]],
+      ["1", ["eat,games,parks,movies,museums,bars,extra"]],
+    ];
+    for (const [groupSize, mixIn] of cases) {
+      const d = setup();
+      const out = await handleCreateSession(d, {
+        area: "Koregaon Park, Pune",
+        fromCode: null,
+        ...SETUP_FIELDS,
+        ...SOLO,
+        groupSize,
+        mixIn,
+      });
+      expect(out).toEqual({ ok: false, error: "failed" });
+      for (const f of [d.resolveArea, d.resolveAreaById, d.insertSession, d.insertCreator]) {
+        expect(f).not.toHaveBeenCalled();
+      }
+      expect(loggedEvents(d)).toEqual([]);
+    }
+  });
+
+  it("needs no account", async () => {
+    const d = setup();
+    const out = await runSolo(d, ["museums"]);
+    expect(out.ok).toBe(true);
+    expect(d.insertSession).toHaveBeenCalledWith(expect.objectContaining({ mixIns: [["museums"]] }));
+  });
+
+  it("failures log only session_create_failed", async () => {
+    const d = setup({ insertCreator: vi.fn(async () => { throw new Error("museums"); }) });
+    expect(await runSolo(d, ["museums"])).toEqual({ ok: false, error: "failed" });
+    expect(loggedEvents(d)).toEqual(["session_create_failed"]);
+    expect(JSON.stringify(loggedEvents(d))).not.toContain("museums");
+    const d2 = setup({ insertSession: vi.fn(async () => "code_taken" as const) });
+    expect(await runSolo(d2, ["museums"])).toEqual({ ok: false, error: "failed" });
+    expect(loggedEvents(d2)).toEqual(["session_create_failed"]);
+  });
+
+  it("a lone string mixIn is one set", async () => {
+    const d = setup();
+    await runSolo(d, "eat");
+    expect(d.insertSession).toHaveBeenCalledWith(expect.objectContaining({ mixIns: [["eat"]] }));
   });
 });
