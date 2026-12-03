@@ -1,7 +1,7 @@
 # T09: Friend link page
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T08
 Covers: AT10, AT11, AT12, AT13, AT15, AT18 (page); manual M2, M3, M5
@@ -85,3 +85,4 @@ Manual (for the PR): M2, M3, M5 from `plan.md`.
 - `next.config.ts` headers, analytics masking and separation scans (T10).
 
 ## Notes / blocked reason
+Done. Deviations: the page's "didn't" is written `didn&apos;t` (JSX lint), and the matching test asserts that form. The form uses a local busy-ref guard (no account imports). Manual M2, M3, M5 not run (left for the PR). Lint shows 12 pre-existing warnings, no errors.
