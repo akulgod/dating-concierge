@@ -1,7 +1,7 @@
 # T01: Schema: link rows, links, taps and holder functions
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Covers: AT1, AT2, AT3, AT5, AT6, AT7, AT24, AT26, AT27, AT28 (database side)
@@ -174,3 +174,5 @@ Existing test: `supabase/tests/group_profiles.test.sql` exact-columns array beco
 - Friend functions (`check_`/`save_`/`remove_profile_link`) and the purge (T02). Any TypeScript besides the generated types.
 
 ## Notes / blocked reason
+
+No deviations. Constraint name `account_profiles_interests_check` verified. The test uses `no_plan()`. `renew_profile_link` and `stop_profile_link` do not take the account advisory lock (per design). Types regenerated; typecheck passes.
