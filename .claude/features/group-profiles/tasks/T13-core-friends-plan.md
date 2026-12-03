@@ -1,7 +1,7 @@
 # T13: Core Plan for friends selection
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T12
 Covers: AT20, AT21, AT25 (chip ids only), AT30
