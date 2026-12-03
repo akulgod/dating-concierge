@@ -1,6 +1,6 @@
 # Group profiles: saved friends and groups, and planning for them
 
-Status: building <!-- draft → approved (user only) → building → shipped -->
+Status: shipped <!-- draft → approved (user only) → building → shipped -->
 Slug: group-profiles
 Build order: new (GitHub issue #20; supersedes the "#8 group step" item in my-plans *Later*)
 Depends on: accounts (identity, account area, proxy, deletion R30/R33), My interests (the tap-to-pick list of the 6 places chips), bottom-nav (`NAV_ITEMS`, `AppShell`, the BottomNav snapshot, the rule that the nav hides during setup), plan-setup (the setup flow in `src/app/setup`, solo sessions, `createSession`), preferences (picks, per-person curated deck), real-places (the pool build from every person's chips and query, OpenAI ranking labelled person 1 to N).
