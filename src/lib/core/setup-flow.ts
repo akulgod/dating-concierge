@@ -85,7 +85,11 @@ export function setupReducer(s: FlowState, a: FlowAction): FlowState {
 }
 
 export function stepIndicator(step: number, soloOnly = false): string {
-  if (soloOnly) return `${[1, 1, 2, 3, 4][step]} of 4`;
+  if (soloOnly) {
+    const solo = SETUP_STEPS.filter((k) => k !== "who");
+    const at = solo.indexOf(SETUP_STEPS[step] as (typeof solo)[number]);
+    return `${Math.max(at, 0) + 1} of ${solo.length}`;
+  }
   return `${step + 1} of ${SETUP_STEPS.length}`;
 }
 

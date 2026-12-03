@@ -64,19 +64,12 @@ export async function getPickSubmittedAt(participantIds: string[]): Promise<Date
 export async function getPickForBuild(participantId: string): Promise<ParticipantPick | null> {
   const { data, error } = await db()
     .from("picks")
-    .select("categories, matched_ids, created_at, deck")
+    .select("categories, matched_ids, created_at, deck, participants!inner(sessions!inner(mix_in))")
     .eq("participant_id", participantId)
     .maybeSingle();
   if (error) throw new Error("getPickForBuild failed");
   if (!data) return null;
-  const { data: part, error: partErr } = await db().from("participants").select("session_id").eq("id", participantId).maybeSingle();
-  if (partErr) throw new Error("getPickForBuild failed");
-  let mixIn: unknown = null;
-  if (part) {
-    const { data: row, error: sessErr } = await db().from("sessions").select("mix_in").eq("id", part.session_id).maybeSingle();
-    if (sessErr) throw new Error("getPickForBuild failed");
-    mixIn = row?.mix_in ?? null;
-  }
+  const mixIn: unknown = data.participants?.sessions?.mix_in ?? null;
   return {
     categories: data.categories,
     matchedIds: data.matched_ids,
