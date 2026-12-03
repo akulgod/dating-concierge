@@ -8,7 +8,7 @@ Depends on: group-profiles PR 1 and PR 2 (Friends & groups at `/account/profiles
 ## Summary
 On Friends & groups, an account holder can tap **Ask a friend**, type the friend's name, and get a **friend link** to send however they like. The friend opens it with no account, taps the interests they enjoy (the same 6 chips) and saves. That **automatically adds** a friend profile, named as the holder typed it, to the holder's Friends list. While the link is valid the friend can open it again and change their picks, and the profile changes with them. The next **Plan for friends** uses the friend's latest picks.
 
-Proposed v1 deliberately does **not** change a plan that already exists. A session copies chip ids at create and erases them once its deck or pool is decided, so there's nothing to update without linking sessions to profiles (*Privacy & safety review*). Issue #21 holds three features: v1 is the friend link; plans that change after they're made, and links between two accounts, are under *Later* or *Out of scope*.
+v1 deliberately does **not** change a plan that already exists (D2). A session copies chip ids at create and erases them once its deck or pool is decided, so there's nothing to update without linking sessions to profiles (*Privacy & safety review*). Issue #21 holds three features: v1 is the friend link; plans that change after they're made, and links between two accounts, are under *Later* or *Out of scope*.
 
 The issue's premise "matching what the plan screen promises in #4" doesn't hold: the plan screen shows no such promise (plan-swap D1, R13), and this spec keeps it that way.
 
@@ -33,7 +33,7 @@ What goes wrong today: there's no way for a friend to say what they like except 
 - A waiting row in the Friends section until the friend answers; "New link", "Stop link" and Delete on link rows.
 - The friend link page: a tap-to-pick of the 6 places chips, Save, and "Remove my answers". No account, no cookie.
 - Saving from the link creates the friend profile in the holder's account, or replaces its interests on later saves.
-- A "Filled in by them" mark on profiles a friend filled in; the holder can't edit those interests (A4).
+- A "Filled in by them" mark on profiles a friend filled in; the holder can't edit those interests (D3).
 - Plan for friends uses filled profiles exactly like any friend profile (chip ids copied at "Next", as today).
 
 **Out of scope** (this feature)
@@ -48,7 +48,7 @@ What goes wrong today: there's no way for a friend to say what they like except 
 - Free text on the link page (would need its own OpenAI exception).
 
 **Later**
-- Plans that update before they're decided: a Plan for friends session whose creator hasn't submitted picks yet picks up a friend's changed interests. Needs a session-to-profile reference, which the current rules forbid (Q2).
+- Plans that update before they're decided: a Plan for friends session whose creator hasn't submitted picks yet picks up a friend's changed interests. Needs a session-to-profile reference, which the current rules forbid (D2).
 - Re-planning a decided plan from changed interests (new pool, new swipes) and the issue's "replace tiles silently or ask the owner first".
 - Asking a friend to fill in a profile the holder already made by hand.
 - Friend links in invite sessions ("Sam can't swipe, use Sam's link answers").
@@ -68,10 +68,10 @@ What goes wrong today: there's no way for a friend to say what they like except 
 - **R1** A signed-in holder must see an "Ask a friend" button (proposed copy) in the Friends section of Friends & groups. It's not available while selection mode or the setup is open (as Add, group-profiles R17).
 - **R2** Tapping it asks for a name only. The name follows group-profiles R6 exactly (1 to 30 characters after trimming, no control characters, `<`, `>`, `@`, `http`, `www.` or 7+ consecutive digits) and must be unique, ignoring case, among the holder's friend profiles and waiting asks. A refused name saves nothing.
 - **R3** A waiting ask counts toward the 20-friend limit (group-profiles R8). A holder can have at most 5 waiting asks at once. Creating a sixth must be refused with "You can have 5 friends waiting at a time." (proposed copy), with nothing saved.
-- **R4** On success the screen must show the friend link once, with the existing share controls (copy link, and share where the device supports it) and the share text in *Proposed copy*. The link can't be shown again later: the server keeps only a one-way hash of its code (A2). The page title, URL and history never contain the code, the name or a profile id.
-- **R5** A friend link must be `https://<app host>/f/<code>` (A1), where the code is unguessable (at least 12 characters from `[A-Za-z0-9]`, the same generator as session codes), with no query string or fragment. It's valid for **30 days** from when it was made.
+- **R4** On success the screen must show the friend link once, with the existing share controls (copy link, and share where the device supports it) and the share text in *Proposed copy*. The link can't be shown again later: the server keeps only a one-way hash of its code (D4). The page title, URL and history never contain the code, the name or a profile id.
+- **R5** A friend link must be `https://<app host>/f/<code>` (A1), where the code is unguessable (at least 12 characters from `[A-Za-z0-9]`, the same generator as session codes), with no query string or fragment. It's valid for **30 days** from when it was made (D4).
 - **R6** Until the friend first saves, the Friends section must list the ask as a row "<name> · Waiting for their answers" (proposed copy) in the usual name order. A waiting row offers "New link" and Delete only. It isn't selectable in Plan for friends.
-- **R7** Once the friend has saved, the row is an ordinary friend profile showing "<name> · <interest labels> · Filled in by them" (proposed copy). It offers rename (the R2 name rules), "New link" while no link is valid, "Stop link" while one is valid, and Delete. The holder cannot change its interests (A4).
+- **R7** Once the friend has saved, the row is an ordinary friend profile showing "<name> · <interest labels> · Filled in by them" (proposed copy). It offers rename (the R2 name rules), "New link" while no link is valid, "Stop link" while one is valid, and Delete. The holder cannot change its interests (D3).
 - **R8** "New link" must make a new friend link (R4, R5) and end any earlier link for that row at once. "Stop link" must end the link at once; the profile and its interests stay. Delete (group-profiles R10 confirmation) removes the row and ends its link.
 - **R9** The holder must never see when, how often or from where the friend opened or saved the link. The only signs are the row changing from waiting to filled, and its interests.
 
@@ -89,7 +89,7 @@ What goes wrong today: there's no way for a friend to say what they like except 
   The page then shows "Thanks, your picks are saved. You can change them with this link until <date>." (proposed copy; the link's expiry date, no time).
 - **R12** A save with 0 chips, more than 6, a duplicate or an unknown id must be refused, with nothing changed and "Pick at least one." shown for 0.
 - **R13** A link accepts at most **10 saves and removals per hour**. Past that, the page shows "Too many tries. Try again later." (proposed copy) and nothing changes.
-- **R14** "Remove my answers", after a confirmation ("Remove your answers? Your friend's list will no longer include them, and this link will stop working."; proposed copy), must delete the friend profile (or the waiting ask) from the holder's account and end the link, in one operation (A6). The page then shows "Your answers are removed." (proposed copy).
+- **R14** "Remove my answers", after a confirmation ("Remove your answers? Your friend's list will no longer include them, and this link will stop working."; proposed copy), must delete the friend profile (or the waiting ask) from the holder's account and end the link, in one operation (D5). The page then shows "Your answers are removed." (proposed copy).
 - **R15** An unknown, malformed, expired, stopped or replaced code, or a link whose profile or account was deleted, must show one and the same screen, "This link doesn't work any more. Ask your friend for a new one." (proposed copy), with the same status and response shape. A save or removal posted with such a code changes nothing and shows that same screen.
 - **R16** The link page and its actions must never read the account sign-in (the `acct*` cookies don't reach `/f/…`) or any session cookie, never set a cookie, and never create or touch a session. Responses are `private, no-store` and the page asks not to be indexed.
 
@@ -136,7 +136,7 @@ Not collected: the friend's name typed by the friend, contact details, account, 
 
 **The issue's "plans update" half, and why v1 doesn't do it:**
 - A Plan for friends session stores unnamed chip-id sets and erases them when the deck or pool is decided (`set_participant_deck`, `decide_pool_*`). Changing a session afterwards would require a session to know which profile each set came from. That is a session-to-account reference that accounts R3 and group-profiles R14, R19 and the separation scans forbid.
-- Changing a decided plan would also mean a new deck or pool after the creator has swiped, new Google and OpenAI calls, and results that change after they're final (principle 3's spirit). That's a separate feature with its own privacy review (Q2).
+- Changing a decided plan would also mean a new deck or pool after the creator has swiped, new Google and OpenAI calls, and results that change after they're final (principle 3's spirit). That's a separate feature with its own privacy review (D2; *Later*).
 
 **Before-leaving-beta legal review list (additions):**
 - Collecting a non-account holder's interests through a link, with notice on the page as the only consent.
@@ -149,7 +149,7 @@ Abuse scenarios considered:
 - **Forwarded link:** whoever holds it can overwrite or remove the friend's picks. They see no name and no earlier picks (R10, A5), so a forwarded link leaks nothing about the friend. Accepted: the harm is a wrong or missing friend profile in the holder's list.
 - **Stranger posing as a friend:** someone could send a link to a person they barely know to learn 6 interests. The page warns that the sender sees the picks (R10). Accepted.
 - **Harassment through repeated links:** the app sends nothing; the holder must send each link themselves. At most 5 waiting at once (R3). A friend can ignore it.
-- **Retaliation after removal:** when a friend removes their answers, the row disappears from the holder's list, so the holder can infer it. Accepted; the alternative (keeping a ghost row) keeps data the friend asked to remove.
+- **Retaliation after removal:** when a friend removes their answers, the row disappears from the holder's list, so the holder can infer it. Accepted (D5); the alternative (keeping a ghost row) keeps data the friend asked to remove.
 - **Enumerating links or accounts:** codes are unguessable and stored hashed; every failure gives the same screen (R15); another account's rows answer "not found" (R23).
 - **Locating someone:** no location is collected. Vercel's platform logs hold IP addresses for every request, as for session links.
 - **Name injection or a name leaking:** the holder-typed name follows group-profiles R6 and is never shown on the link page (R10).
@@ -236,41 +236,12 @@ Abuse scenarios considered:
 
 ## Assumptions
 - **A1:** The link page lives at `/f/<code>`, outside `/s` and `/account`, so neither session nor sign-in cookies reach it. A path choice, not put to the user.
-- **A2:** The link is shown once and stored only hashed, like save and move codes. Losing it means "New link". (Q4)
 - **A3:** v1 links only new friends made through "Ask a friend", not existing hand-made profiles or group profiles. Keeps one owner of each profile's interests.
-- **A4:** A link-filled profile's interests belong to the friend: the holder can rename or delete it but not change its interests, even after the link ends. (Q3)
-- **A5:** The link page never pre-selects earlier picks and never shows the name, so a forwarded link leaks nothing. The friend re-taps their picks each time. (Q3)
-- **A6:** "Remove my answers" deletes the whole row from the holder's list rather than leaving an empty or ghost row. (Q5)
-- **A7:** The friend needs no account and the page sets no cookie; the link itself is the only key. (Q1)
-- **A8:** v1 never changes a plan that already exists; "updates" means the next Plan for friends uses the latest picks. (Q2)
+- **A5:** The link page never pre-selects earlier picks and never shows the name, so a forwarded link leaks nothing. The friend re-taps their picks each time. Not settled by D3, which covers only what the holder sees.
 
 ## Open questions
-Asked one at a time, most scope-defining first.
-
-1. **How does a friend give their interests?** The issue says "creates an interests profile through a shared link"; that could mean a no-account page or the friend's own account.
-   - a) **(Recommended)** A link page with no account: the friend taps chips, and that becomes a friend profile in your list. Smallest, works for anyone, and keeps accounts never linked to each other. The friend can't reuse their answers across different holders.
-   - b) The friend signs in (Google) and their My interests is linked to your Friends list and kept in sync. Reuses My interests but breaks accounts R4 (accounts linked to each other), only works for Google testers while the OAuth app is in Testing mode, and is a much bigger spec.
-   - c) Guests who join one of your sessions are added to your friends from their picks. Breaks accounts R3 (sessions never reference accounts) and the guests' expectation that picks vanish with the session.
-
-2. **What does "the plan updates when they change their interests" mean for v1?**
-   - a) **(Recommended)** Only future plans: your next Plan for friends uses their latest picks; a plan already made never changes. Needs no session changes and keeps sessions free of any profile link. The issue's "replace silently or ask first" doesn't arise yet.
-   - b) Plans not yet decided pick up changes (before you submit your own picks). Needs each session to remember which profile each set came from, a new session-to-account link that today's rules forbid, for a window that is usually a few minutes.
-   - c) Decided plans re-plan: a new pool or deck and new results when a friend changes. Changes results after they're final, re-runs Google and OpenAI, and needs the "silently or ask first" decision. A separate feature.
-
-3. **What can you see of a friend's answers?** (Also decides whether you can edit them.)
-   - a) **(Recommended)** You see their picks on the row, marked "Filled in by them", and can't edit them; the page tells the friend you'll see them. Simple, honest, and you can still check the plan makes sense.
-   - b) You see their picks and can edit them too (your edit and their next save both win in turn). Flexible, but the friend's answer can be silently overruled.
-   - c) Their picks are hidden from you and used only inside Plan for friends. More private, but you can't tell why a plan came out as it did, and the friend's data is still in your account.
-
-4. **How long does a friend link work?**
-   - a) **(Recommended)** 30 days, re-usable for changes in that time, shown once; you can make a new one or stop it at any time. Long enough to update, short enough that old links in chats die.
-   - b) One save only, then the link dies. Simplest and safest, but the friend can never update, which is half of the issue.
-   - c) Until you delete the profile or stop the link. Most convenient, but a link sitting in a group chat keeps working indefinitely for anyone who finds it.
-
-5. **What can the friend take back?**
-   - a) **(Recommended)** "Remove my answers" on the link page deletes the friend from your list and ends the link. Gives the friend a real erasure route (on the legal review list), at the cost that you can tell they removed it.
-   - b) "Remove my answers" clears only the picks, and the row goes back to "Waiting". Hides the removal a little, but keeps a named row the friend asked to be rid of.
-   - c) No removal; the friend asks you to delete it. Simplest, but the friend has no direct control over data about them.
+None. A1, A3 and A5 are product calls the user can still override when approving the spec.
 
 ## History
 - 2026-12-03 draft written (GitHub issue #21; v1 = friend link only, sessions unchanged)
+- 2026-12-03 revised with the user's answers (recommended option each time): D1 no-account link page, D2 future plans only, D3 picks visible to the holder and read-only, D4 30-day reusable link with New link / Stop link, D5 Remove my answers deletes the profile and ends the link. Old A2, A4, A6, A7 and A8 became decisions; A1, A3 and A5 kept (numbers unchanged). No open questions.
