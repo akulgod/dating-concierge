@@ -622,6 +622,7 @@ export type Database = {
           session_id: string;
         }[];
       };
+      check_profile_link: { Args: { p_code_hash: string }; Returns: boolean };
       create_account_profile: {
         Args: {
           p_interests: string[];
@@ -671,6 +672,7 @@ export type Database = {
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
       purge_old_password_attempts: { Args: Record<PropertyKey, never>; Returns: number };
       purge_plan_handoffs: { Args: Record<PropertyKey, never>; Returns: number };
+      purge_profile_links: { Args: Record<PropertyKey, never>; Returns: number };
       record_plan_matches: {
         Args: { p_ids: string[]; p_kinds: string[]; p_session: string; p_source: string };
         Returns: number;
@@ -686,6 +688,7 @@ export type Database = {
         Args: { p_caller_hash: string; p_code_hash: string; p_new_hash: string; p_session: string };
         Returns: string;
       };
+      remove_profile_link: { Args: { p_code_hash: string }; Returns: string };
       rename_account_profile: {
         Args: { p_id: string; p_name: string; p_name_key: string; p_user: string };
         Returns: string;
@@ -693,6 +696,13 @@ export type Database = {
       renew_profile_link: {
         Args: { p_code_hash: string; p_id: string; p_user: string };
         Returns: string;
+      };
+      save_profile_link: {
+        Args: { p_code_hash: string; p_interests: string[] };
+        Returns: {
+          outcome: string;
+          valid_until: string;
+        }[];
       };
       set_account_interests: {
         Args: { p_interests: string[]; p_user: string };

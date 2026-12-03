@@ -1,7 +1,7 @@
 # T02: Schema: friend functions, purge and cleanup
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
 Covers: AT6, AT7, AT11, AT12, AT14, AT15, AT16, AT17, AT18, AT24, AT25, AT26, AT28 (database side)

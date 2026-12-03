@@ -1,7 +1,8 @@
 // In order: erases stored free text and place queries of expired sessions, erases area bounds
 // older than 29 days, deletes sessions that expired more than a day ago (cascades to participants,
 // picks, pool cards and swipes) and purges llm-call-log rows older than 30 days,
-// then purges password-attempt rows older than 15 minutes and expired plan hand-off codes and taps. It never touches `auth`.
+// then purges password-attempt rows older than 15 minutes and expired plan hand-off codes and taps,
+// then expired friend links and their hour-old tap rows. It never touches `auth`.
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -63,6 +64,14 @@ if (handoffsError) {
   failed = true;
 } else {
   console.log(`Deleted ${handoffsPurged} expired plan hand-off row(s).`);
+}
+
+const { data: linksPurged, error: linksError } = await db.rpc("purge_profile_links");
+if (linksError) {
+  console.error(`Friend link purge failed: ${linksError.message}`);
+  failed = true;
+} else {
+  console.log(`Deleted ${linksPurged} expired friend link and hour-old link tap row(s).`);
 }
 
 if (failed) process.exit(1);

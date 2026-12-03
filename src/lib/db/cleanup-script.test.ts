@@ -13,6 +13,10 @@ describe("db-cleanup script", () => {
     expect(script).toContain("purge_plan_handoffs");
   });
 
+  it("purges expired friend links and their taps", () => {
+    expect(script).toContain("purge_profile_links");
+  });
+
   it("AT40: never deletes accounts", () => {
     for (const bad of ["auth.admin", "deleteUser", "auth.users", 'schema("auth")', ".schema('auth')"]) {
       expect(script).not.toContain(bad);
