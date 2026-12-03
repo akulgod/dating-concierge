@@ -1,7 +1,7 @@
 # T17: Picks screen count line
 
 Feature: group-profiles
-Status: todo
+Status: done
 Model: sonnet
 Depends on: T11
 Covers: AT24 (the line), AT28 (gone once erased), AT29/AT34 (nothing else on session screens)
@@ -49,3 +49,4 @@ Manual (for the PR): M11 (the line on a Plan for friends session's picks screen)
 - Any other view. Reading the sets anywhere but the deck and pool builders.
 
 ## Notes / blocked reason
+No deviations. No SessionRow fakes needed mixInCount (typecheck clean).

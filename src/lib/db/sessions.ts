@@ -1,4 +1,5 @@
 import "server-only";
+import { storedMixIns } from "@/lib/core/mix-in";
 import { CHIP_SETS, type ChipSet } from "@/lib/core/places";
 import { OCCASIONS, TIME_BLOCKS, type StoredSetup } from "@/lib/core/setup";
 import type { PoolStatus } from "@/lib/core/pool-state";
@@ -18,6 +19,8 @@ export type SessionRow = {
   areaText: string | null;
   poolStatus: PoolStatus | null;
   groupSize: number;
+  /** How many unnamed interest sets the session still carries; never the sets. */
+  mixInCount: number;
   /** null for a pre-deploy session. */
   setup: StoredSetup | null;
 };
@@ -41,7 +44,7 @@ function toParticipant(row: {
 }
 
 const SESSION_COLUMNS =
-  "id, code, deck, expires_at, chip_set, area_text, pool_status, group_size, occasion, time_block, time_start, time_end, plan_day";
+  "id, code, deck, expires_at, chip_set, area_text, pool_status, group_size, occasion, time_block, time_start, time_end, plan_day, mix_in";
 
 export async function getSessionByCode(code: string): Promise<SessionRow | null> {
   const { data, error } = await db().from("sessions").select(SESSION_COLUMNS).eq("code", code).maybeSingle();
@@ -65,7 +68,7 @@ export async function getSeatSessionId(participantId: string): Promise<string | 
 function toSessionRow(data: Pick<
     Database["public"]["Tables"]["sessions"]["Row"],
     | "id" | "code" | "deck" | "expires_at" | "chip_set" | "area_text" | "pool_status" | "group_size"
-    | "occasion" | "time_block" | "time_start" | "time_end" | "plan_day"
+    | "occasion" | "time_block" | "time_start" | "time_end" | "plan_day" | "mix_in"
   >): SessionRow {
   const chipSet = CHIP_SETS.find((c) => c === data.chip_set);
   if (!chipSet) throw new Error("unknown chip_set");
@@ -96,6 +99,7 @@ function toSessionRow(data: Pick<
     areaText: data.area_text,
     poolStatus,
     groupSize: data.group_size,
+    mixInCount: storedMixIns(data.mix_in).length,
     setup,
   };
 }

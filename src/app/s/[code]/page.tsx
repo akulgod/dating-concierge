@@ -88,7 +88,7 @@ async function SessionScreen({
     case "share":
       return withSummary(<ShareView code={code} sharedDeck={state.session.deck !== null} area={state.area} group={kind === "group"} />);
     case "picks":
-      return withSummary(<PicksView code={code} chipSet={state.chipSet} area={state.area} />);
+      return withSummary(<PicksView code={code} chipSet={state.chipSet} area={state.area} mixInCount={state.session.mixInCount} />);
     case "waiting_picks":
       return withSummary(<WaitingPicksView />);
     case "waiting_pool":

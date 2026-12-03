@@ -27,7 +27,7 @@ const PLACES_CHIPS_UI: readonly { id: PlacesChipId; emoji: string; label: string
   { id: "museums", emoji: "🖼️", label: "Museums" },
 ];
 
-export function PicksForm({ code, chipSet }: { code: string; chipSet: ChipSet }) {
+export function PicksForm({ code, chipSet, mixInCount }: { code: string; chipSet: ChipSet; mixInCount: number }) {
   const chips: readonly { id: string; emoji: string; label: string }[] = chipSet === "places" ? PLACES_CHIPS_UI : CHIPS;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Controlled, so React's post-action form reset doesn't wipe the text after an error.
@@ -46,6 +46,13 @@ export function PicksForm({ code, chipSet }: { code: string; chipSet: ChipSet })
 
   return (
     <form action={formAction} className="flex w-full flex-col gap-6">
+      {mixInCount > 0 && (
+        <p className="text-body text-ink-muted">
+          {mixInCount === 1
+            ? "We'll mix in the interests of 1 saved friend or group."
+            : `We'll mix in the interests of ${mixInCount} saved friends and groups.`}
+        </p>
+      )}
       <div role="group" aria-label="Categories" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {chips.map(({ id, emoji, label }) => (
           <PickTile
