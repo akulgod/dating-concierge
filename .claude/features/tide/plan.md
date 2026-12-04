@@ -266,8 +266,8 @@ None. No dependency, env var, job, service, quota or dashboard step. Deploy is m
 ### Command checks (run on the finished branch; record the output in the PR)
 - **M-BUILD (AT10)**, after `npm run build`:
   1. `grep -rlE "fonts\.(googleapis|gstatic)\.com" .next/static .next/server/app`. Expected: no output.
-  2. `grep -ohE "@font-face\{[^}]*\}" .next/static/css/*.css | grep -oE "url\([^)]*\)" | grep -v "/_next/static/media/"`. Expected: no output. Fallback faces use `local()` and are allowed.
-  3. `grep -ohE "font-family:[^;}]*" .next/static/css/*.css | sort -u`. Expected: Figtree faces (and Figtree's fallback), and no `Bricolage`.
+  2. `grep -ohE "@font-face\{[^}]*\}" .next/static/chunks/*.css | grep -oE "url\([^)]*\)" | grep -vE "\((\.\./media/|/_next/static/media/)"`. Expected: no output (Turbopack writes CSS to `.next/static/chunks/` and self-hosted font urls are relative `../media/…`). Fallback faces use `local()` and are allowed.
+  3. `grep -ohE "font-family:[^;}]*" .next/static/chunks/*.css | sort -u`. Expected: Figtree faces (and Figtree's fallback), and no `Bricolage`.
 - **M-DIFF (AT11):**
   1. `git diff --name-only main...HEAD | grep -E '^(src/lib/|supabase/|scripts/|\.github/)|(^|/)actions\.ts$|/route\.ts$|session-view\.ts$|^next\.config\.ts$|^package(-lock)?\.json$|^\.env\.example$'`. Expected: no output.
   2. `git diff --name-only --diff-filter=M main...HEAD -- '*.test.ts'`. Expected: exactly `src/app/design-tokens.test.ts`, `src/app/design-system-scan.test.ts`, `src/app/s/[code]/views/swipe-deck-constants.test.ts`, `src/app/s/[code]/views/match-popup-copy.test.ts`, `src/app/shell/landing-shell.test.ts`, `src/app/shell/shell-pages.test.ts` and `src/app/shell/shell-scan.test.ts`.
