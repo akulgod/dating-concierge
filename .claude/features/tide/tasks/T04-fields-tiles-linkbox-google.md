@@ -1,7 +1,7 @@
 # T04: Fields, pick tiles, LinkBox and the Google button
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02 (the AT9 test compares with the primary Button's height)
 Parallel group: C (with T03; separate worktrees only)
@@ -72,11 +72,11 @@ Manual (PR):
 - M1 state 4: share before and after "Copied!", and with copy failed.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes
-- [ ] `npm run build` passes
-- [ ] One commit: `T04: Fields, pick tiles, LinkBox and the Google button`
-- [ ] `Status:` set to `done`
+- [x] `npm run check` passes
+- [x] `npm test` passes
+- [x] `npm run build` passes
+- [x] One commit: `T04: Fields, pick tiles, LinkBox and the Google button`
+- [x] `Status:` set to `done`
 
 ## Out of scope
 - The time `<select>`s in `when-step.tsx` (T10).

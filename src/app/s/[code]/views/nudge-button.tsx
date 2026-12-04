@@ -70,7 +70,7 @@ export function NudgeButton({
           </p>
           <p
             data-testid="nudge-link"
-            className="min-h-12 w-full select-all break-all rounded-md bg-surface-sunken px-4 py-3 text-body-sm text-ink"
+            className="min-h-12 w-full select-all break-all rounded-md bg-surface-sunken p-4 text-body-sm text-ink"
           >
             {url}
           </p>

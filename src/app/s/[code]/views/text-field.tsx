@@ -18,7 +18,7 @@ export function TextField({
         id={id}
         aria-describedby={help ? `${id}-help` : undefined}
         {...rest}
-        className="min-h-12 w-full resize-y rounded-md border-2 border-line-strong bg-surface-raised px-4 py-3 text-body text-ink placeholder:text-ink-muted focus:border-ink disabled:opacity-50"
+        className="min-h-26 w-full resize-y rounded-md border-[1.5px] border-line-strong bg-surface-raised p-4 text-body text-ink placeholder:text-ink-muted transition-colors duration-(--dur-instant) ease-out focus:border-ink disabled:opacity-60"
       />
       {help && (
         <p id={`${id}-help`} className="text-body-sm text-ink-muted">
@@ -53,7 +53,7 @@ export function TextInput({
           aria-describedby={describedBy || undefined}
           aria-invalid={error ? true : undefined}
           {...rest}
-          className="min-h-12 w-full rounded-md border-2 border-line-strong bg-surface-raised px-4 py-3 text-body text-ink placeholder:text-ink-muted focus:border-ink disabled:opacity-50"
+          className="min-h-12 w-full rounded-pill border-[1.5px] border-line-strong bg-surface-raised px-5 py-3 text-body text-ink placeholder:text-ink-muted transition-colors duration-(--dur-instant) ease-out focus:border-ink disabled:opacity-60"
         />
         {below}
       </div>
@@ -94,7 +94,7 @@ export function PasswordInput({
           aria-describedby={describedBy || undefined}
           aria-invalid={error ? true : undefined}
           {...rest}
-          className="min-h-12 w-full rounded-md border-2 border-line-strong bg-surface-raised px-4 py-3 text-body text-ink placeholder:text-ink-muted focus:border-ink disabled:opacity-50"
+          className="min-h-12 w-full rounded-pill border-[1.5px] border-line-strong bg-surface-raised px-5 py-3 text-body text-ink placeholder:text-ink-muted transition-colors duration-(--dur-instant) ease-out focus:border-ink disabled:opacity-60"
         />
       </div>
       {help && (
