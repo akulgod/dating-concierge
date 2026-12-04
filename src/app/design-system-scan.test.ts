@@ -11,6 +11,8 @@ const FADED_TEXT = /(?<![\w-])text-[a-z][\w-]*\/\d+/;
 const DARK_VARIANT = /(?<![\w-])dark:/;
 const HEX = /(?<![&\w])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w])/i;
 const COLOR_FN = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color-mix)\(/i;
+const TOKEN_MIX =
+  /color-mix\(in (?:oklch|oklab|srgb), var\(--color-[\w-]+\)(?: \d+%)?, var\(--color-[\w-]+\)(?: \d+%)?\)/g;
 const TOKEN_DEF_LINE = /^\s*--(?:color|shadow)-[\w-]+\s*:/;
 const FONTS = /Arial|Geist|fonts\.googleapis\.com|fonts\.gstatic\.com/;
 const BUNDLE = /bundle\.(?:css|js)\b|reference\/components|(?<![\w-])sio-/;
@@ -33,13 +35,16 @@ const srcFiles = list(srcDir);
 function findings(
   files: { rel: string; text: string }[],
   re: RegExp,
-  opts: { skipLine?: (line: string, rel: string) => boolean } = {},
+  opts: {
+    skipLine?: (line: string, rel: string) => boolean;
+    transform?: (line: string) => string;
+  } = {},
 ): string[] {
   const out: string[] = [];
   for (const f of files) {
     f.text.split("\n").forEach((line, i) => {
       if (opts.skipLine?.(line, f.rel)) return;
-      const m = new RegExp(re.source, re.flags).exec(line);
+      const m = new RegExp(re.source, re.flags).exec(opts.transform ? opts.transform(line) : line);
       if (m) out.push(`${f.rel}:${i + 1}: ${m[0]}`);
     });
   }
@@ -101,6 +106,19 @@ describe("design-system source scan", () => {
     expect("  background-color: #fff;").not.toMatch(TOKEN_DEF_LINE);
   });
 
+  it("a colour mix of tokens is allowed, any other mix is still flagged", () => {
+    const strip = (s: string) => s.replace(TOKEN_MIX, "");
+    const ok = "color-mix(in oklch, var(--color-cat-food-from) 55%, var(--color-cat-food-to))";
+    expect(strip(ok)).not.toMatch(COLOR_FN);
+    for (const bad of [
+      "color-mix(in oklch, var(--color-brand) 50%, white)",
+      "color-mix(in oklch, #fff 50%, var(--color-brand))",
+      "color-mix(in oklch, var(--art-from) 55%, var(--color-cat-food-to))",
+    ]) {
+      expect(strip(bad), bad).toMatch(COLOR_FN);
+    }
+  });
+
   it("AT2: no named-palette colours in src/app", () => {
     expect(findings(appFiles, PALETTE)).toEqual([]);
   });
@@ -118,8 +136,9 @@ describe("design-system source scan", () => {
   it("AT2: no colour literals outside token definitions", () => {
     const skipLine = (line: string, rel: string) =>
       rel.endsWith(".css") && TOKEN_DEF_LINE.test(line);
-    expect(findings(appFiles, HEX, { skipLine })).toEqual([]);
-    expect(findings(appFiles, COLOR_FN, { skipLine })).toEqual([]);
+    const transform = (line: string) => line.replace(TOKEN_MIX, "");
+    expect(findings(appFiles, HEX, { skipLine, transform })).toEqual([]);
+    expect(findings(appFiles, COLOR_FN, { skipLine, transform })).toEqual([]);
   });
 
   it("AT2/R5: no Arial, Geist or Google Fonts hosts", () => {

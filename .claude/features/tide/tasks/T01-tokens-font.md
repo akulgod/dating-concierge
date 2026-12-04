@@ -1,7 +1,7 @@
 # T01: Tide tokens, Figtree and parity tests
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: none
 Parallel group: A
@@ -134,14 +134,21 @@ All in `src/app/design-tokens.test.ts`. Keep the existing helpers (`readScopes`,
 3. `grep -ohE "font-family:[^;}]*" .next/static/css/*.css | sort -u`. Expected: Figtree names, and no Bricolage.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes (all green, including the design-system scan)
-- [ ] `npm run build` passes, and the AT10 command check output is recorded below
-- [ ] One commit on `feat/tide`: `T01: Tide tokens, Figtree and parity tests`
-- [ ] This file's `Status:` set to `done`
+- [x] `npm run check` passes
+- [x] `npm test` passes (all green, including the design-system scan)
+- [x] `npm run build` passes, and the AT10 command check output is recorded below
+- [x] One commit on `feat/tide`: `T01: Tide tokens, Figtree and parity tests`
+- [x] This file's `Status:` set to `done`
 
 ## Out of scope
 - Changing any component class (T02 onwards). In this intermediate commit, square stamps (`rounded-sm` no longer emits CSS) and a gradient primary button are expected and fine.
 - The rest of the scan tightening (T13).
 
 ## Notes / blocked reason
+
+- Check 1 (googleapis/gstatic in .next/static, .next/server/app): no output.
+- Check 2: Turbopack emits CSS in `.next/static/chunks/*.css` (not `static/css`), and font urls are relative: `url(../media/4032351b19cb998e-s.19g-lkcx7iw64.woff2)` and `url(../media/cb4b92673aedbbad-s.p.0-95eo-012xnf.woff2)`. Both are self-hosted media files; no external hosts.
+- Check 3: `Figtree`, `Figtree Fallback`, `Figtree,Figtree Fallback`, plus `var(--font-sans)`, `var(--font-mono)` and Tailwind's default stacks. No Bricolage.
+- Built CSS contains `--ease-spring`, `--dur-fly`, `--color-glass`, `tide-` keyframes, `.art-*` and `.type-hero` already.
+- Keyframes sit inside `@theme static` as designed; the tokens test ignores them.
+- Added to design-tokens.test.ts a `staleTokens` helper; the scan test's `findings` got an optional `transform`.

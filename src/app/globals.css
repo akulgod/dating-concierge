@@ -1,69 +1,78 @@
 @import "tailwindcss";
 
+@custom-variant reduce-transparency (@media (prefers-reduced-transparency: reduce));
+@custom-variant tall (@media (min-height: 800px));
+
 /* Design tokens from .claude/features/design-system/reference/tokens.json.
    design-tokens.test.ts checks every value. Change a token there first. */
 @theme static {
   --color-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
+  --blur-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
 
-  --font-sans: var(--font-bricolage), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-rounded, system-ui, sans-serif;
 
-  --color-surface: #fffaf7;
+  --color-surface: #f3f6fb;
   --color-surface-raised: #ffffff;
-  --color-surface-sunken: #f5ede8;
-  --color-ink: #1c1512;
-  --color-ink-muted: #6e6059;
-  --color-line: #e8ddd6;
-  --color-line-strong: #9c8d85;
-  --color-brand: oklch(58% 0.24 4);
-  --color-brand-end: oklch(59% 0.2 36);
+  --color-surface-sunken: #e8edf5;
+  --color-glass: #ffffffdb;
+  --color-ink: #0e1526;
+  --color-ink-muted: #525d75;
+  --color-line: #dbe2ee;
+  --color-line-strong: #7b869c;
+  --color-brand: oklch(50% 0.2 262);
+  --color-brand-end: oklch(56% 0.19 32);
   --color-on-brand: #ffffff;
   --color-focus: var(--color-brand);
-  --color-like: oklch(55% 0.14 162);
+  --color-like: oklch(53% 0.13 155);
   --color-pass: var(--color-ink-muted);
+  --color-danger: oklch(52% 0.2 27);
   --color-attribution: #5e5e5e;
   /* Sign in with Google button only; see GoogleSignInButton.md */
   --color-google-fill: #ffffff;
   --color-google-stroke: #747775;
   --color-google-text: #1f1f1f;
-  --color-danger: oklch(57.7% 0.245 27.325);
-  --color-cat-food-from: oklch(75% 0.183 55.934);
-  --color-cat-food-to: oklch(65.6% 0.241 354.308);
-  --color-cat-entertainment-from: oklch(60.6% 0.25 292.717);
-  --color-cat-entertainment-to: oklch(66.7% 0.295 322.15);
-  --color-cat-active-from: oklch(84.1% 0.238 128.85);
-  --color-cat-active-to: oklch(69.6% 0.17 162.48);
-  --color-cat-outdoors-from: oklch(74.6% 0.16 232.661);
-  --color-cat-outdoors-to: oklch(70.4% 0.14 182.503);
-  --color-cat-culture-from: oklch(58.5% 0.233 277.117);
-  --color-cat-culture-to: oklch(74.6% 0.16 232.661);
-  --color-cat-chill-from: oklch(87.9% 0.169 91.605);
-  --color-cat-chill-to: oklch(71.2% 0.194 13.428);
+  --color-cat-food-from: oklch(86% 0.11 75);
+  --color-cat-food-to: oklch(68% 0.17 22);
+  --color-cat-entertainment-from: oklch(76% 0.13 305);
+  --color-cat-entertainment-to: oklch(56% 0.18 268);
+  --color-cat-active-from: oklch(90% 0.13 128);
+  --color-cat-active-to: oklch(70% 0.12 185);
+  --color-cat-outdoors-from: oklch(85% 0.1 205);
+  --color-cat-outdoors-to: oklch(62% 0.13 245);
+  --color-cat-culture-from: oklch(82% 0.09 340);
+  --color-cat-culture-to: oklch(57% 0.15 292);
+  --color-cat-chill-from: oklch(93% 0.1 95);
+  --color-cat-chill-to: oklch(76% 0.12 48);
+  --color-cat-neutral-from: #dfe5ef;
+  --color-cat-neutral-to: #c3cde0;
 
-  --radius-sm: 8px;
-  --radius-tile: 12px;
-  --radius-md: 16px;
-  --radius-card: 24px;
+  --radius-tile: 18px;
+  --radius-md: 24px;
+  --radius-card: 32px;
   --radius-pill: 9999px;
 
-  --text-display: 44px;
+  --text-display: 42px;
   --text-display--line-height: 44px;
   --text-display--font-weight: 800;
-  --text-display--letter-spacing: -0.02em;
+  --text-display--letter-spacing: -0.03em;
   --text-title: 28px;
   --text-title--line-height: 32px;
-  --text-title--font-weight: 800;
-  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 750;
+  --text-title--letter-spacing: -0.02em;
   --text-card-title: 26px;
   --text-card-title--line-height: 30px;
   --text-card-title--font-weight: 700;
-  --text-stamp: 28px;
-  --text-stamp--line-height: 28px;
+  --text-card-title--letter-spacing: -0.015em;
+  --text-stamp: 22px;
+  --text-stamp--line-height: 26px;
   --text-stamp--font-weight: 800;
-  --text-stamp--letter-spacing: 0.04em;
+  --text-stamp--letter-spacing: 0.05em;
   --text-body: 17px;
-  --text-body--line-height: 24px;
+  --text-body--line-height: 26px;
   --text-body--font-weight: 400;
   --text-body-sm: 14px;
   --text-body-sm--line-height: 20px;
@@ -71,41 +80,145 @@
   --text-row-title: 17px;
   --text-row-title--line-height: 22px;
   --text-row-title--font-weight: 700;
-  --text-button: 19px;
+  --text-button: 18px;
   --text-button--line-height: 24px;
   --text-button--font-weight: 700;
   --text-caption: 13px;
   --text-caption--line-height: 18px;
   --text-caption--font-weight: 600;
+
+  --blur-glass: 20px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --default-transition-duration: var(--dur-instant);
+  --default-transition-timing-function: var(--ease-out);
+
+  --animate-morph: tide-morph var(--dur-morph) var(--ease-in-out) infinite alternate;
+  --animate-mark-in: tide-mark-in var(--dur-reveal) var(--ease-spring) both;
+  --animate-rise: tide-rise var(--dur-reveal) var(--ease-spring) both;
+
+  @keyframes tide-morph {
+    0% { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; transform: rotate(0deg); }
+    50% { border-radius: 60% 40% 38% 62% / 55% 62% 38% 45%; }
+    100% { border-radius: 38% 62% 55% 45% / 40% 52% 48% 60%; transform: rotate(40deg); }
+  }
+  @keyframes tide-mark-in { from { transform: scale(0.6); opacity: 0.4; } }
+  @keyframes tide-rise { from { transform: translateY(12px); opacity: 0.4; } }
 }
 
 /* Shadows live outside @theme: Tailwind bakes @theme shadow values into the
-   utility, so a dark override would not apply. Use shadow-(--shadow-card). */
+   utility, so a dark override would not apply. Use shadow-(--shadow-card).
+   Sizes stay out of `@theme`: Tailwind would read `--size-*` as the `size-*` utility namespace. */
 :root {
-  --shadow-card: 0 20px 25px -5px rgba(28, 21, 18, 0.12), 0 8px 10px -6px rgba(28, 21, 18, 0.10);
-  --shadow-button: 0 10px 15px -3px rgba(28, 21, 18, 0.12), 0 4px 6px -4px rgba(28, 21, 18, 0.10);
+  --shadow-card: 0 26px 50px -18px rgba(25, 87, 210, 0.26), 0 2px 6px rgba(25, 87, 210, 0.06), inset 0 0 0 1px rgba(14, 21, 38, 0.04);
+  --shadow-float: 0 14px 30px -12px rgba(25, 87, 210, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+  --shadow-button: 0 12px 28px -12px rgba(25, 87, 210, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+  --dur-instant: 120ms;
+  --dur-press: 280ms;
+  --dur-fly: 260ms;
+  --dur-settle: 560ms;
+  --dur-reveal: 720ms;
+  --dur-morph: 9000ms;
+
+  --size-tap: 48px;
+  --size-button: 58px;
+  --size-action: 68px;
+  --size-column: 400px;
+  --size-deck: 500px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: #14100e;
-    --color-surface-raised: #211b18;
-    --color-surface-sunken: #2a231f;
-    --color-ink: #f8f1ec;
-    --color-ink-muted: #b9aba3;
-    --color-line: #3a302b;
-    --color-line-strong: #7d6f68;
-    --color-focus: oklch(72% 0.2 4);
-    --color-like: oklch(72% 0.15 162);
+    --color-surface: #0b1020;
+    --color-surface-raised: #151b2d;
+    --color-surface-sunken: #1e2539;
+    --color-glass: #151b2ddb;
+    --color-ink: #eef2fa;
+    --color-ink-muted: #a2acc1;
+    --color-line: #2a3247;
+    --color-line-strong: #6e7992;
+    --color-brand: oklch(55% 0.2 262);
+    --color-focus: oklch(76% 0.13 262);
+    --color-like: oklch(74% 0.14 155);
+    --color-danger: oklch(72% 0.16 27);
     --color-attribution: #ffffff;
     /* Sign in with Google button only; see GoogleSignInButton.md */
     --color-google-fill: #131314;
     --color-google-stroke: #8e918f;
     --color-google-text: #e3e3e3;
-    --color-danger: oklch(72% 0.17 25);
-    --shadow-card: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
-    --shadow-button: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+    --color-cat-neutral-from: #2a3247;
+    --color-cat-neutral-to: #1e2539;
+    --shadow-card: 0 26px 50px -18px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --shadow-float: 0 14px 30px -12px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --shadow-button: 0 12px 28px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
+}
+
+@utility type-hero {
+  font-size: clamp(36px, 11vw, 48px);
+  line-height: 1.05;
+  font-weight: var(--text-display--font-weight);
+  letter-spacing: var(--text-display--letter-spacing);
+}
+
+@utility tide-mark {
+  border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%;
+  background:
+    radial-gradient(55% 55% at 30% 26%, color-mix(in oklch, var(--color-brand) 50%, var(--color-on-brand)) 0%, transparent 70%),
+    linear-gradient(135deg, var(--color-brand), var(--color-brand-end));
+}
+
+@utility art-food-drink {
+  background:
+    radial-gradient(70% 70% at 18% 20%, var(--color-cat-food-from) 0%, transparent 70%),
+    radial-gradient(80% 80% at 86% 86%, var(--color-cat-food-to) 0%, transparent 72%),
+    linear-gradient(135deg, color-mix(in oklch, var(--color-cat-food-from) 55%, var(--color-cat-food-to)), color-mix(in oklch, var(--color-cat-food-to) 70%, var(--color-cat-food-from)));
+}
+
+@utility art-entertainment {
+  background:
+    radial-gradient(70% 70% at 18% 20%, var(--color-cat-entertainment-from) 0%, transparent 70%),
+    radial-gradient(80% 80% at 86% 86%, var(--color-cat-entertainment-to) 0%, transparent 72%),
+    linear-gradient(135deg, color-mix(in oklch, var(--color-cat-entertainment-from) 55%, var(--color-cat-entertainment-to)), color-mix(in oklch, var(--color-cat-entertainment-to) 70%, var(--color-cat-entertainment-from)));
+}
+
+@utility art-active {
+  background:
+    radial-gradient(70% 70% at 18% 20%, var(--color-cat-active-from) 0%, transparent 70%),
+    radial-gradient(80% 80% at 86% 86%, var(--color-cat-active-to) 0%, transparent 72%),
+    linear-gradient(135deg, color-mix(in oklch, var(--color-cat-active-from) 55%, var(--color-cat-active-to)), color-mix(in oklch, var(--color-cat-active-to) 70%, var(--color-cat-active-from)));
+}
+
+@utility art-outdoors {
+  background:
+    radial-gradient(70% 70% at 18% 20%, var(--color-cat-outdoors-from) 0%, transparent 70%),
+    radial-gradient(80% 80% at 86% 86%, var(--color-cat-outdoors-to) 0%, transparent 72%),
+    linear-gradient(135deg, color-mix(in oklch, var(--color-cat-outdoors-from) 55%, var(--color-cat-outdoors-to)), color-mix(in oklch, var(--color-cat-outdoors-to) 70%, var(--color-cat-outdoors-from)));
+}
+
+@utility art-culture {
+  background:
+    radial-gradient(70% 70% at 18% 20%, var(--color-cat-culture-from) 0%, transparent 70%),
+    radial-gradient(80% 80% at 86% 86%, var(--color-cat-culture-to) 0%, transparent 72%),
+    linear-gradient(135deg, color-mix(in oklch, var(--color-cat-culture-from) 55%, var(--color-cat-culture-to)), color-mix(in oklch, var(--color-cat-culture-to) 70%, var(--color-cat-culture-from)));
+}
+
+@utility art-chill {
+  background:
+    radial-gradient(70% 70% at 18% 20%, var(--color-cat-chill-from) 0%, transparent 70%),
+    radial-gradient(80% 80% at 86% 86%, var(--color-cat-chill-to) 0%, transparent 72%),
+    linear-gradient(135deg, color-mix(in oklch, var(--color-cat-chill-from) 55%, var(--color-cat-chill-to)), color-mix(in oklch, var(--color-cat-chill-to) 70%, var(--color-cat-chill-from)));
+}
+
+@utility art-neutral {
+  background:
+    radial-gradient(70% 70% at 18% 20%, var(--color-cat-neutral-from) 0%, transparent 70%),
+    radial-gradient(80% 80% at 86% 86%, var(--color-cat-neutral-to) 0%, transparent 72%),
+    linear-gradient(135deg, color-mix(in oklch, var(--color-cat-neutral-from) 55%, var(--color-cat-neutral-to)), color-mix(in oklch, var(--color-cat-neutral-to) 70%, var(--color-cat-neutral-from)));
 }
 
 @layer base {
@@ -113,6 +226,10 @@
     color-scheme: light dark;
     background-color: var(--color-surface);
     color: var(--color-ink);
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
   }
   :focus-visible {
     outline: 3px solid var(--color-focus);
