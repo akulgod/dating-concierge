@@ -38,6 +38,11 @@ export function GoogleMapsLogo() {
   );
 }
 
+// Google's clear space sits inside the card padding: pull the logo 10px left so it lines up with the text.
+export function CardLogoPull({ children }: { children: ReactNode }) {
+  return <div className="-ms-2.5">{children}</div>;
+}
+
 export function GoogleMapsText() {
   return (
     <span translate="no" className="whitespace-nowrap text-body-sm text-attribution">Google Maps</span>

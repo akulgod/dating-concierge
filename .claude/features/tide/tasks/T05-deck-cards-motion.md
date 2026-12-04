@@ -1,7 +1,7 @@
 # T05: The deck: cards, art, stamps, action buttons and motion
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: opus
 Depends on: T01
 Parallel group: B (with T02, T06; separate worktrees only)
@@ -150,12 +150,12 @@ Changes:
 Manual (PR): M3 (AT15), M4 deck part (AT16), M5 action buttons (AT17), M10 cards (AT22), M11 deck fit (AT23).
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes, including every unchanged test listed above
-- [ ] `npm run build` passes; the CSS checks in step 4 are recorded in the notes
-- [ ] Browser checks in step 5 are recorded in the notes
-- [ ] One commit: `T05: The deck: cards, art, stamps, action buttons and motion`
-- [ ] `Status:` set to `done`
+- [x] `npm run check` passes
+- [x] `npm test` passes, including every unchanged test listed above
+- [x] `npm run build` passes; the CSS checks in step 4 are recorded in the notes
+- [x] Browser checks in step 5 are recorded in the notes
+- [x] One commit: `T05: The deck: cards, art, stamps, action buttons and motion`
+- [x] `Status:` set to `done`
 
 ## Out of scope
 - The live-match pop-up (T08). It's rendered by the deck, but its file is untouched here.
@@ -163,3 +163,44 @@ Manual (PR): M3 (AT15), M4 deck part (AT16), M5 action buttons (AT17), M10 cards
 - Any change to thresholds, keys, queue, backoff, the pop-up queue or copy (D2).
 
 ## Notes / blocked reason
+
+**Built CSS (Tailwind 4.3.3, `.next/static/chunks/*.css`; Turbopack puts CSS there, not `.next/static/css/`).** The no-underscore calc forms compiled, so no fallback was needed:
+- `motion-safe:scale-[calc(0.95+0.05*var(--grow))]` → `scale:calc(.95 + .05 * var(--grow))`, set directly on `scale` (not through `--tw-scale-x`), inside `@media (prefers-reduced-motion:no-preference)`. Spaces around `+` and `*` were added by Tailwind.
+- `motion-safe:opacity-[calc(0.8+0.2*var(--grow))]` → `opacity:calc(.8 + .2 * var(--grow))`, same media rule.
+- `.motion-safe\:scale-102` exists (sets `--tw-scale-*: 102%` and `scale`).
+- `.art-food-drink` and `.art-neutral` exist (with a hex fallback and an `@supports (color-mix)` block).
+- `.backdrop-blur-glass` → `--tw-backdrop-blur: blur(var(--blur-glass))`; `.backdrop-saturate-160` → `saturate(160%)`.
+- `@media (prefers-reduced-transparency:reduce)` holds `background-color:var(--color-surface-raised)` and `backdrop-filter:none` (with the `-webkit-` form).
+- `.motion-reduce\:duration-\[200ms\]` → `transition-duration:.2s` inside `@media (prefers-reduced-motion:reduce)`. It and `motion-reduce:ease-out` come after `duration-(--dur-settle)` and `ease-spring`.
+- `border-3` → 3px. `h-[min(var(--size-deck),60vh)]` → `height:min(var(--size-deck), 60vh)`. `duration-(--dur-fly)` → `var(--dur-fly)`.
+
+**Deviation (small fix, outside the class string as designed):** `action-button.tsx` also carries `motion-reduce:active:scale-100`. `.active\:scale-90:active` has specificity 0,2,0 and beats `.motion-reduce\:scale-100` (0,1,0) whatever the order, so under reduced motion the button still pressed to 0.9 (measured: computed `scale` 0.9 while held). With the stacked class it measures 1. `cards-tide.test.ts` pins it. `disabled:scale-100:disabled` (0,2,0) comes after `active:scale-90` and wins as designed.
+- **Follow-up for the senior developer:** T02's `ui.tsx` buttons (`active:scale-96 ... motion-reduce:scale-100`) have the same specificity bug: under reduced motion they still scale on press (R19, AT16). T02 checked order only. They need `motion-reduce:active:scale-100` too. Check T04's tiles and the Google button for the same pattern. Not touched here (out of scope).
+
+**Browser checks (step 5)**, headless Chrome (Playwright from the npx cache, `channel: "chrome"`) against `next start` on the production build, local Supabase, solo shared-deck sessions inserted by SQL (deleted afterwards). Measured with computed styles:
+- *Motion allowed:*
+  - At rest the next card is at `scale 0.95` and `opacity 0.8`; dragging 50px gives 0.975 and 0.9, and 90px gives 0.995 and 0.98, with no transition while dragging.
+  - While held, the top card's `scale` is 1.02 with `transition: none`.
+  - A 90px release springs back on the `linear(...)` spring over 0.56s. The x samples every 80ms were 97 → 69 → 41 → 29 → 26 → 27 → 28 (rest 28), so it overshoots and settles.
+  - A 110px drag shows YES at opacity 1. On release the card flies with `transition-duration 0.26s` on `cubic-bezier(0.16, 1, 0.3, 1)`. The next card goes to `--grow 1` (scale 1, opacity 1) and the counter advances by one.
+  - A 40px fast flick commits.
+  - The arrow keys commit with both stamps at opacity 0.
+  - Double-clicking Like advanced the counter by exactly one, and so did two rapid ArrowLeft presses.
+  - The action buttons are 68 × 68 with `rgba(255,255,255,.86)` glass, `blur(20px) saturate(1.6)`, `shadow-float`, no border, a green ♥ and a grey ✕. They press to 0.9.
+  - There were no hydration or React errors in the console (only the expected local 404 for `/_vercel/insights/script.js`).
+- *Reduced motion:*
+  - The next card is at `scale none` and opacity 1, including during a drag, and there's no lift while dragging.
+  - A short release eases back over 0.2s on the ease-out curve (x 55 → 33 → 29 → 28).
+  - ArrowRight advances within one frame with no fly transform.
+  - The action buttons don't scale on press (after the fix above).
+- *Reduced transparency (CDP media emulation):* the action buttons are solid `surface-raised` with `backdrop-filter: none`.
+- *Dark:* the glass is `rgba(21,27,45,.86)`. The YES and NOPE pills are on `surface-raised` with a 3px ring and are readable on the art (screenshot checked).
+- *Fit (R24):* the counter, the whole card and both buttons are visible with no vertical or horizontal scroll:
+  - at 320 × 568: deck 340.8px, buttons end at 514.8;
+  - at 375 × 667: deck 400px, buttons end at 574;
+  - at 390 × 844: deck 500px, buttons end at 674.
+- *Not checked live:* place cards (AT22, the logo pull). They need a Google key and a places session. `CardLogoPull` renders the same `<div className="-ms-2.5">` as before. It stays a manual check in the PR, as do Safari and Firefox for reduced transparency (AT17) and the human feel judgement of AT15.
+
+**Local environment side effects:** Docker Desktop and local Supabase were started, and `npx supabase migration up --local` applied 11 pending local migrations (20261122090000 to 20261128130000) so the app could run. No reset; the test rows were deleted.
+
+**Files:** only the listed ones. The swipe-deck diff touches only `FLY_MS` (plus comment), the `CSSProperties` import, the stack height, the `grow` line, the next-card wrapper, the top card's style and className, and the two stamp classNames. No ref, guard, queue or handler line changed.

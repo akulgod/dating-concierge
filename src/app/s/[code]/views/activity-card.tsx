@@ -2,18 +2,16 @@ import type { DeckActivity } from "@/lib/db/swipes";
 
 // Full class literals so Tailwind sees them.
 const ART: Record<string, string> = {
-  "food-drink": "from-cat-food-from to-cat-food-to",
-  entertainment: "from-cat-entertainment-from to-cat-entertainment-to",
-  active: "from-cat-active-from to-cat-active-to",
-  outdoors: "from-cat-outdoors-from to-cat-outdoors-to",
-  culture: "from-cat-culture-from to-cat-culture-to",
-  chill: "from-cat-chill-from to-cat-chill-to",
+  "food-drink": "art-food-drink",
+  entertainment: "art-entertainment",
+  active: "art-active",
+  outdoors: "art-outdoors",
+  culture: "art-culture",
+  chill: "art-chill",
 };
 
-const ART_FALLBACK = "from-surface-sunken to-line-strong";
-
 export function categoryArt(category: string): string {
-  return `bg-linear-135 ${ART[category] ?? ART_FALLBACK}`;
+  return ART[category] ?? "art-neutral";
 }
 
 const LABELS: Record<string, string> = {
@@ -35,7 +33,7 @@ export function Chip({ category }: { category: string }) {
 
 export function ActivityCard({ activity }: { activity: DeckActivity }) {
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-card bg-surface-raised text-left text-ink shadow-(--shadow-card) ring-1 ring-line">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-card bg-surface-raised text-left text-ink shadow-(--shadow-card)">
       <div
         className={`flex min-h-30 flex-1 items-center justify-center ${categoryArt(activity.category)}`}
       >
@@ -43,7 +41,7 @@ export function ActivityCard({ activity }: { activity: DeckActivity }) {
           {activity.emoji}
         </span>
       </div>
-      <div className="flex flex-col gap-2 p-5">
+      <div className="flex flex-col gap-2 p-6">
         <h2 className="text-card-title">{activity.title}</h2>
         <Chip category={activity.category} />
         <p className="text-body text-ink-muted">{activity.blurb}</p>

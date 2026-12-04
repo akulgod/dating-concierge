@@ -1,12 +1,12 @@
 "use client";
 
 import type { PlaceCardBase, PlaceView } from "@/lib/core/place-view";
-import { GoogleLink, GoogleMapsLogo, PhotoCredit } from "./google-maps-attribution";
+import { CardLogoPull, GoogleLink, GoogleMapsLogo, PhotoCredit } from "./google-maps-attribution";
 import { PlacePhoto } from "./place-photo";
 import { SecondaryButton } from "./ui";
 
 const FRAME =
-  "flex h-full w-full flex-col overflow-hidden rounded-card bg-surface-raised text-left text-ink shadow-(--shadow-card) ring-1 ring-line";
+  "flex h-full w-full flex-col overflow-hidden rounded-card bg-surface-raised text-left text-ink shadow-(--shadow-card)";
 
 export function PlaceCard({
   base,
@@ -28,7 +28,7 @@ function PlaceCardLoading({ base }: { base: PlaceCardBase }) {
   return (
     <div className={FRAME}>
       <PlacePhoto src={null} emoji={base.emoji} art={base.art} size="card" />
-      <div className="flex flex-col gap-2 p-5">
+      <div className="flex flex-col gap-2 p-6">
         <h2 className="text-card-title">{base.label}</h2>
         <p role="status" className="text-body-sm text-ink-muted">
           Loading…
@@ -50,7 +50,7 @@ function PlaceCardUnavailable({
   return (
     <div className={FRAME}>
       <PlacePhoto src={null} emoji={base.emoji} art={base.art} size="card" />
-      <div className="flex flex-col gap-2 p-5">
+      <div className="flex flex-col gap-2 p-6">
         <h2 className="text-card-title">{base.label}</h2>
         <p className="text-body-sm text-ink-muted">Couldn&apos;t load this place right now.</p>
         {onRetry && (
@@ -78,7 +78,7 @@ function PlaceCardOk({ view }: { view: Extract<PlaceView, { status: "ok" }> }) {
   return (
     <div className={FRAME}>
       <PlacePhoto src={view.photo?.src ?? null} emoji={view.emoji} art={view.art} size="card" />
-      <div className="flex flex-col gap-2 p-5">
+      <div className="flex flex-col gap-2 p-6">
         <h2 className="text-card-title text-ink">{view.name}</h2>
         {parts.length > 0 && (
           <p className="text-body text-ink-muted">
@@ -94,9 +94,9 @@ function PlaceCardOk({ view }: { view: Extract<PlaceView, { status: "ok" }> }) {
           <GoogleLink href={view.mapsUrl}>Open in Google Maps</GoogleLink>
         </p>
         {view.photo && <PhotoCredit credit={view.photo.credit} viewUrl={view.photo.viewUrl} showAvatar />}
-        <div className="-ms-2.5">
+        <CardLogoPull>
           <GoogleMapsLogo />
-        </div>
+        </CardLogoPull>
       </div>
     </div>
   );
