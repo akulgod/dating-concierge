@@ -52,6 +52,7 @@ describe("Tide buttons and header", () => {
         "disabled:scale-100",
         "disabled:opacity-60",
         "motion-reduce:scale-100",
+        "motion-reduce:active:scale-100",
       ]) {
         expect(s).toContain(c);
       }

@@ -43,6 +43,7 @@ describe("fields, tiles and the link well", () => {
       "active:scale-96",
       "disabled:opacity-60",
       "motion-reduce:scale-100",
+      "motion-reduce:active:scale-100",
       "duration-(--dur-press) ease-spring",
       '"border-ink bg-surface-raised"',
       '"border-transparent bg-surface-sunken"',

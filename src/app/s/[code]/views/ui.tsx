@@ -4,15 +4,15 @@ import type { ComponentProps, ReactNode } from "react";
 // Shared building blocks for the /s/[code] screens.
 
 const primaryButton =
-  "flex min-h-(--size-button) w-full items-center justify-center rounded-pill bg-brand px-6 py-3 text-center text-button text-on-brand shadow-(--shadow-button) transition-transform duration-(--dur-press) ease-spring active:scale-96 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100";
+  "flex min-h-(--size-button) w-full items-center justify-center rounded-pill bg-brand px-6 py-3 text-center text-button text-on-brand shadow-(--shadow-button) transition-transform duration-(--dur-press) ease-spring active:scale-96 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100 motion-reduce:active:scale-100";
 
 /** Outlined button style for secondary actions. */
 const secondaryButton =
-  "flex min-h-(--size-button) w-full items-center justify-center rounded-pill border-[1.5px] border-line-strong bg-transparent px-6 py-3 text-center text-button text-ink transition-transform duration-(--dur-press) ease-spring active:scale-96 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100";
+  "flex min-h-(--size-button) w-full items-center justify-center rounded-pill border-[1.5px] border-line-strong bg-transparent px-6 py-3 text-center text-button text-ink transition-transform duration-(--dur-press) ease-spring active:scale-96 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100 motion-reduce:active:scale-100";
 
 /** Outlined like secondary, in the danger colour: only for an irreversible action. */
 const dangerButton =
-  "flex min-h-(--size-button) w-full items-center justify-center rounded-pill border-2 border-danger bg-transparent px-6 py-3 text-center text-button text-danger transition-transform duration-(--dur-press) ease-spring active:scale-96 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100";
+  "flex min-h-(--size-button) w-full items-center justify-center rounded-pill border-2 border-danger bg-transparent px-6 py-3 text-center text-button text-danger transition-transform duration-(--dur-press) ease-spring active:scale-96 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100 motion-reduce:active:scale-100";
 
 /** Styling is fixed on purpose, so there's no className to pass (it would be dropped). */
 export function PrimaryButton(props: Omit<ComponentProps<"button">, "className">) {

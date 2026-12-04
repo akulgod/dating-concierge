@@ -24,7 +24,7 @@ describe("Google button", () => {
   });
 
   it("keeps Google's spacing and press", () => {
-    for (const t of ["px-3", "gap-[10px]", "rounded-pill", "text-button", "active:scale-96", "motion-reduce:scale-100"]) {
+    for (const t of ["px-3", "gap-[10px]", "rounded-pill", "text-button", "active:scale-96", "motion-reduce:scale-100", "motion-reduce:active:scale-100"]) {
       expect(google).toContain(t);
     }
     for (const t of ["disabled", "shadow-", "bg-glass", "bg-linear"]) expect(google).not.toContain(t);
