@@ -1,7 +1,7 @@
 # T14: CLAUDE.md for Tide
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T13
 Parallel group: G
@@ -94,3 +94,5 @@ No new automated test. Run the AT25 source check:
 - The PR itself (`/ship`). The PR body lists the manual checks M1–M12 and the M-BUILD and M-DIFF outputs from `plan.md`.
 
 ## Notes / blocked reason
+Done. Also added to CLAUDE.md (per the caller): the reduced-motion press-scale rule (under Motion) and Turbopack's CSS output paths (in the Tailwind gotcha bullet).
+AT11 (diffs against origin/main): command 1 printed nothing; command 2 printed exactly the 7 expected files (design-system-scan, design-tokens, match-popup-copy, swipe-deck-constants, landing-shell, shell-pages, shell-scan tests).
