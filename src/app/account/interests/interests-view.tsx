@@ -10,7 +10,7 @@ export function InterestsView({ saved }: { saved: InterestId[] }) {
       <ReloadOnRestore />
       <ScreenHeader title="My interests" subtitle="Tap what you're into. We'll use it for quick plans later." />
       <InterestsForm saved={saved} />
-      <Link href="/account" prefetch={false} className="text-body-sm text-ink-muted underline underline-offset-4">
+      <Link href="/account" prefetch={false} className="inline-flex min-h-12 items-center justify-center text-body-sm text-ink-muted underline underline-offset-4">
         Back to your account
       </Link>
     </>

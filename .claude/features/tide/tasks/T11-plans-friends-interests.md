@@ -1,7 +1,7 @@
 # T11: My Plans, Friends & groups and My interests screens
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T03
 Parallel group: D (with T07, T09, T10, T12; separate worktrees only)
@@ -93,3 +93,4 @@ Manual (PR): M1 state 13 (My Plans, Friends & groups, My interests), M7 tap targ
 - Changing any button's variant (R25; owner decision 2).
 
 ## Notes / blocked reason
+No deviations. The single "Remove" wrapper (`flex justify-center`) in `Row` was left as is. Manual dev-server checks (step 4) were not run: the task forbade starting a dev server, so the 320/390 and both-theme review, M1 state 13, M7, M10 and M11 remain for the PR. Expected two-cobalt-button states: the Friends editor's Save beside "Plan for friends", and several "Open here" on My Plans.

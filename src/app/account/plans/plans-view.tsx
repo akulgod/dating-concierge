@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { DangerButton, PrimaryButton, PrimaryLink, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { DangerButton, PrimaryButton, PrimaryLink, ScreenActions, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
 import { ShareControls } from "@/app/s/[code]/views/share-controls";
 import { guardSubmit } from "@/lib/core/account-client";
 import {
@@ -78,9 +78,11 @@ export function PlansList({
       ) : rows.length === 0 ? (
         <>
           <p className="text-body text-ink">No saved plans yet. Tap Save to My Plans in any plan you&apos;re in.</p>
-          <PrimaryLink href="/" prefetch={false}>
-            Start a plan
-          </PrimaryLink>
+          <ScreenActions>
+            <PrimaryLink href="/" prefetch={false}>
+              Start a plan
+            </PrimaryLink>
+          </ScreenActions>
         </>
       ) : (
         <Sections rows={rows} today={today} action={action} guard={guard} pending={pending} />
@@ -116,7 +118,7 @@ function Sections({
             <h2 className="text-row-title text-ink">{heading}</h2>
             <ul className="flex flex-col gap-3">
               {list.map((row) => (
-                <li key={row.id} className="flex flex-col gap-2 rounded-card bg-surface-raised p-4">
+                <li key={row.id} className="flex flex-col gap-3 rounded-card bg-surface-raised p-6">
                   <Row row={row} section={section} action={action} guard={guard} pending={pending} />
                 </li>
               ))}
@@ -161,7 +163,7 @@ function Row({
         <p className="text-row-title text-ink">{row.title}</p>
         {row.live.area !== null && <p className="text-body-sm text-ink-muted">{row.live.area}</p>}
         <p className="text-body-sm text-ink-muted">{STATUS_TEXT[row.live.status]}</p>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-col gap-3">
           {invite !== null && (
             <SecondaryButton aria-expanded={inviting} onClick={() => setInviting((v) => !v)}>
               Invite
@@ -178,13 +180,13 @@ function Row({
           </form>
         </div>
         {opening && (
-          <form action={action} onSubmit={guard} className="flex flex-col gap-2">
+          <form action={action} onSubmit={guard} className="flex flex-col gap-3">
             <input type="hidden" name="op" value="open" />
             <input type="hidden" name="id" value={row.id} />
             <p className="text-body text-ink">
               {"Open this plan here? If it's open on another phone or browser, it moves here and stops working there."}
             </p>
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-col gap-3">
               <PrimaryButton type="submit" disabled={pending}>
                 Open here
               </PrimaryButton>
@@ -206,10 +208,10 @@ function Row({
       )}
       {row.ended === "matches" && <PastMatches planId={row.id} />}
       {confirming ? (
-        <form action={action} onSubmit={guard} className="flex flex-col gap-2">
+        <form action={action} onSubmit={guard} className="flex flex-col gap-3">
           <RemoveFields id={row.id} />
           <p className="text-body-sm text-ink">{"Remove this plan? You can't get it back."}</p>
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-col gap-3">
             <DangerButton type="submit" disabled={pending}>
               Remove
             </DangerButton>

@@ -10,7 +10,7 @@ export function ProfilesView({ profiles }: { profiles: ProfileRow[] }) {
       <ReloadOnRestore />
       <ScreenHeader title="Friends & groups" />
       <ProfilesList profiles={profiles} />
-      <Link href="/account" prefetch={false} className="text-body-sm text-ink-muted underline underline-offset-4">
+      <Link href="/account" prefetch={false} className="inline-flex min-h-12 items-center justify-center text-body-sm text-ink-muted underline underline-offset-4">
         Back to your account
       </Link>
     </>
