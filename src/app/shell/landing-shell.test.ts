@@ -16,7 +16,7 @@ describe("landing shell", () => {
       'emoji="🎲"',
       "title=\"Can't decide what to do?\"",
       'subtitle="Swipe it out."',
-      '<main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">',
+      '<main className={SCREEN_MAIN}>',
     ])
       expect(page).toContain(n);
     expect(page.indexOf("<LandingShell")).toBeLessThan(page.indexOf("<main"));
@@ -25,7 +25,8 @@ describe("landing shell", () => {
 
   it("the My Plans link sits below Start", () => {
     expect(page).toContain('<SetupLauncher label="Start" variant="primary" after={<MyPlansLink />}>');
-    expect(flow).toMatch(/<\/Button>\s*\{after\}\s*<\/>/);
+    expect(flow).toMatch(/<\/Button>\s*\{after\}\s*<\/ScreenActions>/);
+    expect(flow).toMatch(/<ScreenActions>\s*\{before\}\s*<Button/);
   });
 
   it("the link is plain, static and never prefetched", () => {

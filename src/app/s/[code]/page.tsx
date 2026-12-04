@@ -19,6 +19,7 @@ import { SwipeView } from "./views/swipe";
 import { WaitingPicksView } from "./views/waiting-picks";
 import { WaitingPoolView } from "./views/waiting-pool";
 import { WaitingView } from "./views/waiting";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/shell/column";
 
 // /s/[code]: every link state renders here. resolveView (via loadSessionView)
 // decides which screen; nothing below loads data for a view it didn't grant.
@@ -31,8 +32,8 @@ import { WaitingView } from "./views/waiting";
 
 export default function SessionPage({ params, searchParams }: PageProps<"/s/[code]">) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="flex w-full max-w-sm flex-col items-center gap-6">
+    <main className={SCREEN_MAIN}>
+      <div className={SCREEN_BODY}>
         <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>
           <SessionScreen params={params} searchParams={searchParams} />
         </Suspense>

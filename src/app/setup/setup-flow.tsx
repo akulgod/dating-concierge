@@ -7,7 +7,7 @@ import { localDate } from "@/lib/core/plan-day";
 import { encodeMixIn } from "@/lib/core/mix-in";
 import { useAreaSuggesterHost } from "../use-area-suggestions";
 import { CreateForm } from "../create-form";
-import { PrimaryButton, SecondaryButton } from "../s/[code]/views/ui";
+import { PrimaryButton, ScreenActions, SecondaryButton } from "../s/[code]/views/ui";
 import { useSetupOpened } from "../shell/landing-shell";
 import { ChoiceScreen } from "./choice-screen";
 import { WhoStep } from "./who-step";
@@ -20,6 +20,7 @@ export function SetupLauncher({
   prefill,
   fromCode,
   children,
+  before,
   after,
 }: {
   label: string;
@@ -27,6 +28,7 @@ export function SetupLauncher({
   prefill?: SetupPrefill;
   fromCode?: string;
   children?: ReactNode;
+  before?: ReactNode;
   after?: ReactNode;
 }) {
   const opened = useSetupOpened();
@@ -36,13 +38,16 @@ export function SetupLauncher({
   return (
     <>
       {children}
-      <Button type="button" onClick={() => {
-          setOpen(true);
-          opened();
-        }}>
-        {label}
-      </Button>
-      {after}
+      <ScreenActions>
+        {before}
+        <Button type="button" onClick={() => {
+            setOpen(true);
+            opened();
+          }}>
+          {label}
+        </Button>
+        {after}
+      </ScreenActions>
     </>
   );
 }

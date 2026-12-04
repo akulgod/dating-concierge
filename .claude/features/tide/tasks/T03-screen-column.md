@@ -1,7 +1,7 @@
 # T03: Screen column and thumb-first frame
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02
 Parallel group: C
@@ -95,3 +95,4 @@ Manual (PR, M11): at 320 × 568 and 390 × 844, landing, dead ends and results s
 - The landing mark and `tall:` spacing (T07).
 
 ## Notes / blocked reason
+Built as designed. Built CSS contains the compiled `calc(calc(var(--spacing) * 12) + env(safe-area-inset-top,0px))` and left/right/bottom equivalents. The manual look at 390 x 844 and 320 x 568 (M11) was not done here.
