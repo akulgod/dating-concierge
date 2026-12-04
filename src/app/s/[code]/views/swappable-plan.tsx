@@ -85,7 +85,7 @@ export function SwappablePlan({ plan, kind, rows, titles }: Props) {
                     aria-controls={state.open === b ? `swap-${b}` : undefined}
                     onClick={() => dispatch({ type: "toggle", block: b })}
                     onKeyDown={onEscape}
-                    className="flex w-full items-center justify-between gap-3 text-left text-body-sm text-ink"
+                    className="flex min-h-12 w-full items-center justify-between gap-3 text-left text-body-sm text-ink"
                   >
                     <span>{line}</span>
                     {id !== null && <span className="sr-only">, {titles[id]}.</span>}

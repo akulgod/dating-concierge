@@ -11,7 +11,9 @@ export default function Home() {
       <main className={SCREEN_MAIN}>
         <div className={SCREEN_BODY}>
           <SetupLauncher label="Start" variant="primary" after={<MyPlansLink />}>
-            <ScreenHeader size="hero" emoji="🎲" title="Can't decide what to do?" subtitle="Swipe it out." />
+            <div className="w-full tall:pt-4">
+              <ScreenHeader size="hero" mark="landing" title="Can't decide what to do?" subtitle="Swipe it out." />
+            </div>
           </SetupLauncher>
         </div>
       </main>

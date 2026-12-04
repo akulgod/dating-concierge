@@ -81,3 +81,30 @@ describe("Tide buttons and header", () => {
     expect(props).not.toContain("className");
   });
 });
+
+describe("Tide mark", () => {
+  const mark = readFileSync(new URL("./tide-mark.tsx", import.meta.url), "utf8");
+
+  it("R15: three mark states", () => {
+    for (const c of [
+      "aria-hidden",
+      'export type MarkKind = "landing" | "match" | "still";',
+      '"tide-mark mb-2 size-37 motion-safe:animate-morph"',
+      '"tide-mark size-22 motion-safe:animate-mark-in"',
+      '"tide-mark size-22"',
+    ]) {
+      expect(mark).toContain(c);
+    }
+    expect(mark).not.toContain('"use client"');
+    expect(mark).not.toMatch(/\buse[A-Z]/);
+    expect(mark).not.toMatch(/\son[A-Z]\w*=\{/);
+    const still = mark.match(/still: "([^"]*)"/);
+    expect(still?.[1]).not.toContain("animate-");
+  });
+
+  it("R26/R40: only the match header reveals", () => {
+    expect(src).toContain("<TideMark kind={mark} />");
+    expect(src).toContain('mark === "match" ? " motion-safe:animate-rise" : ""');
+    expect(src.split("animate-").length - 1).toBe(1);
+  });
+});

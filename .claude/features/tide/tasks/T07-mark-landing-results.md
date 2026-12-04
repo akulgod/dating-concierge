@@ -1,7 +1,7 @@
 # T07: Tide mark, landing hero and the results reveal
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03
 Parallel group: D (with T09, T10, T11, T12; separate worktrees only). This task alone owns `ui.tsx`, `page.tsx` and `results.tsx` in group D.
@@ -137,3 +137,6 @@ Manual (PR):
 - Any other screen's emoji (D9).
 
 ## Notes / blocked reason
+- Built CSS checked: `.tide-mark`, `animate-morph`, `animate-mark-in`, `animate-rise`, `tall:pt-4` (inside the `min-height:800px` media query) and the three keyframes (`tide-morph`, `tide-mark-in`, `tide-rise`) are all present; no keyframes had to move. `/` is still static (`○`).
+- Step 4 (dev server visual check of the morph and reveal, with and without reduced motion) was not run: no dev server in this session. Left to the PR's manual checks M4, M8 and M11.
+- No files outside the list were touched.

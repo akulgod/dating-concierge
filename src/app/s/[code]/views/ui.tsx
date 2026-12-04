@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { TideMark, type MarkKind } from "./tide-mark";
 
 // Shared building blocks for the /s/[code] screens.
 
@@ -39,12 +40,14 @@ export function ScreenActions({ children }: { children: ReactNode }) {
 export function ScreenHeader({
   title,
   emoji,
+  mark,
   subtitle,
   size = "screen",
   level = 1,
 }: {
   title: ReactNode;
   emoji?: string;
+  mark?: MarkKind;
   subtitle?: ReactNode;
   size?: "screen" | "hero";
   level?: 1 | 2;
@@ -52,12 +55,18 @@ export function ScreenHeader({
   const Heading = level === 2 ? "h2" : "h1";
   return (
     <div className={`flex flex-col items-center ${size === "hero" ? "gap-4" : "gap-3"} text-center text-ink`}>
-      {emoji && (
-        <div aria-hidden className="text-5xl leading-none">
-          {emoji}
-        </div>
+      {mark ? (
+        <TideMark kind={mark} />
+      ) : (
+        emoji && (
+          <div aria-hidden className="text-5xl leading-none">
+            {emoji}
+          </div>
+        )
       )}
-      <Heading className={size === "hero" ? "type-hero" : "text-title"}>{title}</Heading>
+      <Heading className={`${size === "hero" ? "type-hero" : "text-title"}${mark === "match" ? " motion-safe:animate-rise" : ""}`}>
+        {title}
+      </Heading>
       {subtitle && <p className="text-body text-ink-muted">{subtitle}</p>}
     </div>
   );

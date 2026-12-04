@@ -13,12 +13,13 @@ describe("landing shell", () => {
       '<LandingShell nav={<AppNav current="/" />}>',
       "</LandingShell>",
       '<SetupLauncher label="Start" variant="primary" after={<MyPlansLink />}>',
-      'emoji="🎲"',
+      'mark="landing"',
       "title=\"Can't decide what to do?\"",
       'subtitle="Swipe it out."',
       '<main className={SCREEN_MAIN}>',
     ])
       expect(page).toContain(n);
+    expect(page).not.toContain("emoji=");
     expect(page.indexOf("<LandingShell")).toBeLessThan(page.indexOf("<main"));
     expect(page.indexOf("</main>")).toBeLessThan(page.indexOf("</LandingShell>"));
   });
