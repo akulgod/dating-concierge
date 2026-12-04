@@ -1,7 +1,7 @@
 # T13: Tightened design scan and brand-role scan
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01–T12 (all)
 Parallel group: F
@@ -125,14 +125,21 @@ All in `src/app/design-system-scan.test.ts`. Add these tests:
 - "AT5: globals.css keeps coral inside the mark".
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes (every scan finds nothing)
-- [ ] `npm run build` passes, and the AT10 output is recorded below
-- [ ] One commit: `T13: Tightened design scan and brand-role scan`
-- [ ] `Status:` set to `done`
+- [x] `npm run check` passes
+- [x] `npm test` passes (every scan finds nothing)
+- [x] `npm run build` passes, and the AT10 output is recorded below
+- [x] One commit: `T13: Tightened design scan and brand-role scan`
+- [x] `Status:` set to `done`
 
 ## Out of scope
 - Any visual change beyond the leftover fixes above.
 - Changing a scan to accommodate a violation. Fix the component instead, or mark the task blocked.
 
 ## Notes / blocked reason
+
+- No leftovers found: every new scan passed on the existing components, so no component file changed. Mutation check: adding `gap-9`, `duration-200` and `shadow-md` to pick-tile.tsx made four scans fail; reverted.
+- Deviations: (1) `MARK` is `/(?<![\w/-])tide-mark(?![\w-])/` (extra `/` in the lookbehind) because `import ... from "./tide-mark"` in ui.tsx otherwise matches; the import is a module path, not the utility. (2) The cobalt check looks at the matching line and the line before it, because `const primaryButton =` and its string are on two lines. (3) Added a scan that every `active:scale-N` / `group-active:scale-N` has `motion-reduce:<same prefix>:scale-100` on the same line (the press-scale lesson); no violations. (4) Test names are in plain words without spec IDs, per instruction; old names for font/bundle/default-scale tests replaced.
+- AT10 command check (after `npm run build`):
+  1. `grep -rlE "fonts\.(googleapis|gstatic)\.com" .next/static .next/server/app`: no output.
+  2. The glob `.next/static/css/*.css` doesn't exist in this Next version; CSS is at `.next/static/chunks/*.css`. Run there, the only `@font-face` urls are `../media/4032351b19cb998e-s.19g-lkcx7iw64.woff2` and `../media/cb4b92673aedbbad-s.p.0-95eo-012xnf.woff2` (relative paths into the self-hosted `/_next/static/media/` directory; no external host).
+  3. font-family values: `Figtree`, `Figtree Fallback`, `Figtree,Figtree Fallback`, `var(--font-sans)`, `var(--font-mono)`, and Tailwind preflight's default stacks (which name Arial as a fallback). No Bricolage.
