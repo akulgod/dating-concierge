@@ -1,7 +1,7 @@
 # T10: Privacy wiring and separation scans
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T07, T09
 Covers: AT10, AT19, AT20, AT22, AT23, AT28 (config and scans); manual M7
@@ -75,3 +75,4 @@ As listed under Design; every `it` name starts with the AT it proves where there
 - `auth:check` and CLAUDE.md (T11).
 
 ## Notes / blocked reason
+All scans passed on first run with no needle changes; no earlier file needed fixing. `plan-swap-ui.test.ts` ran green in the full suite (AT22). M7 left for the PR.

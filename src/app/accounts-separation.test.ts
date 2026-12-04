@@ -271,4 +271,61 @@ describe("accounts separation scans", () => {
     ].map(one);
     expect(hits([...files, ...dir("src/lib/llm"), ...dir("src/lib/places")], ["mix_in", "mixIn", "mixInChips"])).toEqual([]);
   });
+
+  const LINK_NEEDLES = [
+    "profile-links", "friend-link", "profile_link", "check_profile_link", "save_profile_link",
+    "remove_profile_link", "create_profile_ask", "FRIEND_LINK", "friendLinkPath", "/f/[code]",
+  ];
+  const FRIEND_ROUTE = [
+    ...dir("src/app/f"), one("src/lib/flows/friend-link.ts"), one("src/lib/db/friend-link.ts"),
+    one("src/lib/core/profile-links.ts"),
+  ];
+  it("AT28: session, setup, LLM, Places and My Plans code never reference friend links", () => {
+    expect(hits(S, LINK_NEEDLES)).toEqual([]);
+    const plans = [
+      "src/lib/core/my-plans.ts", "src/lib/db/my-plans.ts", "src/lib/auth/my-plans.ts", "src/lib/plan-seat.ts",
+      "src/lib/flows/plan-seat.ts", "src/lib/db/plan-snapshot.ts",
+      "src/lib/db/llm-calls.ts", "src/lib/flows/llm-call-log.ts", "src/lib/core/llm-call-log.ts",
+    ].map(one);
+    const globbed = [
+      ...dir("src/lib/flows").filter((f) => basename(f.path).startsWith("my-plans")),
+      ...dir("src/app/account/plans"),
+    ];
+    expect(hits([...plans, ...globbed], LINK_NEEDLES)).toEqual([]);
+  });
+  it("AT19: the friend route never reads the sign-in, cookies or sessions", () => {
+    expect(
+      hits(FRIEND_ROUTE, [
+        "@/lib/auth", "@supabase/ssr", "core/account", "next/headers", "cookies(", "headers(", "getUser(",
+        "@/lib/session-view", "@/lib/participant", "db/sessions", "create-session", "@/app/s/[code]/actions",
+        '@/app/actions"', "@/app/shell", "@/app/setup", "db/profiles", "flows/profiles", "db/profile-links",
+        "flows/profile-links", "user_id",
+      ]),
+    ).toEqual([]);
+  });
+  it("AT19: the friend route imports only the tile and button components from session views", () => {
+    const used = dir("src/app/f").flatMap((f) =>
+      [...f.text.matchAll(/@\/app\/s\/\[code\]\/views\/([\w-]+)/g)].map((m) => m[1]),
+    );
+    for (const x of used) expect(["ui", "pick-tile"]).toContain(x);
+  });
+  it("AT19: the friend route never reads a profile name", () => {
+    expect(hits([one("src/lib/db/friend-link.ts")], ["name", ".from(", "account_profiles"])).toEqual([]);
+  });
+  it("AT22: link code logs only fixed names", () => {
+    const files = [
+      ...FRIEND_ROUTE, one("src/lib/db/profile-links.ts"), one("src/lib/flows/profile-links.ts"),
+      one("src/app/account/profiles/link-actions.ts"), one("src/app/account/profiles/link-row.tsx"),
+      one("src/app/account/profiles/ask-friend.tsx"), one("src/app/account/profiles/link-share.tsx"),
+    ];
+    expect(hits(files, ["console.", ".message", "JSON.stringify(err"])).toEqual([]);
+    const allowed = ["src/app/f/[code]/actions.ts", "src/app/f/[code]/page.tsx", "src/app/account/profiles/link-actions.ts"];
+    expect(hits(files.filter((f) => !allowed.includes(f.path)), ["logEvent("])).toEqual([]);
+  });
+  it("AT28: the proxy still matches only the four account screens", () => {
+    expect(one("src/proxy.ts").text).not.toContain("/f");
+  });
+  it("AT28: account and session code never import the friend page", () => {
+    expect(hits([...dir("src/app/account"), ...dir("src/app/s"), ...dir("src/lib/auth")], ["@/app/f/"])).toEqual([]);
+  });
 });

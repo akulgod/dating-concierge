@@ -26,4 +26,9 @@ describe("maskAnalyticsUrl", () => {
   it("plain paths unchanged", () => {
     expect(maskAnalyticsUrl("https://x.app/account")).toBe("https://x.app/account");
   });
+  it("AT23 masks a friend link", () => {
+    expect(maskAnalyticsUrl("https://x.app/f/AbC123xyz789")).toBe("https://x.app/f/[code]");
+    expect(maskAnalyticsUrl("/f/AbC123xyz789?x=1#y")).toBe("/f/[code]");
+    expect(maskAnalyticsUrl("https://x.app/s/Ab12/f/Cd34")).toBe("https://x.app/s/[code]/f/[code]");
+  });
 });
