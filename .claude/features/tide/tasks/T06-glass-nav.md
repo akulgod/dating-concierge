@@ -1,7 +1,7 @@
 # T06: Glass bottom nav capsule
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Parallel group: B (with T02, T05; separate worktrees only)
@@ -75,3 +75,5 @@ Manual (PR):
 - The page `<main>` column (T03).
 
 ## Notes / blocked reason
+Built as designed. Built CSS checked: `.reduce-transparency\:bg-surface-raised` and `.reduce-transparency\:backdrop-filter-none` sit inside `@media (prefers-reduced-transparency:reduce)`; `.backdrop-blur-glass` sets `blur(var(--blur-glass))` (20px); `backdrop-saturate-160` is `saturate(160%)`; `motion-reduce:group-active:scale-100` is emitted under motion-reduce.
+Step 4 (dev server, scrolling under the capsule, Rendering-panel toggle) was not run, since no dev server was to be started; it stays as manual checks M5 to M12 for the PR.
