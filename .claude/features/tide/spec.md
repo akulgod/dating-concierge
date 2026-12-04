@@ -1,6 +1,6 @@
 # Tide: port the app to the Tide design system
 
-Status: approved <!-- draft → approved (user only) → building → shipped -->
+Status: building <!-- draft → approved (user only) → building → shipped -->
 Slug: tide
 Build order: new (after group-profiles PR 1)
 Depends on:
@@ -48,6 +48,16 @@ The owner's answers to the first draft's open questions (2026-12-04), each the r
 - **D9 Every other screen keeps its lead emoji (Q4).** Only the landing 🎲 and the results 🎉 become the mark (and the pop-up's 🎉, D7). These stay: join 🎲, share 💌, picks ✨, waiting ⏳, done ✅, not found 🔍, expired ⌛, full 👯 and no match 🤏 (R45).
 - **D10 Friends' Edit and Delete stay underlined text buttons (Q5).** They are 48px tall, in `ink-muted`. This is the one exception to the rule that only links are underlined (R49).
 - **D11 The area dropdown is flat (Q6).** It's solid `surface-raised` with `radius-md`, a 1.5px `line-strong` ring and no shadow (R44).
+
+The owner's decisions while reviewing the plan (2026-12-04). The spec stays approved:
+- **D12 The landing shell test follows the bottom button group.** The screens' buttons move into a bottom button group (`ScreenActions`) on the landing page, the dead ends and results. In `src/app/shell/landing-shell.test.ts`, the one regex `</Button>\s*{after}\s*</>` becomes `</Button>\s*{after}\s*</ScreenActions>`. The intent is unchanged: My Plans stays right under Start, inside that group (*Tests that must change*).
+- **D13 Two exceptions to R11's one-primary rule.** Today's button roles stay, and two states may show more than one primary Button:
+  - on Friends & groups, "Plan for friends" stays primary while a profile editor's "Save" is open;
+  - on My Plans, more than one row's "Open here" confirmation can be open at once, each with its primary "Open here".
+
+  Every other screen and state keeps at most one (R11, AT13).
+- **D14 An exception to R18's 48 × 48 rule.** Inline text links inside Google's parts are exempt: "Open in Google Maps", "Photo: <name>" and "View photo" on place cards and place rows. They keep the height of their text line, consistent with R33 (Google's parts are kept exactly). Every other tappable thing stays at least 48 × 48 (R18, AT19).
+- **D15 AT10 and AT11 are command checks.** AT10 (no Google font requested by the build output) and AT11 (diff scope) are checked by exact shell commands, run before the PR, with their results recorded and ticked in the PR checklist. They aren't Vitest tests, because automating them would mean editing `package.json`, `scripts/` or `.github/`, which AT11 itself forbids (*Acceptance tests*, *Command checks*).
 
 ## Scope
 **In scope**
@@ -131,7 +141,9 @@ The owner's answers to the first draft's open questions (2026-12-04), each the r
 ### Brand rules
 - **R11 One cobalt control.**
   - The `brand` fill appears only on the primary Button, which is solid with no gradient.
-  - At most one primary Button shows on a screen at a time. The results screen with a match has none.
+  - At most one primary Button shows on a screen at a time. The results screen with a match has none. Two states are exceptions (D13), and every button keeps its current role there:
+    - Friends & groups, while a profile editor's "Save" is open: "Plan for friends" stays primary as well;
+    - My Plans, while more than one row's "Open here" confirmation is open: each shows its primary "Open here".
   - The only other places `brand` appears are the focus ring and the Tide mark.
 - **R12 The gradient** (`brand` to `brand-end`, 135°) appears only on the Tide mark. It never appears on buttons, behind text or as a fill on its own. `brand-end` appears nowhere else.
 - **R13 Glass** (`glass` with `blur-glass`) appears only on the bottom nav capsule and the Pass and Like buttons. It's never used on cards, rows, sheets, fields, the area dropdown, or anything that holds paragraphs or Google content.
@@ -154,6 +166,7 @@ The owner's answers to the first draft's open questions (2026-12-04), each the r
   - The ♥ and YES in `like` are icon or 22px+ bold text and must pass 3:1, as the previous restyle allowed (see *Conflicts*, C2).
 - **R17 Focus.** One global 3px solid `focus` ring with a 2px offset shows on every focusable element under keyboard focus. There's no per-component focus style and no `outline: none`. A selected pick tile (2px `ink` ring and ✓) and a focused tile look different.
 - **R18 Tap targets.** Everything tappable is at least 48 × 48px. Buttons, including the Google button, are 58px tall, and the Pass and Like buttons are 68px round.
+  - The one exception (D14) is the inline text links inside Google's parts: "Open in Google Maps", "Photo: <name>" and "View photo" on place cards and place rows. They keep the height of their text line, as R33 keeps Google's parts exactly.
 - **R19 Reduced motion.** With `prefers-reduced-motion: reduce`:
   - **Deck:** there is no fly-away, lift or next-card growth. Cards advance instantly, and the next card shows at full size and full opacity. A card released short of the threshold still eases back to centre over 200ms on `ease-out`.
   - **Mark:** the landing mark is still, and the match reveal doesn't play.
@@ -369,7 +382,7 @@ Abuse scenarios considered:
 - **Identifying or locating anyone:** nothing new. The restyle changes presentation only.
 
 ## Acceptance tests
-Automated tests use only Vitest, `npm run build` and git. Manual checks run in a real browser, in light and dark mode, at 320 × 568 and 390 × 844 (375 × 667 where stated), with reduced motion on and off, and with reduced transparency on and off. Chromium DevTools' Rendering panel emulates both media features.
+Automated tests are Vitest tests. Command checks (AT10, AT11) are exact shell commands, run before the PR, with their results recorded and ticked in the PR checklist (D15). Manual checks run in a real browser, in light and dark mode, at 320 × 568 and 390 × 844 (375 × 667 where stated), with reduced motion on and off, and with reduced transparency on and off. Chromium DevTools' Rendering panel emulates both media features.
 
 ### Automated
 - **AT1** (R2, R3, R9) **Colour and shadow parity.**
@@ -413,7 +426,7 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
   - under reduced motion, the spring-back is 200ms on the `ease-out` token;
   - the ref guards, the drag-only stamps, the `YES` and `NOPE` literals and the unfocusable top card stay.
 - **AT7** (R39–R41, R46, R50) **Copy and mark pins.**
-  - `landing-shell.test.ts` asserts `mark="landing"` and no `emoji=` on the landing header. The other landing pins stay, with the `<main>` class updated (AT8).
+  - `landing-shell.test.ts` asserts `mark="landing"` and no `emoji=` on the landing header. The other landing pins stay, with the `<main>` class updated (AT8) and the My Plans regex now ending at `</ScreenActions>` (D12): My Plans stays right under Start, inside the bottom button group.
   - A results test asserts `mark="match"` only in the matches branch and 🤏 in the no-match branch, with all three headings unchanged.
   - `match-popup-copy.test.ts`:
     - keeps every copy, modal, Escape, focus, no-auto-dismiss and tokens-only check;
@@ -429,18 +442,6 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
 - **AT9** (D3, R33, R37) **Google.**
   - The byte-identity checks of `public/google*` against `reference/assets/` and `google-maps-attribution.test.ts` pass unchanged.
   - A test asserts that the Google button's height class equals the primary Button's (58px) and that it uses only the `google-*` colours.
-- **AT10** (R10, R1) **Build output.** **Given** `npm run build`, **Then**:
-  - nothing served (`.next/static/` and the prerendered HTML and RSC) contains `fonts.googleapis.com` or `fonts.gstatic.com`;
-  - every `@font-face` `src` is under `/_next/static/media/`;
-  - a Figtree face is present and no Bricolage face is.
-
-  The metric-adjusted fallback face `next/font` generates is allowed.
-- **AT11** (R50, R51) **Diff scope.** **Given** `git diff main`, **Then** it doesn't touch:
-  - `src/lib/`, `supabase/`, `scripts/` or `.github/`;
-  - any `actions.ts` or route handler, or `session-view.ts`;
-  - `next.config.ts`, `package.json`, `package-lock.json` or `.env.example`.
-
-  Test files change only as listed in *Tests that must change*, plus new tests.
 - **AT12** (R52) **Given** the branch, **When** `npm run check`, `npm test` and `npm run build` run, **Then** all pass.
 - **AT26** (R44, R45, R49, D9–D11) **Decided exceptions and kept emoji.** A source test asserts:
   - **Dropdown (D11):** in `area-combobox.tsx`, the dropdown is `surface-raised` with `radius-md` and a 1.5px `line-strong` ring, and has no `shadow-` and no glass. The existing `area-combobox.test.ts` pins still pass.
@@ -449,12 +450,41 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
     - each view keeps its current lead emoji literal: `join.tsx` 🎲, `share.tsx` 💌, `picks.tsx` ✨, `waiting-picks.tsx` ⏳, `waiting.tsx` and `waiting-pool.tsx` ✅, `dead-end.tsx` 🔍, ⌛ and 👯, and the no-match branch of `results.tsx` 🤏;
     - `page.tsx`, the matches branch of `results.tsx` and `match-popup.tsx` have no `emoji=` prop.
 
+### Command checks
+Run from the repo root on the finished branch, after `npm run build`, before opening the PR. Paste each command's output into the PR checklist and tick it only if it matches the expected result (D15).
+
+- **AT10** (R10, R1) **Build output requests no Google font.**
+  - **Given** a completed `npm run build`, **When** these run:
+    ```sh
+    grep -rlE 'fonts\.(googleapis|gstatic)\.com' .next/static
+    grep -rlE --include='*.html' --include='*.rsc' --include='*.body' 'fonts\.(googleapis|gstatic)\.com' .next/server/app
+    grep -rhoE --include='*.css' '@font-face\{[^}]*\}' .next/static | grep -oE 'url\([^)]*\)' | grep -vE '^url\((\.\./media/|/_next/static/media/)'
+    grep -rlE --include='*.css' 'Figtree' .next/static
+    grep -rliE 'Bricolage' .next/static .next/server/app
+    ```
+  - **Then:**
+    - the first three print nothing: nothing served (`.next/static/`, and the prerendered HTML and RSC) names Google's font hosts, and every `@font-face` source is a file under `/_next/static/media/` (written as `../media/` in the built CSS);
+    - the fourth prints at least one CSS file (a Figtree face is built);
+    - the fifth prints nothing (no Bricolage face or name remains).
+  - `.next/cache/`, `*.map` files and `next/font`'s build-time loader in server chunks are deliberately not scanned: they may name Google's URLs without serving anything from them. The metric-adjusted fallback face `next/font` generates is allowed.
+- **AT11** (R50, R51) **Diff scope.**
+  - **Given** the finished branch, **When** these run:
+    ```sh
+    git diff --name-only main...HEAD -- src/lib supabase scripts .github next.config.ts package.json package-lock.json .env.example ':(glob)src/**/*action*.ts' ':(glob)src/**/route.ts'
+    git diff --name-only --diff-filter=MDR main...HEAD -- ':(glob)src/**/*.test.ts'
+    git diff --name-only --diff-filter=A main...HEAD -- ':(glob)src/**/*.test.ts'
+    ```
+  - **Then:**
+    - the first prints nothing: no change to `src/lib/` (including `session-view.ts`), `supabase/`, `scripts/`, `.github/`, any Server Action or route handler, `next.config.ts`, `package.json`, `package-lock.json` or `.env.example`;
+    - the second prints exactly the existing test files listed in *Tests that must change*, and no other;
+    - the third prints only the new tests listed there.
+
 ### Manual
 - **AT13** (R1, R11–R15, R22, R23, R25–R49) **Every screen.** Check each state below in both themes, at 320 × 568 and 390 × 844.
   - **Then** for each:
     - the page is `surface`, cards are `surface-raised`, and rows and wells are `surface-sunken`;
     - text is only `ink` or `ink-muted` (plus `danger` for errors and `attribution` for Google);
-    - at most one cobalt button shows, and the gradient appears only on the mark;
+    - at most one cobalt button shows, except in the two D13 states below, and the gradient appears only on the mark;
     - glass appears only on the nav and the Pass and Like buttons;
     - buttons are at the bottom of the column, full width and stacked;
     - nothing clips and nothing scrolls sideways;
@@ -473,6 +503,11 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
     11. Results with matches (curated and places, with and without "Your plan", a swap opened), and no-match with and without near misses, for a pair, a group and solo.
     12. Not found, expired, full, moved, and the `Loading…` fallback.
     13. My Plans (empty, Upcoming and Past, Invite open, Open here confirmation, Remove confirmation, Show matches), Friends & groups (empty, list, editor, delete confirmation, planner), My interests (saved, error), My account (signed out with the password error, signed in, the delete confirmation, deleted, unreachable).
+  - **The two D13 states**, which are the only ones where more than one cobalt button may show:
+    - Friends & groups with a profile editor open: "Save" and "Plan for friends" are both primary, and nothing else on the screen is cobalt;
+    - My Plans with "Open here" confirmations open on two rows: each shows one primary "Open here", and nothing else is cobalt.
+
+    On every other screen and state in the list, a second cobalt button fails the check.
 - **AT14** (R10) **Requests.** **Given** a production build with the cache disabled, **When** the landing page, a full places session and every account screen load, **Then** the network panel shows requests only to the app's origin (plus Google's consent page during Google sign-in). Fonts come from `/_next/static/media/`, and "Rendered fonts" shows Figtree for headings, body, buttons and fields.
 - **AT15** (R28–R30) **Deck feel**, with motion allowed.
   - **Drag:** dragging 90px and releasing springs the card back on the spring curve. While held, the card lifts. As it moves, the next card grows from 95% and 80% opacity, and is full size at 100px.
@@ -499,6 +534,7 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
   - Tabbing through AT13's screens shows the 3px ring with a 2px offset on every focusable element, visible around the cobalt button, on glass and on the Google button, in both themes.
   - A focused tile and a selected tile look different.
   - Every control measures at least 48 × 48. Buttons and the Google button are 58px tall, and the action buttons 68px.
+  - The only controls allowed under 48 × 48 are the inline Google links (D14): "Open in Google Maps", "Photo: <name>" and "View photo" on place cards and place rows. They're the height of their text line, still focusable, and still show the focus ring. Any other control under 48 × 48 fails the check.
 - **AT20** (R40, R31, principle 2) **Reveal and privacy.**
   - **Given** a pair where A liked {1, 2} and B liked {2, 3}, **When** results open, **Then**:
     - the mark grows and the title rises once;
@@ -535,7 +571,7 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
 ### Traceability
 | Requirement | Acceptance tests |
 |-------------|------------------|
-| R1 | AT4, AT10, AT13 |
+| R1 | AT4, AT10 (command), AT13 |
 | R2 | AT1, AT4, AT13 |
 | R3 | AT1, AT5 |
 | R4 | AT2 |
@@ -544,7 +580,7 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
 | R7 | AT2, AT23 |
 | R8 | AT2, AT4, AT6 |
 | R9 | AT1, AT13 |
-| R10 | AT3, AT4, AT10, AT14 |
+| R10 | AT3, AT4, AT10 (command), AT14 |
 | R11 | AT5, AT13 |
 | R12 | AT5, AT13 |
 | R13 | AT5, AT13, AT22, AT24 |
@@ -584,8 +620,8 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
 | R47 | AT13, AT20 |
 | R48 | AT13 |
 | R49 | AT13, AT22, AT26 |
-| R50 | AT7, AT11, AT13, AT26 |
-| R51 | AT11 |
+| R50 | AT7, AT11 (command), AT13, AT26 |
+| R51 | AT11 (command) |
 | R52 | AT12 |
 | R53 | AT25 |
 
@@ -599,7 +635,7 @@ Automated tests use only Vitest, `npm run build` and git. Manual checks run in a
   - ban `Bricolage`, the `td-` prefix, `rounded-sm`, the default blur scale, `duration-<n>` and off-scale spacing;
   - add the brand role scan (AT4, AT5).
 - `src/app/s/[code]/views/swipe-deck-constants.test.ts`: `FLY_MS = 220` becomes `dur-fly` (260) read from `tokens.json`, the CSS keyword `ease-out` becomes the token, and the static `scale-95 opacity-80` becomes the drag-proportional next card. The lift and reduced-motion checks are added (AT6).
-- `src/app/shell/landing-shell.test.ts`: `emoji="🎲"` becomes `mark="landing"`, and the pinned `<main>` class changes (AT7, AT8).
+- `src/app/shell/landing-shell.test.ts`: `emoji="🎲"` becomes `mark="landing"`, and the pinned `<main>` class changes (AT7, AT8). One more line changes (D12): in "the My Plans link sits below Start", the regex `</Button>\s*{after}\s*</>` becomes `</Button>\s*{after}\s*</ScreenActions>`. The intent is unchanged: My Plans stays right under Start, inside the bottom button group (`ScreenActions`) used on the landing page, the dead ends and results.
 - `src/app/shell/shell-pages.test.ts`: the pinned `<main>` class changes (AT8).
 - `src/app/shell/shell-scan.test.ts`: the nav's `bg-surface-raised`, `border-line` and no-`shadow-` pins become the glass capsule (AT8).
 - `src/app/s/[code]/views/match-popup-copy.test.ts`: the `emoji="🎉"`, `ring-line` and `motion-safe:duration-200` pins become the still small mark, the Tide sheet and the `dur-instant` entrance (D7, D8, AT7).
@@ -679,3 +715,5 @@ None open. The first draft's six questions were answered on 2026-12-04 with the 
   - AT7 and AT21 made concrete for the pop-up, and AT26 added for the dropdown, the Friends buttons and the kept emoji; traceability updated;
   - C3 resolved, C4 split into resolved items and remaining deviations, A7 and A10 superseded, *PR split* marked decided, and *Later* gains the snapshot refresh for the still mark; open questions removed.
 - 2026-12-04 approved by the owner as drafted, accepting assumptions A8 (the Who stepper stays side by side) and A16 (the live-match sheet keeps `shadow-card`)
+- 2026-12-04 amended with four owner decisions made while reviewing the plan (status stays `approved`; no fresh approval needed): D12 (one `landing-shell.test.ts` regex now ends at `</ScreenActions>`, added to *Tests that must change* and AT7), D13 (two exceptions to R11's one-primary rule: Friends & groups' "Plan for friends" with an editor's "Save" open, and several My Plans "Open here" confirmations; R11 and AT13 updated), D14 (inline Google links exempt from R18's 48 × 48; R18 and AT19 updated) and D15 (AT10 and AT11 reclassified as command checks with exact commands, in a new *Command checks* subsection; traceability marked). No requirement was renumbered.
+- 2026-12-04 status set to `building`: the owner approved the plan
