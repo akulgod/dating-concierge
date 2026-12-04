@@ -66,7 +66,7 @@ export function AreaCombobox(props: {
         below={
           <div
             hidden={!open}
-            className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-md border-2 border-line-strong bg-surface-raised shadow-(--shadow-card)"
+            className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-md border-[1.5px] border-line-strong bg-surface-raised"
           >
             <ul id={`${id}-listbox`} role="listbox" aria-label="Suggestions">
               {open &&

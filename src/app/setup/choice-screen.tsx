@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { PickTile } from "../s/[code]/views/pick-tile";
-import { SecondaryButton } from "../s/[code]/views/ui";
+import { ScreenActions, SecondaryButton } from "../s/[code]/views/ui";
 
 export function ChoiceScreen({
   stepLabel,
@@ -11,6 +11,7 @@ export function ChoiceScreen({
   selectedKey,
   onChoose,
   onBack,
+  actions,
   children,
 }: {
   stepLabel: string;
@@ -19,6 +20,7 @@ export function ChoiceScreen({
   selectedKey: string | null;
   onChoose: (key: string) => void;
   onBack?: () => void;
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -27,7 +29,7 @@ export function ChoiceScreen({
   }, []);
 
   return (
-    <div data-step={stepLabel} className="flex w-full flex-col items-center gap-6">
+    <div data-step={stepLabel} className="flex w-full flex-1 flex-col items-center gap-6">
       <p className="text-body-sm text-ink-muted">{stepLabel}</p>
       <h1 ref={headingRef} tabIndex={-1} className="text-title text-ink">
         {question}
@@ -44,7 +46,12 @@ export function ChoiceScreen({
         ))}
       </div>
       {children}
-      {onBack && <SecondaryButton onClick={onBack}>Back</SecondaryButton>}
+      {(actions || onBack) && (
+        <ScreenActions>
+          {actions}
+          {onBack && <SecondaryButton onClick={onBack}>Back</SecondaryButton>}
+        </ScreenActions>
+      )}
     </div>
   );
 }

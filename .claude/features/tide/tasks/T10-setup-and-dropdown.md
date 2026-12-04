@@ -1,7 +1,7 @@
 # T10: Setup flow and area dropdown
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03
 Parallel group: D (with T07, T09, T11, T12; separate worktrees only)
@@ -85,3 +85,4 @@ Manual (PR): M1 state 2 (every setup step, light and dark, 320 and 390), M10 (lo
 - The friends planner's setup host (T11).
 
 ## Notes / blocked reason
+Manual dev-server walkthrough not done (no dev server allowed); left for the PR manual checks M1, M10, M11. No files outside the list touched.

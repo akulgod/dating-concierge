@@ -5,7 +5,7 @@ import type { AreaSuggesterHost } from "./use-area-suggestions";
 import { AreaCombobox } from "./area-combobox";
 import { MIX_IN_FIELD } from "@/lib/core/mix-in";
 import { createSession, type CreateState } from "./actions";
-import { PrimaryButton, SecondaryButton } from "./s/[code]/views/ui";
+import { PrimaryButton, ScreenActions, SecondaryButton } from "./s/[code]/views/ui";
 
 export function CreateForm({
   stepLabel,
@@ -36,7 +36,7 @@ export function CreateForm({
   });
   // The flow owns the area (controlled), so it survives a server error and Back.
   return (
-    <form ref={formRef} action={formAction} className="flex w-full flex-col items-center gap-4">
+    <form ref={formRef} action={formAction} className="flex w-full flex-1 flex-col items-center gap-6">
       <p className="text-body-sm text-ink-muted">{stepLabel}</p>
       <AreaCombobox
         id="area"
@@ -58,12 +58,14 @@ export function CreateForm({
         <input key={`mix-${i}`} type="hidden" name={MIX_IN_FIELD} value={v} />
       ))}
       {fromCode && <input type="hidden" name="fromCode" value={fromCode} />}
-      <PrimaryButton type="submit" disabled={pending || Object.keys(fields).length === 0}>
-        {pending ? "Starting…" : "Start"}
-      </PrimaryButton>
-      <SecondaryButton onClick={onBack} disabled={pending}>
-        Back
-      </SecondaryButton>
+      <ScreenActions>
+        <PrimaryButton type="submit" disabled={pending || Object.keys(fields).length === 0}>
+          {pending ? "Starting…" : "Start"}
+        </PrimaryButton>
+        <SecondaryButton onClick={onBack} disabled={pending}>
+          Back
+        </SecondaryButton>
+      </ScreenActions>
     </form>
   );
 }
