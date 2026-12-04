@@ -40,10 +40,10 @@ export function MatchPopup({
         e.preventDefault();
         onDismiss();
       }}
-      className="m-auto w-[calc(100%-3rem)] max-w-sm rounded-card bg-surface-raised p-6 text-center text-ink shadow-(--shadow-card) ring-1 ring-line backdrop:bg-surface motion-safe:transition-[opacity,scale] motion-safe:duration-200 motion-safe:ease-out motion-safe:starting:scale-95 motion-safe:starting:opacity-0"
+      className="m-auto w-[calc(100%-3rem)] max-w-(--size-column) rounded-card bg-surface-raised p-6 text-center text-ink shadow-(--shadow-card) backdrop:bg-surface motion-safe:transition-[opacity,scale] motion-safe:duration-(--dur-instant) motion-safe:ease-out motion-safe:starting:scale-95 motion-safe:starting:opacity-0"
     >
       <div className="flex flex-col items-center gap-6">
-        <ScreenHeader emoji="🎉" title={HEADING} size="hero" level={2} />
+        <ScreenHeader mark="still" title={HEADING} size="hero" level={2} />
         <span
           aria-hidden
           className={`flex size-24 items-center justify-center rounded-tile text-6xl leading-none ${categoryArt(activity.category)}`}

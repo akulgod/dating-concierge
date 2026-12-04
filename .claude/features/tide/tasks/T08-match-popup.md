@@ -1,7 +1,7 @@
 # T08: Live-match pop-up
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T07 (the still mark), T05 (art utilities, already in `categoryArt`)
 Parallel group: E
@@ -70,3 +70,4 @@ Manual (PR): M9 (AT21) and the pop-up line of M4 (AT16).
 - The match queue, `handleSwipe`, or when the pop-up shows (live-match rules unchanged).
 
 ## Notes / blocked reason
+Browser check (step 4) not run: no dev server or Docker in this session. Left for the manual PR checks M9 and M4.

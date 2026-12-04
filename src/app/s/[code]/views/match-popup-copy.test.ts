@@ -17,9 +17,10 @@ describe("match popup", () => {
     expect(src).toContain("You both said yes to <span");
   });
 
-  it("AT1/R7: hero header with the party lead", () => {
-    expect(src).toContain('emoji="🎉"');
+  it("D7: hero header led by the still mark", () => {
+    expect(src).toContain('mark="still"');
     expect(src).toContain('size="hero"');
+    for (const s of ["emoji=", 'mark="match"', 'mark="landing"', "🎉"]) expect(src).not.toContain(s);
   });
 
   it("R7: art tile and one primary button", () => {
@@ -34,21 +35,26 @@ describe("match popup", () => {
     }
   });
 
-  it("AT16/R10: motion only under motion-safe and at most 200 ms", () => {
-    expect(src).toContain("motion-safe:duration-200");
-    expect(src).not.toMatch(/duration-(?:[3-9]\d\d|\d{4,})/);
+  it("D8/AT16: the entrance is dur-instant, under motion-safe only", () => {
+    expect(src).toContain("motion-safe:duration-(--dur-instant)");
+    expect(src).toContain("motion-safe:ease-out");
+    expect(src).not.toMatch(/duration-\d/);
+    expect(src).not.toContain("duration-[");
     expect(src).not.toMatch(/animate-|@keyframes|confetti|vibrate|new Audio/);
     expect(src).not.toMatch(/(?<!motion-safe:)(?:transition-\[|starting:)/);
+    const css = readFileSync(new URL("../../../globals.css", import.meta.url), "utf8");
+    expect(css).toMatch(/--dur-instant:\s*120ms/);
   });
 
   it("D4: never auto-dismisses", () => {
     expect(src).not.toMatch(/setTimeout|setInterval/);
   });
 
-  it("A1/D5: tokens only", () => {
-    for (const s of ["backdrop:bg-surface", "bg-surface-raised", "ring-line", "shadow-(--shadow-card)"]) {
+  it("A14/A16: the Tide sheet", () => {
+    for (const s of ["backdrop:bg-surface", "bg-surface-raised", "rounded-card", "shadow-(--shadow-card)"]) {
       expect(src).toContain(s);
     }
+    expect(src).not.toMatch(/ring-|bg-glass|backdrop-blur/);
     const stripped = src.replace("motion-safe:starting:opacity-0", "");
     expect(stripped).not.toMatch(/dark:|text-ink\/|bg-surface\/|opacity-\d/);
   });
