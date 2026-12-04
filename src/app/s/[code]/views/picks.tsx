@@ -14,7 +14,7 @@ export function PicksView({
   mixInCount: number;
 }) {
   return (
-    <div className="flex w-full flex-col items-center gap-6" data-view="picks">
+    <div className="flex w-full flex-1 flex-col items-center gap-6" data-view="picks">
       <ScreenHeader
         emoji="✨"
         title="What are you up for?"

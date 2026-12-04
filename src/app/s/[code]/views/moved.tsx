@@ -1,4 +1,4 @@
-import { PrimaryLink, ScreenHeader } from "./ui";
+import { PrimaryLink, ScreenActions, ScreenHeader } from "./ui";
 
 // A browser whose seat was moved elsewhere: the occasion and a way out, nothing about the plan.
 export function MovedView({ occasion }: { occasion: { emoji: string; label: string } | null }) {
@@ -10,9 +10,11 @@ export function MovedView({ occasion }: { occasion: { emoji: string; label: stri
         </p>
       )}
       <ScreenHeader title="This plan is now open on another phone or browser." />
-      <PrimaryLink href="/" prefetch={false}>
-        Start a plan
-      </PrimaryLink>
+      <ScreenActions>
+        <PrimaryLink href="/" prefetch={false}>
+          Start a plan
+        </PrimaryLink>
+      </ScreenActions>
     </>
   );
 }

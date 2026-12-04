@@ -7,7 +7,7 @@ import type { ChipSet, PlacesChipId } from "@/lib/core/places";
 import { MAX_TEXT_LENGTH, MIN_CHIPS, type PicksState } from "@/lib/core/picks-input";
 import { PickTile } from "./pick-tile";
 import { TextField } from "./text-field";
-import { PrimaryButton } from "./ui";
+import { PrimaryButton, ScreenActions } from "./ui";
 
 const CHIPS: readonly { id: Category; emoji: string; label: string }[] = [
   { id: "food-drink", emoji: "🍜", label: "Food & drink" },
@@ -45,7 +45,7 @@ export function PicksForm({ code, chipSet, mixInCount }: { code: string; chipSet
   }
 
   return (
-    <form action={formAction} className="flex w-full flex-col gap-6">
+    <form action={formAction} className="flex w-full flex-1 flex-col gap-6">
       {mixInCount > 0 && (
         <p className="text-body text-ink-muted">
           {mixInCount === 1
@@ -83,14 +83,16 @@ export function PicksForm({ code, chipSet, mixInCount }: { code: string; chipSet
         placeholder="e.g. bowling, pottery, something cosy"
         disabled={pending}
       />
-      <PrimaryButton type="submit" disabled={n < MIN_CHIPS || pending}>
-        {pending ? "Picking your cards…" : "Continue"}
-      </PrimaryButton>
-      {state.error && (
-        <p role="alert" className="text-body-sm text-danger">
-          {state.error}
-        </p>
-      )}
+      <ScreenActions>
+        <PrimaryButton type="submit" disabled={n < MIN_CHIPS || pending}>
+          {pending ? "Picking your cards…" : "Continue"}
+        </PrimaryButton>
+        {state.error && (
+          <p role="alert" className="text-body-sm text-danger">
+            {state.error}
+          </p>
+        )}
+      </ScreenActions>
     </form>
   );
 }

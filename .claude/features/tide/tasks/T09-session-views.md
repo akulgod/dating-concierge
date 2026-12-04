@@ -1,7 +1,7 @@
 # T09: Session views: thumb-first actions
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03 (`ScreenActions` usage pattern, the column)
 Parallel group: D (with T07, T10, T11, T12; separate worktrees only)
@@ -67,13 +67,14 @@ On join, share, picks, waiting (all variants), waiting for the pool (all variant
 Manual (PR): M1 states 3–6, 10 and 12 (moved), and M11 thumb-first.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes, including the unchanged tests listed above
-- [ ] `npm run build` passes
-- [ ] One commit: `T09: Session views: thumb-first actions`
-- [ ] `Status:` set to `done`
+- [x] `npm run check` passes
+- [x] `npm test` passes, including the unchanged tests listed above
+- [x] `npm run build` passes
+- [x] One commit: `T09: Session views: thumb-first actions`
+- [x] `Status:` set to `done`
 
 ## Out of scope
 - `results.tsx` (T07), `match-popup.tsx` (T08), `swipe-deck.tsx` (T05), `share-controls.tsx` and `nudge-button.tsx` classes (T04).
 
 ## Notes / blocked reason
+Wrapper-only change, no deviations. Step 4 (browser check at 390x844 and 320x568) not run: no dev server per instructions; left for the PR's manual checks (M1, M11).
