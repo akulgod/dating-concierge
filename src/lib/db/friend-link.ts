@@ -37,7 +37,7 @@ export async function saveProfileLink(
   throw fail();
 }
 
-/** Clears the picks behind a link. Never rate-limited. */
+/** Deletes the friend's profile and its link. Never rate-limited. */
 export async function removeProfileLink(
   hash: string,
 ): Promise<"removed" | "gone"> {

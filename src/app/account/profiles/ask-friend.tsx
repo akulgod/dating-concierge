@@ -20,9 +20,16 @@ const ask = async (prev: AskState, fd: FormData): Promise<AskState> => {
 };
 
 export function AskFriend() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenRaw] = useState(false);
   const [shown, setShown] = useState<{ name: string; code: string } | null>(null);
   const [state, formAction, pending] = useActionState(ask, ASK_IDLE);
+  // A result already on screen when the form opens or closes is old news: don't show its error again.
+  const [cleared, setCleared] = useState<AskState | null>(null);
+  const fresh = state !== cleared;
+  const setOpen = (o: boolean) => {
+    setCleared(state);
+    setOpenRaw(o);
+  };
   // One submission at a time: a ref, because two presses can land before `pending` re-renders.
   const busy = useRef(false);
   useEffect(() => {
@@ -35,7 +42,7 @@ export function AskFriend() {
     if (state.kind !== "asked" || handled.current === state) return;
     handled.current = state;
     setShown({ name: state.name, code: state.code });
-    setOpen(false);
+    setOpenRaw(false);
   }, [state]);
 
   if (shown) {
@@ -49,14 +56,16 @@ export function AskFriend() {
     );
   }
 
-  const nameError =
-    state.kind === "name_invalid"
+  const nameError = !fresh
+    ? null
+    : state.kind === "name_invalid"
       ? "Use 1 to 30 letters. No emails, links or phone numbers."
       : state.kind === "name_taken"
         ? "You already have a friend called that."
         : null;
-  const otherError =
-    state.kind === "limit"
+  const otherError = !fresh
+    ? null
+    : state.kind === "limit"
       ? "You can save up to 20 friends."
       : state.kind === "waiting_limit"
         ? "You can have 5 friends waiting at a time."

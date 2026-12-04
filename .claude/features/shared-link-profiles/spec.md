@@ -230,7 +230,7 @@ Abuse scenarios considered:
 - Limit: "You can have 5 friends waiting at a time."
 - Friends line: "When a friend changes their picks, your next plan uses them. Plans you've already made don't change."
 - Link page heading: "A friend wants to know what you enjoy"
-- Link page consent text: "Tap the things you like doing. The friend who sent this link will see your picks and use them to suggest plans. You don't need an account. You can change or remove your picks with this link while it works."
+- Link page consent text: "Tap the things you like doing. The friend who sent this link will see your picks, under the name they saved for you, and use them to suggest plans. You don't need an account. You can change or remove your picks with this link while it works."
 - Save: "Save"; success: "Thanks, your picks are saved. You can change them with this link until 2 January."
 - "Remove my answers"; confirmation: "Remove your answers? Your friend's list will no longer include them, and this link will stop working." with "Remove" (danger variant) / "Cancel"; done: "Your answers are removed."
 - Errors: "Pick at least one." / "Too many tries. Try again later." / "This link doesn't work any more. Ask your friend for a new one."

@@ -39,7 +39,14 @@ export function LinkRow({
   onDelete(): void;
 }) {
   const [state, formAction, pending] = useActionState(run, LINK_ROW_IDLE);
-  const [panel, setPanel] = useState<Panel>("none");
+  const [panel, setPanelRaw] = useState<Panel>("none");
+  // A result already on screen when a panel opens or closes is old news: don't show its error again.
+  const [cleared, setCleared] = useState<LinkRowState | null>(null);
+  const fresh = state !== cleared;
+  const setPanel = (p: Panel) => {
+    setCleared(state);
+    setPanelRaw(p);
+  };
   // One submission at a time: a ref, because two presses can land before `pending` re-renders.
   const busy = useRef(false);
   useEffect(() => {
@@ -51,8 +58,8 @@ export function LinkRow({
   const [seen, setSeen] = useState<LinkRowState>(LINK_ROW_IDLE);
   if (seen !== state) {
     setSeen(state);
-    if (state.kind === "linked") setPanel({ code: state.code });
-    else if (state.kind === "renamed") setPanel("none");
+    if (state.kind === "linked") setPanelRaw({ code: state.code });
+    else if (state.kind === "renamed") setPanelRaw("none");
   }
 
   const opForm = (op: string, label: string) => (
@@ -66,6 +73,7 @@ export function LinkRow({
   );
 
   const failed =
+    fresh &&
     (state.kind === "not_found" || state.kind === "failed") && (
       <p role="alert" className="text-body-sm text-danger">
         That didn&apos;t save. Try again.
@@ -73,8 +81,9 @@ export function LinkRow({
     );
 
   if (panel === "rename") {
-    const nameError =
-      state.kind === "name_invalid"
+    const nameError = !fresh
+      ? null
+      : state.kind === "name_invalid"
         ? "Use 1 to 30 letters. No emails, links or phone numbers."
         : state.kind === "name_taken"
           ? "You already have a friend called that."

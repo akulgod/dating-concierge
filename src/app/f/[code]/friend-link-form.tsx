@@ -81,7 +81,7 @@ export function FriendLinkForm({ code }: { code: string }) {
     <>
       <ScreenHeader title="A friend wants to know what you enjoy" />
       <p className="text-body text-ink-muted">
-        Tap the things you like doing. The friend who sent this link will see your picks and use them to suggest plans.
+        Tap the things you like doing. The friend who sent this link will see your picks, under the name they saved for you, and use them to suggest plans.
         You don&apos;t need an account. You can change or remove your picks with this link while it works.
       </p>
       {confirming ? (
