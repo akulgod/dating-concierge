@@ -1,7 +1,7 @@
 # T11: auth:check and CLAUDE.md
 
 Feature: shared-link-profiles
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T10
 Covers: AT26, AT28 (against a real Supabase project); documentation the spec calls for
@@ -56,3 +56,4 @@ Covers: AT26, AT28 (against a real Supabase project); documentation the spec cal
 - Any code change. Setting the spec or plan to `shipped`/`done` (the main session does that at the end).
 
 ## Notes / blocked reason
+auth:check ran against local Supabase: all checks PASS, including both new ones. CLAUDE.md also notes that friend-link removal is never rate-limited (D6).
