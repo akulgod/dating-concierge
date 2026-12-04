@@ -1,7 +1,7 @@
 # T02: Buttons, ScreenHeader and ScreenActions
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
 Parallel group: B (with T05, T06; separate worktrees only)
@@ -72,11 +72,11 @@ Each style is a plain string literal, not a template.
 Manual (in the PR, under M1 and M7): buttons are 58px tall, primary is solid cobalt, secondary is outlined, danger is a red outline, the press bounces, and there's no press with reduced motion.
 
 ## Done when
-- [ ] `npm run check` passes
-- [ ] `npm test` passes (including the unchanged `account-copy.test.ts`)
-- [ ] `npm run build` passes; CSS order checked and noted
-- [ ] One commit: `T02: Buttons, ScreenHeader and ScreenActions`
-- [ ] `Status:` set to `done`
+- [x] `npm run check` passes
+- [x] `npm test` passes (including the unchanged `account-copy.test.ts`)
+- [x] `npm run build` passes; CSS order checked and noted
+- [x] One commit: `T02: Buttons, ScreenHeader and ScreenActions`
+- [x] `Status:` set to `done`
 
 ## Out of scope
 - Using `ScreenActions` anywhere (T03, T07, T09–T12).
@@ -84,3 +84,5 @@ Manual (in the PR, under M1 and M7): buttons are 58px tall, primary is solid cob
 - `MyPlansLink` and other text links: they stay underlined links, unchanged.
 
 ## Notes / blocked reason
+
+Built CSS check: `.min-h-\(--size-button\)` compiles to `min-height:var(--size-button)`; `.active\:scale-96:active` (offset 39271) comes before `.disabled\:scale-100:disabled` (39389), both before `motion-reduce:scale-100` (41316, in the reduced-motion media rule); `.type-hero` exists. The designed order held, so no `disabled:active:` variants were needed. No deviations; no files outside the list.
