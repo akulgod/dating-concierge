@@ -1,7 +1,7 @@
 # T12: My account screens
 
 Feature: tide
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T03
 Parallel group: D (with T07, T09, T10, T11; separate worktrees only)
@@ -91,3 +91,4 @@ Manual (PR): M1 state 13 (My account), M7 (focus ring on the Google button), M10
 - Interests, plans and profiles views (T11).
 
 ## Notes / blocked reason
+Implemented as designed. Manual dev-server check (step 4) not run: no dev server, Docker or Supabase per instructions; left for the PR manual list (M1 state 13, M7, M10, M11).

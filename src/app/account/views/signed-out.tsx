@@ -1,5 +1,5 @@
 import type { SignInNext } from "@/lib/core/my-plans";
-import { ScreenHeader } from "@/app/s/[code]/views/ui";
+import { ScreenActions, ScreenHeader } from "@/app/s/[code]/views/ui";
 import { BackToStart } from "./back-link";
 import { GoogleButton } from "./google-button";
 import { PasswordForm } from "./password-form";
@@ -17,11 +17,13 @@ export function SignedOutView({ googleFailed, extra, next }: { googleFailed: boo
           {"Sign-in didn't work. Please try again."}
         </p>
       )}
-      <GoogleButton next={next} />
-      <p className="text-body-sm text-ink-muted">or</p>
-      <PasswordForm next={next} />
-      <p className="text-body-sm text-ink-muted">Forgot your password? Ask the person who set up your account.</p>
-      <BackToStart />
+      <ScreenActions>
+        <GoogleButton next={next} />
+        <p className="text-body-sm text-ink-muted">or</p>
+        <PasswordForm next={next} />
+        <p className="text-body-sm text-ink-muted">Forgot your password? Ask the person who set up your account.</p>
+        <BackToStart />
+      </ScreenActions>
     </>
   );
 }
