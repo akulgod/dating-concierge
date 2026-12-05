@@ -1,7 +1,7 @@
 # Shared-link profiles: implementation plan
 
 Spec: ./spec.md (`Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 
 ## Base
 - Branch `feat/shared-link-profiles` (already created from `main`, which has group-profiles PR 1 and PR 2 merged). One PR, tasks T01 to T11.
