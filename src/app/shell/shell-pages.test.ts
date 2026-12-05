@@ -60,7 +60,7 @@ describe("account pages shell", () => {
     expect(src).toContain(BODY);
   });
 
-  it("AT8: the Tide column", () => {
+  it("the Tide column", () => {
     const col = read("src/app/shell/column.ts");
     const main = col.match(/SCREEN_MAIN =\s*"([^"]*)"/)?.[1] ?? "";
     for (const c of [

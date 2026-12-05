@@ -85,7 +85,7 @@ describe("Tide buttons and header", () => {
 describe("Tide mark", () => {
   const mark = readFileSync(new URL("./tide-mark.tsx", import.meta.url), "utf8");
 
-  it("R15: three mark states", () => {
+  it("three mark states", () => {
     for (const c of [
       "aria-hidden",
       'export type MarkKind = "landing" | "match" | "still";',
@@ -102,7 +102,7 @@ describe("Tide mark", () => {
     expect(still?.[1]).not.toContain("animate-");
   });
 
-  it("R26/R40: only the match header reveals", () => {
+  it("only the match header reveals", () => {
     expect(src).toContain("<TideMark kind={mark} />");
     expect(src).toContain('mark === "match" ? " motion-safe:animate-rise" : ""');
     expect(src.split("animate-").length - 1).toBe(1);

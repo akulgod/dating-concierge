@@ -5,7 +5,7 @@ const src = readFileSync(new URL("./match-popup.tsx", import.meta.url), "utf8");
 const count = (s: string) => src.split(s).length - 1;
 
 describe("match popup", () => {
-  it("AT1: copy as written", () => {
+  it("copy as written", () => {
     for (const s of ["It's a match!", "They'll see it when you're both done.", "Keep swiping", "Keep going"]) {
       expect(src).toContain(s);
     }
@@ -17,25 +17,25 @@ describe("match popup", () => {
     expect(src).toContain("You both said yes to <span");
   });
 
-  it("D7: hero header led by the still mark", () => {
+  it("hero header led by the still mark", () => {
     expect(src).toContain('mark="still"');
     expect(src).toContain('size="hero"');
     for (const s of ["emoji=", 'mark="match"', 'mark="landing"', "🎉"]) expect(src).not.toContain(s);
   });
 
-  it("R7: art tile and one primary button", () => {
+  it("art tile and one primary button", () => {
     expect(src).toContain("categoryArt(activity.category)");
     expect(count("<PrimaryButton")).toBe(1);
     expect(src).not.toContain("SecondaryButton");
   });
 
-  it("AT15: modal, Escape, focus, label", () => {
+  it("modal, Escape, focus, label", () => {
     for (const s of ["showModal()", "onCancel", "preventDefault()", "autoFocus", "aria-label={announcement}"]) {
       expect(src).toContain(s);
     }
   });
 
-  it("D8/AT16: the entrance is dur-instant, under motion-safe only", () => {
+  it("the entrance is dur-instant, under motion-safe only", () => {
     expect(src).toContain("motion-safe:duration-(--dur-instant)");
     expect(src).toContain("motion-safe:ease-out");
     expect(src).not.toMatch(/duration-\d/);
@@ -46,11 +46,11 @@ describe("match popup", () => {
     expect(css).toMatch(/--dur-instant:\s*120ms/);
   });
 
-  it("D4: never auto-dismisses", () => {
+  it("never auto-dismisses", () => {
     expect(src).not.toMatch(/setTimeout|setInterval/);
   });
 
-  it("A14/A16: the Tide sheet", () => {
+  it("the Tide sheet", () => {
     for (const s of ["backdrop:bg-surface", "bg-surface-raised", "rounded-card", "shadow-(--shadow-card)"]) {
       expect(src).toContain(s);
     }

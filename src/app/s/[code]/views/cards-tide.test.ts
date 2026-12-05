@@ -10,7 +10,7 @@ const globals = readFileSync(new URL("../../../globals.css", import.meta.url), "
 const count = (s: string, sub: string) => s.split(sub).length - 1;
 
 describe("Tide cards and action buttons", () => {
-  it("R27: two-light art, neutral fallback", () => {
+  it("two-light art, neutral fallback", () => {
     for (const c of [
       '"art-food-drink"',
       '"art-entertainment"',
@@ -27,7 +27,7 @@ describe("Tide cards and action buttons", () => {
     expect(count(globals, "@utility art-")).toBe(7);
   });
 
-  it("R27/R32: card frames are raised, rounded and shadowed, with no line ring", () => {
+  it("card frames are raised, rounded and shadowed, with no line ring", () => {
     for (const src of [activity, place]) {
       expect(src).toContain("rounded-card bg-surface-raised");
       expect(src).toContain("shadow-(--shadow-card)");
@@ -38,14 +38,14 @@ describe("Tide cards and action buttons", () => {
     expect(activity).toContain("p-6");
   });
 
-  it("R33: the logo pull lives in the Google file", () => {
+  it("the logo pull lives in the Google file", () => {
     expect(place).toContain("<CardLogoPull>");
     expect(place).not.toContain("-ms-");
     expect(attribution).toContain("export function CardLogoPull");
     expect(attribution).toContain("-ms-2.5");
   });
 
-  it("R30: glass action buttons", () => {
+  it("glass action buttons", () => {
     for (const c of [
       "size-(--size-action)",
       "bg-glass",
