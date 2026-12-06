@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PROFILES_PATH, PROFILE_INTEREST_IDS, PROFILE_LIMITS, normaliseProfileName, parseProfileInterests,
   parseProfileSave, profileLine, sortProfiles, splitProfiles, toProfileRow, type ProfileRow,
+  askLine, friendItems, hasLinkRows, toAskRow,
 } from "./profiles";
 
 const ok = (s: unknown) => normaliseProfileName(s).ok;
@@ -98,5 +99,74 @@ describe("profiles", () => {
     expect(toProfileRow({ ...good, interests: ["bowling"] })).toBeNull();
     expect(toProfileRow(null)).toBeNull();
     expect(toProfileRow("x")).toBeNull();
+  });
+});
+
+describe("link rows", () => {
+  const holder = { id: "a", kind: "friend", name: "Sam", interests: ["eat"], source: "holder", link_valid: false, updated_at: "2026-12-01" };
+
+  it("toProfileRow keeps holder rows as before", () => {
+    expect(toProfileRow(holder)).toStrictEqual({ id: "a", kind: "friend", name: "Sam", interests: ["eat"] });
+    const { source: _s, ...noSource } = holder;
+    void _s;
+    expect(toProfileRow(noSource)).toStrictEqual({ id: "a", kind: "friend", name: "Sam", interests: ["eat"] });
+  });
+
+  it("AT5 toProfileRow marks link-filled rows", () => {
+    const raw = { id: "a", kind: "friend", name: "Sam", interests: ["games", "eat"], source: "link", link_valid: true };
+    expect(toProfileRow(raw)).toStrictEqual({ id: "a", kind: "friend", name: "Sam", interests: ["eat", "games"], link: { valid: true } });
+    const { link_valid: _l, ...noValid } = raw;
+    void _l;
+    expect(toProfileRow(noValid)).toMatchObject({ link: { valid: false } });
+  });
+
+  it("toProfileRow drops waiting, unknown-source and link groups", () => {
+    expect(toProfileRow({ id: "a", kind: "friend", name: "Sam", interests: null, source: "link" })).toBeNull();
+    expect(toProfileRow({ ...holder, source: "x" })).toBeNull();
+    expect(toProfileRow({ ...holder, source: "link", kind: "group" })).toBeNull();
+  });
+
+  it("AT4 toAskRow", () => {
+    const ask = { id: "a", kind: "friend", name: "Sam", interests: null, source: "link", link_valid: true };
+    expect(toAskRow(ask)).toStrictEqual({ id: "a", name: "Sam", linkValid: true });
+    expect(toAskRow({ ...ask, interests: [] })).not.toBeNull();
+    expect(toAskRow({ ...ask, interests: ["eat"] })).toBeNull();
+    expect(toAskRow(holder)).toBeNull();
+    expect(toAskRow({ ...ask, kind: "group" })).toBeNull();
+  });
+
+  it("AT8 rows never carry timestamps", () => {
+    const stamps = { created_at: "2026-12-01", updated_at: "2026-12-01", expires_at: "2026-12-31" };
+    const p = toProfileRow({ id: "a", kind: "friend", name: "Sam", interests: ["eat"], source: "link", ...stamps });
+    const k = toAskRow({ id: "b", kind: "friend", name: "Bo", interests: null, source: "link", ...stamps });
+    expect(JSON.stringify(p)).not.toContain('"20');
+    expect(JSON.stringify(k)).not.toContain('"20');
+  });
+
+  it("friendItems merges in name order", () => {
+    const p = (name: string): ProfileRow => ({ id: `p-${name}`, kind: "friend", name, interests: ["eat"] });
+    const a = (name: string) => ({ id: `a-${name}`, name, linkValid: true });
+    const items = friendItems([p("zoe"), p("Alex")], [a("bea"), a("Mia")]);
+    expect(items.map((i) => [i.row.name, i.type])).toEqual([
+      ["Alex", "profile"],
+      ["bea", "ask"],
+      ["Mia", "ask"],
+      ["zoe", "profile"],
+    ]);
+  });
+
+  it("AT9 hasLinkRows", () => {
+    const p: ProfileRow = { id: "a", kind: "friend", name: "Sam", interests: ["eat"] };
+    expect(hasLinkRows([], [])).toBe(false);
+    expect(hasLinkRows([p], [])).toBe(false);
+    expect(hasLinkRows([], [{ id: "b", name: "Bo", linkValid: true }])).toBe(true);
+    expect(hasLinkRows([{ ...p, link: { valid: false } }], [])).toBe(true);
+  });
+
+  it("lines", () => {
+    expect(askLine({ name: "Sam" })).toBe("Sam · Waiting for their answers");
+    expect(profileLine({ name: "Sam", interests: ["eat", "games"], link: { valid: false } })).toBe(
+      "Sam · Eat, Games · Filled in by them",
+    );
   });
 });

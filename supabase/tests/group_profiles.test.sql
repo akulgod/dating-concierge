@@ -10,7 +10,7 @@ from generate_series(1, 4) n;
 
 select has_table('public', 'account_profiles', 'account_profiles exists');
 select is(array(select column_name::text from information_schema.columns where table_schema='public' and table_name='account_profiles' order by 1),
-  array['created_at','id','interests','kind','name','name_key','updated_at','user_id'], 'exact columns');
+  array['created_at','id','interests','kind','name','name_key','source','updated_at','user_id'], 'exact columns');
 select is((select confdeltype::text from pg_constraint where conrelid = 'public.account_profiles'::regclass and contype = 'f' and confrelid = 'auth.users'::regclass), 'c', 'FK cascades');
 select is((select relrowsecurity from pg_class where oid = 'public.account_profiles'::regclass), true, 'RLS on');
 select is((select count(*)::int from pg_policies where schemaname = 'public' and tablename = 'account_profiles'), 0, 'no policies');

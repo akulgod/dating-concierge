@@ -43,10 +43,11 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
-          interests: string[];
+          interests: string[] | null;
           kind: string;
           name: string;
           name_key: string;
+          source: string;
           updated_at: string;
           user_id: string;
         };
@@ -54,20 +55,22 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
-          interests: string[];
+          interests?: string[] | null;
           kind: string;
           name: string;
           name_key: string;
+          source?: string;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           created_at?: string;
           id?: string;
-          interests?: string[];
+          interests?: string[] | null;
           kind?: string;
           name?: string;
           name_key?: string;
+          source?: string;
           updated_at?: string;
           user_id?: string;
         };
@@ -383,6 +386,63 @@ export type Database = {
           },
         ];
       };
+      profile_link_taps: {
+        Row: {
+          created_at: string;
+          id: number;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          profile_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_link_taps_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "account_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profile_links: {
+        Row: {
+          code_hash: string;
+          created_at: string;
+          expires_at: string;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          created_at?: string;
+          expires_at: string;
+          profile_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          created_at?: string;
+          expires_at?: string;
+          profile_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_links_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "account_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       saved_plans: {
         Row: {
           group_size: number;
@@ -562,6 +622,7 @@ export type Database = {
           session_id: string;
         }[];
       };
+      check_profile_link: { Args: { p_code_hash: string }; Returns: boolean };
       create_account_profile: {
         Args: {
           p_interests: string[];
@@ -570,6 +631,10 @@ export type Database = {
           p_name_key: string;
           p_user: string;
         };
+        Returns: string;
+      };
+      create_profile_ask: {
+        Args: { p_code_hash: string; p_name: string; p_name_key: string; p_user: string };
         Returns: string;
       };
       decide_pool_built: { Args: { p_cards: Json; p_session_id: string }; Returns: boolean };
@@ -589,6 +654,17 @@ export type Database = {
       hook_before_user_created: { Args: { event: Json }; Returns: Json };
       interest_ids_ok: { Args: { a: string[] }; Returns: boolean };
       is_distinct_text_array: { Args: { a: string[] }; Returns: boolean };
+      list_account_profiles: {
+        Args: { p_user: string };
+        Returns: {
+          id: string;
+          interests: string[];
+          kind: string;
+          link_valid: boolean;
+          name: string;
+          source: string;
+        }[];
+      };
       mix_in_ok: { Args: { m: Json }; Returns: boolean };
       plan_match_ids_ok: { Args: { a: string[] }; Returns: boolean };
       plan_snapshot_pending: { Args: { p_session: string }; Returns: boolean };
@@ -596,6 +672,7 @@ export type Database = {
       purge_old_llm_calls: { Args: Record<PropertyKey, never>; Returns: number };
       purge_old_password_attempts: { Args: Record<PropertyKey, never>; Returns: number };
       purge_plan_handoffs: { Args: Record<PropertyKey, never>; Returns: number };
+      purge_profile_links: { Args: Record<PropertyKey, never>; Returns: number };
       record_plan_matches: {
         Args: { p_ids: string[]; p_kinds: string[]; p_session: string; p_source: string };
         Returns: number;
@@ -611,6 +688,22 @@ export type Database = {
         Args: { p_caller_hash: string; p_code_hash: string; p_new_hash: string; p_session: string };
         Returns: string;
       };
+      remove_profile_link: { Args: { p_code_hash: string }; Returns: string };
+      rename_account_profile: {
+        Args: { p_id: string; p_name: string; p_name_key: string; p_user: string };
+        Returns: string;
+      };
+      renew_profile_link: {
+        Args: { p_code_hash: string; p_id: string; p_user: string };
+        Returns: string;
+      };
+      save_profile_link: {
+        Args: { p_code_hash: string; p_interests: string[] };
+        Returns: {
+          outcome: string;
+          valid_until: string;
+        }[];
+      };
       set_account_interests: {
         Args: { p_interests: string[]; p_user: string };
         Returns: undefined;
@@ -619,6 +712,7 @@ export type Database = {
         Args: { p_deck: string[]; p_participant_id: string };
         Returns: boolean;
       };
+      stop_profile_link: { Args: { p_id: string; p_user: string }; Returns: string };
       update_account_profile: {
         Args: {
           p_id: string;
