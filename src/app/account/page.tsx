@@ -6,7 +6,7 @@ import { SignedInView } from "./views/signed-in";
 import { SignedOutView } from "./views/signed-out";
 import { UnavailableView } from "./views/unavailable";
 import { UnreachableView } from "./views/unreachable";
-import { SCREEN_BODY, SCREEN_MAIN } from "@/app/shell/column";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 export const metadata = { title: "Your account · Swipe it out" };
 

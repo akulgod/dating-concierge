@@ -7,7 +7,7 @@ import { UnavailableView } from "../views/unavailable";
 import { UnreachableView } from "../views/unreachable";
 import { InterestsView } from "./interests-view";
 import { InterestsLoadFailedView } from "./load-failed";
-import { SCREEN_BODY, SCREEN_MAIN } from "@/app/shell/column";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 export const metadata = { title: "My interests · Swipe it out" };
 

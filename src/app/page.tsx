@@ -3,7 +3,7 @@ import { ScreenHeader } from "./s/[code]/views/ui";
 import { AppNav } from "./shell/app-nav";
 import { LandingShell } from "./shell/landing-shell";
 import { MyPlansLink } from "./shell/my-plans-link";
-import { SCREEN_BODY, SCREEN_MAIN } from "./shell/column";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 export default function Home() {
   return (

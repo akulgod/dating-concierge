@@ -195,7 +195,7 @@ Out of scope until a spec says otherwise: account features beyond Google and own
 - **Reduced transparency:** the glass becomes solid `surface-raised` through the `reduce-transparency:` variant.
 - **Theme:** follows the system `prefers-color-scheme`, with no toggle. `html` sets `color-scheme: light dark` and the `surface` background, so the first paint and overscroll match.
 - **Focus:** one global `:focus-visible` rule draws the 3px `focus` ring with a 2px offset. Don't add per-component focus classes or `outline-none`.
-- **Layout:** every page's `<main>` uses `SCREEN_MAIN` and its body `SCREEN_BODY` (`src/app/shell/column.ts`): a 400px column, 28px gutter, 48px top and bottom, plus safe areas, with content from the top.
+- **Layout:** every page's `<main>` uses `SCREEN_MAIN` and its body `SCREEN_BODY` (`src/app/screen-column.ts`, outside the shell so the friend link page can use it): a 400px column, 28px gutter, 48px top and bottom, plus safe areas, with content from the top.
   - A screen's trailing buttons go in `ScreenActions` (`ui.tsx`), the thumb-first bottom group. A root that holds one needs `flex-1`.
   - `SetupLauncher` takes `before` and `after` around its button, inside that group.
 - **Exceptions:** Friends' Edit and Delete stay underlined text buttons (the one underline exception). The Who stepper's − and + sit side by side. The area dropdown is flat (solid, ring, no shadow, never glass).

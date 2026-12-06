@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { PickTile } from "@/app/s/[code]/views/pick-tile";
-import { DangerButton, PrimaryButton, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { DangerButton, PrimaryButton, ScreenActions, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
 import type { PlacesChipId } from "@/lib/core/places";
 import { FRIEND_LINK_FIELDS, FRIEND_LINK_IDLE, savedMessage, type FriendLinkState } from "@/lib/core/profile-links";
 import { friendLinkAction } from "./actions";
@@ -89,50 +89,52 @@ export function FriendLinkForm({ code }: { code: string }) {
           <p className="text-body text-ink">
             Remove your answers? Your friend&apos;s list will no longer include them, and this link will stop working.
           </p>
-          <form action={formAction} onSubmit={guard} className="flex w-full flex-col gap-4">
+          <form action={formAction} onSubmit={guard} className="flex w-full flex-1 flex-col gap-6">
             <input type="hidden" name={FRIEND_LINK_FIELDS.op} value="remove" />
             <input type="hidden" name={FRIEND_LINK_FIELDS.code} value={code} />
-            <DangerButton type="submit" disabled={pending}>
-              Remove
-            </DangerButton>
-            <SecondaryButton type="button" onClick={() => setConfirming(false)}>
-              Cancel
-            </SecondaryButton>
+            <ScreenActions>
+              <DangerButton type="submit" disabled={pending}>
+                Remove
+              </DangerButton>
+              <SecondaryButton type="button" onClick={() => setConfirming(false)}>
+                Cancel
+              </SecondaryButton>
+            </ScreenActions>
           </form>
         </>
       ) : (
-        <>
-          <form action={formAction} onSubmit={guard} className="flex w-full flex-col gap-4 text-left">
-            <div role="group" aria-label="Interests" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {TILES.map(({ id, emoji, label }) => (
-                <PickTile
-                  key={id}
-                  emoji={emoji}
-                  label={label}
-                  selected={selected.has(id)}
-                  disabled={pending}
-                  onToggle={() => toggle(id)}
-                />
-              ))}
-            </div>
-            {TILES.filter((t) => selected.has(t.id)).map((t) => (
-              <input key={t.id} type="hidden" name={FRIEND_LINK_FIELDS.interest} value={t.id} />
+        <form action={formAction} onSubmit={guard} className="flex w-full flex-1 flex-col gap-6 text-left">
+          <div role="group" aria-label="Interests" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {TILES.map(({ id, emoji, label }) => (
+              <PickTile
+                key={id}
+                emoji={emoji}
+                label={label}
+                selected={selected.has(id)}
+                disabled={pending}
+                onToggle={() => toggle(id)}
+              />
             ))}
-            <input type="hidden" name={FRIEND_LINK_FIELDS.op} value="save" />
-            <input type="hidden" name={FRIEND_LINK_FIELDS.code} value={code} />
+          </div>
+          {TILES.filter((t) => selected.has(t.id)).map((t) => (
+            <input key={t.id} type="hidden" name={FRIEND_LINK_FIELDS.interest} value={t.id} />
+          ))}
+          <input type="hidden" name={FRIEND_LINK_FIELDS.op} value="save" />
+          <input type="hidden" name={FRIEND_LINK_FIELDS.code} value={code} />
+          <ScreenActions>
             {alertLine}
             <PrimaryButton type="submit" disabled={pending}>
               {pending ? "Saving…" : "Save"}
             </PrimaryButton>
-          </form>
-          <button
-            type="button"
-            className="min-h-12 px-2 text-body-sm text-ink-muted underline underline-offset-4"
-            onClick={() => setConfirming(true)}
-          >
-            Remove my answers
-          </button>
-        </>
+            <button
+              type="button"
+              className="min-h-12 self-center px-2 text-body-sm text-ink-muted underline underline-offset-4"
+              onClick={() => setConfirming(true)}
+            >
+              Remove my answers
+            </button>
+          </ScreenActions>
+        </form>
       )}
     </>
   );

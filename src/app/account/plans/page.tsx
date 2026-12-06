@@ -6,7 +6,7 @@ import { UnavailableView } from "../views/unavailable";
 import { UnreachableView } from "../views/unreachable";
 import { PlansLoadFailedView } from "./load-failed";
 import { PlansList } from "./plans-view";
-import { SCREEN_BODY, SCREEN_MAIN } from "@/app/shell/column";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 export const metadata = { title: "My Plans · Swipe it out" };
 

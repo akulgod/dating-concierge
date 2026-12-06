@@ -19,7 +19,7 @@ import { SwipeView } from "./views/swipe";
 import { WaitingPicksView } from "./views/waiting-picks";
 import { WaitingPoolView } from "./views/waiting-pool";
 import { WaitingView } from "./views/waiting";
-import { SCREEN_BODY, SCREEN_MAIN } from "@/app/shell/column";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 // /s/[code]: every link state renders here. resolveView (via loadSessionView)
 // decides which screen; nothing below loads data for a view it didn't grant.

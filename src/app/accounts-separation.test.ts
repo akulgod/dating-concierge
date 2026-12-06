@@ -26,6 +26,7 @@ const S: F[] = [
     "src/app/page.tsx",
     "src/app/shell/landing-shell.tsx",
     "src/app/shell/column.ts",
+    "src/app/screen-column.ts",
     "src/app/create-form.tsx",
     "src/app/area-combobox.tsx",
     "src/app/use-area-suggestions.ts",

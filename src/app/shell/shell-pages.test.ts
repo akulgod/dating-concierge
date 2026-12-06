@@ -61,7 +61,7 @@ describe("account pages shell", () => {
   });
 
   it("the Tide column", () => {
-    const col = read("src/app/shell/column.ts");
+    const col = read("src/app/screen-column.ts");
     const main = col.match(/SCREEN_MAIN =\s*"([^"]*)"/)?.[1] ?? "";
     for (const c of [
       "max-w-(--size-column)",
@@ -80,7 +80,7 @@ describe("account pages shell", () => {
   });
 
   it("every page uses the column", () => {
-    for (const f of ["src/app/page.tsx", "src/app/s/[code]/page.tsx", ...PAGES.map((p) => p.file)]) {
+    for (const f of ["src/app/page.tsx", "src/app/s/[code]/page.tsx", "src/app/f/[code]/page.tsx", ...PAGES.map((p) => p.file)]) {
       const s = read(f);
       expect(s, f).toContain(MAIN);
       expect(s, f).toContain(BODY);

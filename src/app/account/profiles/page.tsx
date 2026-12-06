@@ -8,7 +8,7 @@ import { UnavailableView } from "../views/unavailable";
 import { UnreachableView } from "../views/unreachable";
 import { ProfilesLoadFailedView } from "./load-failed";
 import { ProfilesView } from "./profiles-view";
-import { SCREEN_BODY, SCREEN_MAIN } from "@/app/shell/column";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 export const metadata = { title: "Friends & groups · Swipe it out" };
 

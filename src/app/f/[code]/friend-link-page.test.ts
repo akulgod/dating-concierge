@@ -80,4 +80,17 @@ describe("friend link page", () => {
     expect(form).toContain("You don&apos;t need an account.");
     for (const src of [page, gone, actions]) expect(src).not.toMatch(/account/i);
   });
+
+  it("uses the Tide column, with its buttons in the bottom action group", () => {
+    expect(page).toContain('from "@/app/screen-column"');
+    expect(page).toContain("<main className={SCREEN_MAIN}>");
+    expect(page).toContain("<div className={SCREEN_BODY}>");
+    expect(page).not.toContain("max-w-sm");
+    expect(page).not.toContain("justify-center");
+    expect(form.split("<ScreenActions>").length - 1).toBe(2);
+    const save = form.slice(form.lastIndexOf("<ScreenActions>"));
+    expect(save.indexOf('{pending ? "Saving…" : "Save"}')).toBeGreaterThan(-1);
+    expect(save.indexOf("Remove my answers")).toBeGreaterThan(save.indexOf('"Save"'));
+    expect(save.indexOf("Remove my answers")).toBeLessThan(save.indexOf("</ScreenActions>"));
+  });
 });
