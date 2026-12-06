@@ -34,10 +34,17 @@ export function WhoStep({
         }
       }}
       onBack={onBack}
+      actions={
+        open ? (
+          <PrimaryButton type="button" onClick={() => onChoose("group", n)}>
+            {"That's us"}
+          </PrimaryButton>
+        ) : undefined
+      }
     >
       {open && (
         <div className="flex w-full flex-col items-center gap-4">
-          <div className="flex items-center gap-6">
+          <div className="flex w-full items-center gap-6">
             <SecondaryButton aria-label="Fewer people" disabled={n <= 3} onClick={() => setN(stepGroupSize(n, -1))}>
               −
             </SecondaryButton>
@@ -48,9 +55,6 @@ export function WhoStep({
               +
             </SecondaryButton>
           </div>
-          <PrimaryButton type="button" onClick={() => onChoose("group", n)}>
-            {"That's us"}
-          </PrimaryButton>
         </div>
       )}
     </ChoiceScreen>

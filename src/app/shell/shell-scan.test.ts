@@ -50,7 +50,7 @@ describe("bottom nav source", () => {
     for (const s of [
       "<nav aria-label={label}", "<ul", "<li key={item.href}>",
       'aria-current={item.current ? "page" : undefined}', 'aria-hidden="true"',
-      'focusable="false"', "min-h-12", "min-w-12",
+      'focusable="false"', "min-h-[54px]", "min-w-12",
     ]) expect(text).toContain(s);
     for (const s of ["outline-none", "focus:", "focus-visible:"]) expect(text).not.toContain(s);
     const app = read(APP);
@@ -60,7 +60,10 @@ describe("bottom nav source", () => {
 
   it("sticky, safe-area aware, full-height column", () => {
     const text = read(NAV);
-    for (const s of ["sticky", "bottom-0", "env(safe-area-inset-bottom"]) expect(text).toContain(s);
+    for (const s of [
+      "sticky", "bottom-0", "env(safe-area-inset-bottom", "px-3",
+      "pb-[calc(--spacing(3)+env(safe-area-inset-bottom,0px))]",
+    ]) expect(text).toContain(s);
     expect(text).not.toMatch(/(?<![\w-])fixed(?![\w-])/);
     const col = read("src/app/shell/column.ts");
     expect(col).toContain("min-h-dvh");
@@ -91,9 +94,27 @@ describe("bottom nav source", () => {
       /(?<![\w-])(?:text|bg|from|to|via|fill|stroke|border|ring|outline)-(?:brand|brand-end|focus|on-brand)(?![\w-])/,
     );
     expect(text).not.toContain("bg-linear");
-    expect(text).not.toContain("shadow-");
-    for (const s of ["bg-surface-raised", "border-line", "bg-surface-sunken", "text-ink-muted", "text-ink"])
+    expect(text.match(/shadow-[^\s"`]*/g)).toEqual(["shadow-(--shadow-float)"]);
+    for (const s of ["bg-glass", "bg-surface-sunken", "text-ink-muted", "text-ink"]) expect(text).toContain(s);
+    expect(text).not.toContain("border-line");
+    expect(text).not.toContain("border-t");
+  });
+
+  it("a floating glass capsule", () => {
+    const text = read(NAV);
+    for (const s of [
+      "rounded-pill bg-glass p-2 shadow-(--shadow-float) backdrop-blur-glass backdrop-saturate-160",
+      "reduce-transparency:bg-surface-raised", "reduce-transparency:backdrop-filter-none",
+      "max-w-(--size-column)",
+    ]) expect(text).toContain(s);
+    expect(text).not.toContain("max-w-sm");
+  });
+
+  it("the icon pill presses on the spring", () => {
+    const text = read(NAV);
+    for (const s of ["group-active:scale-94", "duration-(--dur-press) ease-spring", "motion-reduce:group-active:scale-100"])
       expect(text).toContain(s);
+    expect(text).not.toMatch(/duration-\d/);
   });
 
   it("no className prop and no own copy", () => {

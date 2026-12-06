@@ -15,7 +15,7 @@ import { PrimaryButton } from "../s/[code]/views/ui";
 import { ChoiceScreen } from "./choice-screen";
 
 const selectClass =
-  "min-h-12 w-full rounded-md border-2 border-line-strong bg-surface-raised px-4 py-3 text-body text-ink";
+  "min-h-12 w-full rounded-pill border-[1.5px] border-line-strong bg-surface-raised px-5 py-3 text-body text-ink transition-colors duration-(--dur-instant) ease-out focus:border-ink";
 
 function TimeSelect({
   id,
@@ -101,6 +101,13 @@ export function WhenStep({
       selectedKey={selectedKey}
       onChoose={choose}
       onBack={onBack}
+      actions={
+        open ? (
+          <PrimaryButton type="button" onClick={lockIn}>
+            Lock it in
+          </PrimaryButton>
+        ) : undefined
+      }
     >
       {open && (
         <div className="flex w-full flex-col gap-4">
@@ -127,9 +134,6 @@ export function WhenStep({
               Pick between 1 and 12 hours.
             </p>
           )}
-          <PrimaryButton type="button" onClick={lockIn}>
-            Lock it in
-          </PrimaryButton>
         </div>
       )}
     </ChoiceScreen>

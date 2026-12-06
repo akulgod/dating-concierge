@@ -60,33 +60,33 @@ export function BottomNav({
   return (
     // Sticky, not pinned to the viewport: as the last child of a full-height column it never covers the last item, whatever its height.
     <nav aria-label={label}
-      className="sticky bottom-0 z-10 w-full border-t border-line bg-surface-raised px-2 pt-2 pb-[calc(--spacing(2)+env(safe-area-inset-bottom,0px))]"
+      className="sticky bottom-0 z-10 w-full px-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom,0px))]"
     >
-      <ul className="mx-auto grid max-w-sm grid-cols-4">
-        {markCurrent(items, current).map((item) => (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              prefetch={false}
-              aria-current={item.current ? "page" : undefined}
-              className={`group flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-md text-center no-underline [-webkit-tap-highlight-color:transparent] ${
-                item.current ? "text-ink" : "text-ink-muted hover:text-ink"
-              }`}
-            >
-              <span
-                className={`flex h-8 w-14 items-center justify-center rounded-pill transition-transform duration-120 ease-out group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
-                  item.current ? "bg-surface-sunken" : ""
+      <div className="mx-auto max-w-(--size-column) rounded-pill bg-glass p-2 shadow-(--shadow-float) backdrop-blur-glass backdrop-saturate-160 reduce-transparency:bg-surface-raised reduce-transparency:backdrop-filter-none">
+        <ul className="grid grid-cols-4">
+          {markCurrent(items, current).map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                prefetch={false}
+                aria-current={item.current ? "page" : undefined}
+                className={`group flex min-h-[54px] min-w-12 flex-col items-center justify-center gap-1 rounded-md text-center no-underline [-webkit-tap-highlight-color:transparent] ${
+                  item.current ? "text-ink" : "text-ink-muted hover:text-ink"
                 }`}
               >
-                <NavIcon name={item.icon} filled={item.current} />
-              </span>
-              <span className="text-caption wrap-break-word hyphens-auto transition-transform duration-120 ease-out group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100">
-                {item.label}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span
+                  className={`flex h-8 w-14 items-center justify-center rounded-pill transition-transform duration-(--dur-press) ease-spring group-active:scale-94 motion-reduce:group-active:scale-100 ${
+                    item.current ? "bg-surface-sunken" : ""
+                  }`}
+                >
+                  <NavIcon name={item.icon} filled={item.current} />
+                </span>
+                <span className="text-caption wrap-break-word hyphens-auto">{item.label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }

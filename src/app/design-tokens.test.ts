@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 type Theme = "light" | "dark";
@@ -140,13 +140,24 @@ const fixtureTokens = {
   shadow: { tokens: [] },
 };
 
+function staleTokens(tokens: unknown, css: string): string[] {
+  const t = tokens as { color: { tokens: Token[] }; shadow: { tokens: Token[] } };
+  const known = new Set([
+    ...t.color.tokens.map((x) => `--color-${x.name}`),
+    ...t.shadow.tokens.map((x) => `--${x.name}`),
+  ]);
+  const { light, dark } = readScopes(css);
+  const names = new Set([...light.keys(), ...dark.keys()]);
+  return [...names].filter((n) => /^--(?:color|shadow)-/.test(n) && !known.has(n));
+}
+
 describe("design tokens", () => {
-  it("AT1: every colour and shadow token matches tokens.json in light and dark", () => {
+  it("every colour and shadow token matches tokens.json in light and dark", () => {
     expect(checkTokenParity(realTokens, realCss)).toEqual([]);
-    expect(realTokens.color.tokens.length + realTokens.shadow.tokens.length).toBe(32);
+    expect(realTokens.color.tokens.length + realTokens.shadow.tokens.length).toBe(36);
   });
 
-  it("AT1: a token missing from the CSS fails", () => {
+  it("a token missing from the CSS fails", () => {
     const css =
       "@theme static { --color-surface: #fff; } @media (prefers-color-scheme: dark) { :root { --color-surface: #000; } }";
     const result = checkTokenParity(fixtureTokens, css);
@@ -154,7 +165,7 @@ describe("design tokens", () => {
     expect(result.some((m) => m.startsWith("like (dark)"))).toBe(true);
   });
 
-  it("AT1: a wrong dark value fails", () => {
+  it("a wrong dark value fails", () => {
     const css =
       "@theme static { --color-surface: #fff; --color-like: oklch(1 2 3); } @media (prefers-color-scheme: dark) { :root { --color-surface: #111; } }";
     const result = checkTokenParity(fixtureTokens, css);
@@ -162,7 +173,7 @@ describe("design tokens", () => {
     expect(result[0].startsWith("surface (dark)")).toBe(true);
   });
 
-  it("AT1: aliases resolve on both sides", () => {
+  it("aliases resolve on both sides", () => {
     const tokens = {
       color: {
         tokens: [
@@ -181,7 +192,7 @@ describe("design tokens", () => {
     expect(result.some((m) => m.startsWith("pass (dark)"))).toBe(true);
   });
 
-  it("AT1: shadows are read from :root, not only @theme", () => {
+  it("shadows are read from :root, not only @theme", () => {
     const tokens = {
       color: { tokens: [] },
       shadow: {
@@ -195,7 +206,13 @@ describe("design tokens", () => {
     expect(checkTokenParity(tokens, css)).toEqual([]);
   });
 
-  it("type styles and radii match tokens.json", () => {
+  it("no stale colour or shadow tokens", () => {
+    expect(staleTokens(realTokens, realCss)).toEqual([]);
+    const fixture = "@theme static { --color-brand-old: red; --color-surface: #fff; }";
+    expect(staleTokens(fixtureTokens, fixture)).toEqual(["--color-brand-old"]);
+  });
+
+  it("type styles", () => {
     const { light } = readScopes(realCss);
     type Style = {
       name: string;
@@ -207,7 +224,7 @@ describe("design tokens", () => {
     const styles: Style[] = realTokens.type.groups.flatMap(
       (g: { styles: Style[] }) => g.styles,
     );
-    expect(styles.length).toBeGreaterThan(0);
+    expect(styles).toHaveLength(9);
     for (const s of styles) {
       expect(light.get(`--text-${s.name}`), s.name).toBe(norm(s.fontSize));
       expect(light.get(`--text-${s.name}--line-height`), s.name).toBe(norm(s.lineHeight));
@@ -218,20 +235,102 @@ describe("design tokens", () => {
         );
       }
     }
-    for (const r of realTokens.radius.tokens as { name: string; value: string }[]) {
-      expect(light.get(`--${r.name}`), r.name).toBe(norm(r.value));
-    }
+    expect(light.get("--text-title--font-weight")).toBe("750");
+    expect(light.get("--text-button")).toBe("18px");
   });
 
-  it("R5: the font stack is Bricolage then the snapshot fallbacks", () => {
+  it("radii", () => {
+    const { light, dark } = readScopes(realCss);
+    const radii = realTokens.radius.tokens as { name: string; value: string }[];
+    expect(radii).toHaveLength(4);
+    for (const r of radii) expect(light.get(`--${r.name}`), r.name).toBe(norm(r.value));
+    expect(light.has("--radius-sm")).toBe(false);
+    expect(dark.has("--radius-sm")).toBe(false);
+  });
+
+  it("spacing steps", () => {
+    const spacing = realTokens.spacing.tokens as { name: string; value: string }[];
+    expect(spacing).toHaveLength(11);
+    for (const s of spacing) {
+      const n = Number(s.name.replace("space-", ""));
+      expect(s.value, s.name).toBe(`${n * 4}px`);
+    }
+    expect(realCss).not.toMatch(/--spacing\s*:/);
+    expect(realCss).not.toMatch(/--space-/);
+  });
+
+  it("sizes, blur, durations and easings", () => {
+    const { light } = readScopes(realCss);
+    type Simple = { name: string; value: string };
+    const sizes = realTokens.size.tokens as Simple[];
+    expect(sizes).toHaveLength(5);
+    for (const s of sizes) expect(light.get(`--${s.name}`), s.name).toBe(norm(s.value));
+    const blur = realTokens.blur.tokens as Simple[];
+    expect(blur).toHaveLength(1);
+    expect(light.get("--blur-glass")).toBe("20px");
+    const durations = realTokens.duration.tokens as Simple[];
+    expect(durations).toHaveLength(6);
+    for (const d of durations) expect(light.get(`--${d.name}`), d.name).toBe(norm(d.value));
+    const easings = realTokens.easing.tokens as Simple[];
+    expect(easings.map((e) => e.name)).toEqual(["ease-out", "ease-spring", "ease-in-out"]);
+    for (const e of easings) expect(light.get(`--${e.name}`), e.name).toBe(norm(e.value));
+  });
+
+  it("hero clamp", () => {
+    const blocks = findBlocks(stripComments(realCss), /@utility\s+type-hero\s*\{/);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toContain("font-size: clamp(36px, 11vw, 48px)");
+    expect(blocks[0]).toContain("line-height: 1.05");
+  });
+
+  it("font stack", () => {
     expect(readScopes(realCss).light.get("--font-sans")).toBe(
-      "var(--font-bricolage), ui-rounded, system-ui, sans-serif",
+      "var(--font-figtree), ui-rounded, system-ui, sans-serif",
     );
   });
 
-  it("R4: html follows the system theme", () => {
+  it("layout loads variable Figtree", () => {
+    const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+    expect(layout).toContain('import { Figtree } from "next/font/google"');
+    expect(layout).toContain('variable: "--font-figtree"');
+    for (const bad of ["weight:", "axes", "opsz", "Brico" + "lage"]) {
+      expect(layout, bad).not.toContain(bad);
+    }
+  });
+
+  it("no old display font in src", () => {
+    const needle = "Brico" + "lage";
+    const srcDir = new URL("../", import.meta.url);
+    const hits = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
+      .filter((p) => /\.(ts|tsx|css)$/.test(p) && !p.endsWith(".test.ts"))
+      .filter((p) => readFileSync(new URL(p, srcDir), "utf8").includes(needle));
+    expect(hits).toEqual([]);
+  });
+
+  it("Tide easings and default transitions", () => {
+    const theme = findBlocks(stripComments(realCss), /@theme\s+static\s*\{/).join("\n");
+    for (const s of [
+      "--ease-*: initial",
+      "--blur-*: initial",
+      "--animate-*: initial",
+      "--default-transition-duration: var(--dur-instant)",
+      "--default-transition-timing-function: var(--ease-out)",
+    ]) {
+      expect(theme, s).toContain(s);
+    }
+  });
+
+  it("custom variants", () => {
+    expect(realCss).toContain(
+      "@custom-variant reduce-transparency (@media (prefers-reduced-transparency: reduce));",
+    );
+    expect(realCss).toContain("@custom-variant tall (@media (min-height: 800px));");
+  });
+
+  it("html follows the system theme", () => {
     expect(realCss).toContain("color-scheme: light dark;");
     expect(realCss).toContain("background-color: var(--color-surface);");
     expect(realCss).not.toContain("font-family: Arial");
+    expect(realCss).toContain("text-wrap: balance;");
   });
 });

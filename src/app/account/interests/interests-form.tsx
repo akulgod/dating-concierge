@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { PickTile } from "@/app/s/[code]/views/pick-tile";
-import { PrimaryButton } from "@/app/s/[code]/views/ui";
+import { PrimaryButton, ScreenActions } from "@/app/s/[code]/views/ui";
 import { guardSubmit } from "@/lib/core/account-client";
 import { INTEREST_FIELD, INTERESTS_IDLE, saveNotice, type InterestId, type InterestsSaveState } from "@/lib/core/interests";
 import { saveInterests } from "./actions";
@@ -60,7 +60,7 @@ function Form({ saved }: { saved: InterestId[] }) {
   }
 
   return (
-    <form action={formAction} onSubmit={guard} className="flex w-full flex-col gap-6">
+    <form action={formAction} onSubmit={guard} className="flex w-full flex-1 flex-col gap-6">
       <div role="group" aria-label="Interests" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {TILES.map(({ id, emoji, label }) => (
           <PickTile key={id} emoji={emoji} label={label} selected={selected.has(id)} disabled={pending} onToggle={() => toggle(id)} />
@@ -69,17 +69,19 @@ function Form({ saved }: { saved: InterestId[] }) {
       {TILES.filter((t) => selected.has(t.id)).map((t) => (
         <input key={t.id} type="hidden" name={INTEREST_FIELD} value={t.id} />
       ))}
-      <PrimaryButton type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save"}
-      </PrimaryButton>
-      <p role="status" aria-live="polite" className="text-body-sm text-ink-muted">
-        {notice === "saved" ? "Saved." : notice === "cleared" ? "Interests cleared." : ""}
-      </p>
-      {notice === "failed" && (
-        <p role="alert" className="text-body-sm text-danger">
-          {"Couldn't save. Please try again."}
+      <ScreenActions>
+        <PrimaryButton type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
+        </PrimaryButton>
+        <p role="status" aria-live="polite" className="text-body-sm text-ink-muted">
+          {notice === "saved" ? "Saved." : notice === "cleared" ? "Interests cleared." : ""}
         </p>
-      )}
+        {notice === "failed" && (
+          <p role="alert" className="text-body-sm text-danger">
+            {"Couldn't save. Please try again."}
+          </p>
+        )}
+      </ScreenActions>
     </form>
   );
 }

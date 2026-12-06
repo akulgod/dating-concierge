@@ -1,122 +1,129 @@
-Swipe it out helps two people decide what to do together. Each of them swipes through the same deck of activities on their own, and they only ever see what they both said yes to. The design should feel like a game you pass across the table, never like a form. One hand, one thumb, one decision at a time.
+Tide is the look of **Swipe it out**, the app that helps 1 to 6 people decide what to do together. Everyone swipes their own deck of activities, and they only ever see what most of them said yes to. Tide makes that feel like calm water with one warm moment: cool, airy surfaces, a single cobalt action per screen, floating glass controls, and the cobalt-to-coral gradient saved for the moment you match. It should feel like a game you pass across the table, never like a form. One hand, one thumb, one decision at a time.
 
 ## Principles
 
-- **The card is the interface.** Each screen has one big thing on it: a card, a result or a button. Put everything else in `ink-muted` and keep it small.
-- **No is easy.** Passing is neutral, not red. A card the user passes just leaves, without a buzz or an alarm colour. Nobody ever sees the other person's individual swipes, and the UI never hints at them.
-- **Reward the overlap.** Spend the brand gradient on moments of joy: the primary action and the match reveal. Don't use it as decoration.
-- **Thumb-first.** Put primary actions at the bottom of the column, full width, and at least `size-tap` tall.
+- **The card is the interface.** Each screen has one big thing on it: a card, a result or a button. Everything else is `ink-muted` and small.
+- **No is easy.** Pass is neutral (`pass`), never red. A passed card just leaves. Nobody ever sees anyone else's individual swipes, and the UI never hints at them: results show matches only, with no counts, names or marks for unanimous ones.
+- **Calm, then warm.** Surfaces stay cool and quiet. The warm coral appears only inside the match gradient, so the moment of overlap is the only warm thing you see.
+- **One cobalt control per screen.** `brand` fills the screen's single primary button, and some screens (results with a match) have none. No other control is cobalt; the focus ring and the Tide mark are the only other places it appears.
+- **Fluid, not busy.** Things move like water: they follow the finger, settle with a small spring and never jump. One orchestrated moment per screen at most.
+- **Thumb-first.** Primary actions sit at the bottom of the column, full width, `size-button` tall.
 
 ## Voice and copy
 
-- Write like a friend texting, not like an app explaining itself. Use short sentences and contractions, and say "you" and "you both". Never say "users".
-- Use sentence case everywhere except the stamps, which are uppercase: **YES** and **NOPE**.
+- Write like a friend texting. Short sentences, contractions, "you" and "you both" ("you all" in groups). Never "users".
+- Sentence case everywhere except the stamps: **YES** and **NOPE**.
 - Name the feeling first and the fact second: "No perfect match this time." not "0 matches found."
-- Real copy to match: "Can't decide what to do?" · "Swipe it out." · "You both said yes to:" · "You were close on these:" · "One of you liked each of these." · "Fresh deck?" · "Couldn't save your last swipe".
-- Button labels are verbs of two or three words: "Start swiping", "Copy link", "Swipe again", "Start a new one". Show progress with an ellipsis: "Starting…", "Saving…".
-- An emoji may lead a screen, one per screen at most (🎲 landing, 💌 share, ✨ picks, ⏳ waiting, 🎉 match, 🤏 near miss). Never put emoji inside sentences or buttons. The one exception is art: an activity card's emoji and a pick tile's emoji are illustrations, not text.
+- Real copy: "Can't decide what to do?" · "Swipe it out." · "You both said yes to:" · "You were close on these:" · "One of you liked each of these." · "Fresh deck?" · "Couldn't save your last swipe".
+- Button labels are verbs of two or three words: "Start swiping", "Copy link", "Swipe again", "Save to My Plans". Show progress with an ellipsis: "Starting…", "Saving…". Never a spinner.
+- **Emoji:** the landing page and the match moment use the Tide mark, not an emoji. Other screens may lead with one emoji at most, only where it adds feeling: 💌 share, ✨ picks, ⏳ waiting, 🤏 near miss. Never emoji inside sentences or buttons. Card and tile emoji are illustrations, not text.
 
 ## Colour
 
-- Use `surface` for the page, `surface-raised` for cards and `surface-sunken` for wells (rows, the link box, chips). Never stack the same surface on itself.
-- Set text in `ink`, with `ink-muted` for secondary copy. These are the only two text colours on surfaces, except Google's "Google Maps" credit in `attribution` (see *Google attribution and place cards*). Don't fade `ink` with opacity.
-- **The brand gradient** runs from `brand` to `brand-end`, left to right (`to right`) on buttons. Put text on it only in `on-brand`. Use it for: the primary button, the match reveal and the logo moment. It is never a background for paragraphs.
-- Draw the Like button and the YES stamp in `like`, and the Pass button and the NOPE stamp in `pass`. Use them nowhere else, so they always mean "yes" and "no".
-- Use `danger` only for error text, always with words that say what went wrong and what to do, and for the `danger` button (see *Accounts*).
-- **Card art** gives each category its own gradient, from `cat-<category>-from` (top-left) to `cat-<category>-to` (bottom-right): food, entertainment, active, outdoors, culture and chill. Use these only behind card art and the result-row art tile. Never set text on them.
-- Dark mode follows the system setting. Every token has a dark value, so never hard-code white or black (except `on-brand`).
+- `surface` is the page, `surface-raised` is anything solid on it (cards, the text field, a selected pick tile), `surface-sunken` is a well (rows, the link box, chips, unselected tiles). Never stack a surface on itself.
+- Text is `ink`, with `ink-muted` for secondary copy. They're the only two text colours, except Google's "Google Maps" credit in `attribution`. Never fade `ink` with opacity.
+- **Cobalt** (`brand`) fills the primary button, with `on-brand` text. It's never a background for paragraphs, and never a selection or nav colour.
+- **The match gradient** runs from `brand` to `brand-end` (cobalt to coral), at 135°. It appears only on the Tide mark (landing and the match reveal) and the cover. Never on buttons, never behind text.
+- `like` draws the Like button and the YES stamp, `pass` the Pass button and the NOPE stamp. Nowhere else, so they always mean yes and no.
+- `danger` is for error text (with words that say what went wrong and what to do) and the `danger` button's outline and label. Always text or outline, never a fill, so it can't be mistaken for the coral of the gradient.
+- **Glass** (`glass` with `blur-glass`) is for floating chrome only: the bottom nav capsule and the Pass and Like buttons. Never cards, rows, sheets or anything that holds paragraphs. When the system asks for reduced transparency, glass becomes `surface-raised` with no blur.
+- **Category art** is two soft lights: `cat-<category>-from` glowing from the top-left and `cat-<category>-to` from the bottom-right, over a 135° blend of the two. Six categories (food, entertainment, active, outdoors, culture, chill) plus `cat-neutral-*` for unknown ones and loading cards. Art only: never text on it.
+- Dark mode follows the system setting. Every colour has a dark value, so never hard-code white or black (except `on-brand`).
 
 ## Type
 
-- Use one family, `sans` (Bricolage Grotesque), at every size. It is chunky, a little quirky and very readable.
-- Use `display` once per screen at most (the landing hero, the match reveal), `title` for screen headings, `card-title` on cards and `row-title` in result rows.
-- Set body copy in `body`, row blurbs, the share link and footnotes in `body-sm`, button labels in `button` and counters and chips in `caption`.
-- Use the `stamp` style for YES and NOPE only, always uppercase.
-- Centre the text in the content column. Left-align it only inside a card or a row.
+- One family, `sans` (Figtree), at every size. It's round, open and friendly, and it holds up at 13px. Self-host it with `next/font/google` (variable, weights 300–900); never load it from Google at runtime.
+- `display` once per screen at most (the landing hero, the match reveal), fluid from 36 to 48px. `title` for screen headings, `card-title` on cards, `row-title` in rows, tile labels and field labels.
+- `body` for blurbs and subtitles, `body-sm` for row blurbs, the share link, help and status lines and Google credits, `button` for button labels, `caption` for the counter, chips and nav labels.
+- `stamp` for YES and NOPE only, always uppercase.
+- Headings get `text-wrap: balance`. Centre text in the content column; left-align it inside a card, a row or a field.
 
 ## Spacing and layout
 
-- Use one centred column, at most `size-column` wide, with a `space-6` side gutter and `space-12` top and bottom padding.
-- Stack sections `space-6` apart, buttons and rows `space-3` apart, and pad the inside of a card `space-5`.
-- Keep the deck at most `size-deck` tall (and at most 58vh), so the Pass and Like buttons always fit on screen below it.
-- Space the Pass and Like buttons `space-10` apart, `size-action` round, with Pass on the left and Like on the right, matching the swipe directions.
+- One centred column, at most `size-column` wide, with a `space-7` side gutter and `space-12` top and bottom padding (plus the safe-area insets).
+- Sections are `space-6` apart, buttons and rows `space-3`. Card bodies are padded `space-6`. Put `space-8` above the primary actions.
+- The deck is at most `size-deck` tall (and 60vh), so the Pass and Like buttons always fit below it, `space-5` from the deck and `space-10` apart.
+- Spacing steps are 4, 8, 12, 16, 20, 24, 28, 32, 40, 48 and 64px. Don't invent values between them.
 
 ## Shape and elevation
 
-- Everything is soft. Use `radius-card` for cards, `radius-md` for rows and wells, `radius-tile` for small art and `radius-pill` for every button and chip. Nothing is square.
-- Use two shadows only: `shadow-card` on the top card of the deck and `shadow-button` on the primary and action buttons. Rows and wells are flat: separate them with `surface-sunken`, not with shadows or borders.
-- Give cards a 1px `line` ring so they hold their edge in dark mode.
+- Everything is soft and generous. `radius-card` on cards, `radius-md` on rows, wells, pick tiles and the multi-line field, `radius-tile` on 56px art tiles, `radius-pill` on every button, chip, stamp, single-line field, the nav capsule and the action buttons. Nothing is square.
+- Three shadows, each for one role: `shadow-card` on the top card of the deck, `shadow-float` on glass chrome, `shadow-button` on the primary button. Rows and wells are flat: they're separated by `surface-sunken`, never by a shadow or a border.
+- Secondary controls are outlined with a 1.5px `line-strong` ring. `line` is for decorative hairlines only.
 
 ## Motion and gestures
 
-These are the real values from the swipe deck. Keep them in sync.
+Tide moves like water: it follows, overshoots a little and settles. All motion uses the `duration` and `easing` tokens.
 
-- **Drag.** The card follows the finger and rotates by the drag distance ÷ 20 degrees.
-- **Commit.** A swipe commits past 100px of drag, or on a flick faster than 0.5px/ms that has moved more than 30px. Otherwise the card springs back to the centre.
-- **Fly away.** The card slides 600px off-screen in 220ms ease-out, towards the side it was swiped.
-- **Stamps.** YES (right) and NOPE (left) fade in with the drag, reaching full opacity at the 100px threshold. They're tilted 12°, sit `space-4` in from the top corners and are drawn as a 4px ring in `like` or `pass` with `radius-sm` corners, on a `surface-raised` sticker so they read on any card art.
-- **The next card** waits underneath at 95% scale and 80% opacity.
-- **Press.** Buttons scale to 0.95 when pressed, and the round action buttons to 0.90.
+- **Drag.** The card follows the finger, rotates by the drag distance ÷ 20 degrees and lifts to 102% while held.
+- **The next card follows the drag.** It waits underneath at 95% scale and 80% opacity, and grows towards 100% as the top card is dragged towards the threshold.
+- **Commit.** A swipe commits past 100px of drag, or on a flick faster than 0.5px/ms that has moved more than 30px. Otherwise the card springs back to the centre over `dur-settle` on `ease-spring`.
+- **Fly away.** The card slides 600px off-screen over `dur-fly` on `ease-out`, towards the side it was swiped. The next card settles into place over `dur-settle` on `ease-spring`.
+- **Stamps.** YES (top-left, for a right drag) and NOPE (top-right, for a left drag) fade in with the drag and reach full opacity at the 100px threshold. They're `stamp` type on a `surface-raised` pill sticker with a 3px ring in `like` or `pass`, tilted 12°, `space-4` in from the corner. They follow the finger only: a button or arrow-key swipe flies away without one.
+- **Press.** Buttons and tiles scale to 0.96, the round action buttons to 0.90, over `dur-press` on `ease-spring`, so the release has a small bounce.
+- **The match reveal.** On the results screen the Tide mark grows from 60% and the title rises 12px into place over `dur-reveal` on `ease-spring`. It's the one orchestrated moment; nothing else animates in.
+- **The Tide mark** on the landing page morphs slowly (`dur-morph`, `ease-in-out`, alternating). It's the only ambient motion in the app.
 - **Keyboard.** The left arrow passes and the right arrow likes.
-- **Reduced motion.** If `prefers-reduced-motion` is set, skip the fly-away and advance instantly. A card released short of the threshold still eases back to the centre.
-- **No stamp on taps.** The stamps follow the finger only. A swipe made with a button or an arrow key flies away without one.
+- **Reduced motion.** With `prefers-reduced-motion`, there's no fly-away, lift, morph or reveal: cards advance instantly and the next card appears at full size. A card released short of the threshold still eases back to the centre over 200ms on `ease-out`, so it doesn't jump. The press scale is skipped.
 
 ## Navigation
 
-- **Four places, one bar.** Plans, Friends, Interests and Account are joined by `BottomNav`, pinned to the bottom of those four screens only. Session screens and the setup flow never show it: inside a session, the card is the whole screen.
-- **It stays quiet.** Neutral surfaces and inks only, never the brand gradient, `brand` or `focus`, so the screen's primary button is still the loudest thing on it. The current tab is marked by a filled icon on a `surface-sunken` pill, not by colour alone.
-- **Primary actions stay above it**, at the bottom of the column, never in the bar.
+- **Four places, one capsule.** Plans, Friends, Interests and Account are joined by `BottomNav`, a floating glass capsule at the bottom of those four screens only. Session screens and the setup flow never show it: inside a session, the card is the whole screen.
+- **It stays quiet.** `glass`, `ink` and `ink-muted` only, never `brand`, the gradient or `focus` colours, so the screen's cobalt button is still the loudest thing on it. The current tab is a filled icon on a `surface-sunken` pill, not colour alone.
+- **Primary actions stay above it**, at the bottom of the column, never in the capsule.
 - **Plain links.** No badges, counts, names or sign-in state, ever.
 
 ## Iconography and imagery
 
-- Card art is a single large emoji (about 96px) centred on the category gradient. It's the only illustration style. Don't mix in clip art. The one kind of photo is a real place's own photo from Google, on place cards and match rows; when there's none, the kind's emoji on its gradient takes its place.
-- The action glyphs are text characters, not an icon font: ✕ for Pass and ♥ for Like, at 30px. Every glyph-only button has an `aria-label` ("Pass", "Like").
-- The bottom nav's four icons (a die, two people, a sparkle, a head and shoulders) are the app's only drawn icons: inline SVG line drawings, 2px stroke in `currentColor`, filled in on the current tab. Never an icon font or library, and never anywhere else.
-- There's no logo yet. Set the name "Swipe it out" in `display` type.
+- **The Tide mark** is the app's only brand shape: a soft, irregular blob filled with the match gradient (`brand` to `brand-end`, 135°), with a light glow at its top-left. It appears on the landing hero and the match reveal, and nowhere else. It is not a logo; the name "Swipe it out" is set in `display` type.
+- Card art is one large emoji (about 96px) on its category's two-light art. It's the only illustration style. The one kind of photo is a real place's own photo from Google, on place cards and match rows; with none, the kind's emoji on its art takes its place.
+- The action glyphs are text characters: ✕ for Pass and ♥ for Like, at 30px. Every glyph-only button has an `aria-label` ("Pass", "Like").
+- The nav's four icons (a die, two people, a sparkle, a head and shoulders) are the app's only drawn icons: inline SVG, 24px grid, 2px stroke with round caps and joins in `currentColor`, filled on the current tab. Never an icon font or library.
 
 ## Google attribution and place cards
 
-Place cards and rows show Google's content (photo, name, area, rating, price), so they carry Google's credit. It's a rule, not a style: keep it exactly as below.
+Place cards and rows show Google's content (photo, name, area, rating, price), so they carry Google's credit. These are Google's rules, not Tide's style: keep them exactly.
 
-- **The whole card or row is Google's container.** On an ok place card or row, everything inside comes from Google Maps. Our own bits (the counter, the Pass and Like buttons, headings, near-miss copy) stay outside it.
-- **Cards show the logo.** Use Google's official logo files from `assets/google-maps/`, unmodified, 18px tall (16–19px allowed), with at least 10px clear left, right and top and 5px below, labelled "Google Maps". Use the plain logo at the bottom of the card body, under the text, on every ok card. One logo per card.
-- **Rows show the words.** "Google Maps" in `body-sm`, weight 400, in the `attribution` colour, never translated, wrapped or re-capitalised.
-- **Every photo is credited.** "Photo: <author>" linked to their profile, then "View photo" linked to the photo on Google Maps. Cards add the author's avatar before it; rows leave it out.
-- **No Google content, no credit.** Loading and couldn't-load cards and rows show the kind's emoji, its label ("Restaurant"), a status line and "Open in Google Maps", and nothing of Google's: no logo, no "Google Maps", no credit.
+- **The whole card or row is Google's container.** On an ok place card or row, everything inside comes from Google Maps. Our own parts (the counter, the Pass and Like buttons, headings, near-miss copy) stay outside it.
+- **Cards show the logo.** Google's official logo files, unmodified, 18px tall (16–19px allowed), with at least 10px clear left, right and top and 5px below, labelled "Google Maps". The plain logo (`GoogleMaps_Logo_Gray.svg` in light, `GoogleMaps_Logo_White.svg` in dark), at the bottom of the card body, on every ok card. One logo per card.
+- **Rows show the words.** "Google Maps" in `body-sm`, weight 400, in `attribution`, never translated, wrapped or re-capitalised.
+- **Every photo is credited.** "Photo: <author>" linked to their profile, then "View photo" linked to the photo on Google Maps. Cards add the author's 20px avatar before it; rows leave it out.
+- **No Google content, no credit.** Loading and couldn't-load cards and rows show the kind's emoji, its label ("Restaurant"), a status line and "Open in Google Maps", and nothing of Google's.
 - **Nothing loads from Google.** Photos, avatars and the logo come from our own server. Google URLs appear only as links people tap, which open in a new tab with no referrer.
 - **Links are underlined** and take the colour of the text around them. They're the only underlined text.
 - **Fixed copy:** "Open in Google Maps" · "4.5 ★ (1,203)" · "₹₹" (the place's own currency symbol, "$" with none; read out as "Price level 2 of 4") · "Photo: <author>" · "View photo" · "Loading…" · "Couldn't load this place right now." · **Try again** · "Couldn't load details.".
-- `attribution` is for Google's credit only. Never use it, or the logo, anywhere else.
+- `attribution` is for Google's credit only. Never use it, or the logo, anywhere else. Glass never sits behind Google content.
 
 ## Accounts
 
-The optional account area has the app's only third-party-branded control and its only destructive action.
-
-- **The Google button is Google's.** "Continue with Google" (`GoogleSignInButton`) follows Google's sign-in branding guidelines exactly: Google's fill, border and label colours (`google-fill`, `google-stroke`, `google-text`), the official G from `assets/google/`, unmodified and self-hosted, and Google's padding. It's the only control in Google's colours. Never use the `google-*` tokens or the G anywhere else, and never put Google's colours on our own controls.
-- **It's no more and no less prominent than the password form.** Both are full-width and the same height, so neither way to sign in looks second-best.
-- **Destructive actions are red outlines, never red fills.** "Delete account" is the `danger` button. It always comes after a confirmation screen that says what will be lost, and that screen's way out ("Keep my account") is a `secondary` button beside it. Nothing is deleted from the first tap.
-- **Password fields** are plain text inputs with `type="password"`. There's no sign-up link, no "forgot password" link and no show-password toggle.
+- **The Google button is Google's.** "Continue with Google" (`GoogleSignInButton`) follows Google's sign-in branding guidelines exactly: `google-fill`, `google-stroke` and `google-text`, the official standard-colour G (20px, unmodified, self-hosted) and Google's padding. It's the only control in Google's colours; never use the `google-*` tokens or the G anywhere else. No glass, gradient or shadow on it.
+- **Equal prominence.** It's full width and `size-button` tall, exactly like the password form's "Sign in" button.
+- **Destructive actions are outlines, never fills.** "Delete account" is the `danger` button, always after a confirmation screen that says what will be lost, with "Keep my account" as a `secondary` button beside it. Nothing is deleted from the first tap.
+- **Password fields** are plain one-line text fields with `type="password"`. No sign-up link, no "forgot password" link, no show-password toggle.
 
 ## Components
 
-Load `tokens.css`, `components/bundle.css` (which also loads Bricolage Grotesque from Google Fonts), React 18 and `components/bundle.js`. The components are then on `window.SwipeItOut`.
-
-In the product itself, these files are a reference, not a dependency. Port the components into the app's own code, and self-host the font (`next/font/google` downloads it at build time). Never load fonts or scripts from a third party at runtime, because that would send visitors' IP addresses to someone else.
-
-- **Screen layout:** a `ScreenHeader` at the top, then the content (`SwipeDeck`, a `ul` of `ResultRow`s or a `LinkBox`), then `Button`s at the bottom of the column.
-- `ActivityCard`, `Chip` and `ActionButton` are the deck's parts. Use them directly only for a custom deck.
-- The picks screen is a grid of `PickTile`s, a `TextField` and a primary `Button`. Selection never uses the brand gradient: one gradient per screen, on its primary button.
-- States without a component of their own (Loading…, Saving…, retry prompts, inline errors) use what's here: `body-sm` in `ink-muted` for status, `danger` for errors, and a secondary `Button` for Retry.
-- Real places: the deck shows `PlaceCard`s, and the results show `PlaceResultRow`s. Both are built from `PlacePhoto`, `GoogleMapsLogo` (cards), `GoogleMapsText` (rows), `PhotoCredit` and `GoogleLink`.
-- App shell: `BottomNav` closes the Plans, Friends & groups, My interests and My account screens, after the primary `Button`s. Never on a session screen or during setup.
-- Accounts: the sign-in screen has one `GoogleSignInButton`, then the email and password `TextField`s and a primary `Button`. The account page and the confirmation screen use `Button`s, including one `danger`.
-- The components take no `className`. Their look comes only from tokens, so change a token rather than overriding a component.
+- **Screen layout:** a `ScreenHeader` at the top, then the content (`SwipeDeck`, a list of `ResultRow`s or `PlaceResultRow`s, a `LinkBox`, a grid of `PickTile`s), then `Button`s at the bottom of the column, then `BottomNav` on the four app screens only.
+- `ActivityCard`, `PlaceCard`, `Chip` and `ActionButton` are the deck's parts. Use them directly only for a custom deck.
+- The picks screen is a grid of `PickTile`s, a `TextField` and a primary `Button`. Selection is never cobalt: a raised tile with a 2px `ink` ring and a ✓.
+- States without their own component (Loading…, Saving…, retry prompts, inline errors) use what's here: `body-sm` in `ink-muted` for status, `danger` for errors, a `secondary` Button for Retry.
+- Real places: `PlaceCard` in the deck and `PlaceResultRow` in results, built from `PlacePhoto`, `GoogleMapsLogo` (cards), `GoogleMapsText` (rows), `PhotoCredit` and `GoogleLink`.
+- Accounts: one `GoogleSignInButton`, then the email and password `TextField`s and a primary `Button`.
+- Components take no `className`. Their look comes only from tokens, so change a token rather than overriding a component.
 
 ## Accessibility
 
-- Every text pair passes 4.5:1 in both themes, and `on-brand` passes on both gradient stops. Don't introduce lighter greys.
-- `like` and `pass` are never the only signal: the stamps carry words, and the buttons carry glyphs and labels.
-- Draw a 3px solid `focus` ring with a 2px offset on every focusable element.
-- Make tap targets at least `size-tap`, and the round action buttons `size-action`.
-- Name each landmark: the bottom nav is a `nav` labelled "Main", and its current tab carries `aria-current="page"`.
+- Every text pair passes 4.5:1 in both themes, `on-brand` passes on both gradient stops, and `ink-muted` passes on glass over any photo. Don't introduce lighter greys or more transparent glass.
+- `like` and `pass` are never the only signal: stamps carry words, buttons carry glyphs and labels.
+- One global 3px solid `focus` ring with a 2px offset on every focusable element. No per-component focus styles, no `outline: none`.
+- Tap targets are at least `size-tap`; buttons are `size-button` and the action buttons `size-action`.
+- Landmarks are named: the bottom nav is a `nav` labelled "Main", its current tab has `aria-current="page"`.
+- Respect `prefers-reduced-motion` (see *Motion*) and `prefers-reduced-transparency` (glass becomes solid).
+- Disabled controls (only while pending) drop to 60% opacity and keep their pending label, so the state is in the words.
+
+## Using it in the app
+
+- Tokens become CSS custom properties in `globals.css`: light values in `@theme static`, dark values under `@media (prefers-color-scheme: dark)`. The previews here switch themes with `data-theme` instead; the values are the same.
+- Shadows, `duration` and `easing` tokens live outside `@theme`, as plain custom properties, so dark overrides apply.
+- `components/bundle.js` and `bundle.css` are a reference implementation. Port them to the app's components; never load them, React or a font from a third party at runtime.
+- Google's logo files come from the repository's own copies, byte for byte. The copies in this system's Assets are for viewing only (the store rewrites SVG markup), and the previews here embed the original bytes.

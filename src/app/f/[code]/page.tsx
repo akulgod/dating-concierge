@@ -4,6 +4,7 @@ import { logEvent } from "@/lib/core/log-event";
 import { hashToken } from "@/lib/core/token";
 import { checkProfileLink } from "@/lib/db/friend-link";
 import { loadFriendLink } from "@/lib/flows/friend-link";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 import { FriendLinkForm } from "./friend-link-form";
 import { LinkGone } from "./link-gone";
 
@@ -12,8 +13,8 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 // The code is read from params at request time inside Suspense; no cookie, no cache.
 export default function FriendLinkPage({ params }: PageProps<"/f/[code]">) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="flex w-full max-w-sm flex-col items-center gap-6">
+    <main className={SCREEN_MAIN}>
+      <div className={SCREEN_BODY}>
         <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>
           <FriendLinkScreen params={params} />
         </Suspense>

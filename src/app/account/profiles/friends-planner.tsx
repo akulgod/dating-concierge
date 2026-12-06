@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ActionDispatch } from "react";
 import { SetupFlow } from "@/app/setup/setup-flow";
 import { PickTile } from "@/app/s/[code]/views/pick-tile";
-import { PrimaryButton, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { PrimaryButton, ScreenActions, SecondaryButton } from "@/app/s/[code]/views/ui";
 import type { PlanAction, PlanState } from "@/lib/core/friends-plan";
 import { splitProfiles, type ProfileRow } from "@/lib/core/profiles";
 
@@ -47,23 +47,25 @@ export function FriendsPlanner({
     );
 
   return (
-    <div className="flex w-full flex-col gap-4 text-left">
+    <div className="flex w-full flex-1 flex-col gap-6 text-left">
       <h2 ref={headingRef} tabIndex={-1} className="text-title text-ink">
         Who are you planning for?
       </h2>
       {tiles("Friends", friends, "🙂")}
       {tiles("Groups", groups, "👥")}
       {state.full && <p className="text-body-sm text-ink-muted">Up to 5 at a time.</p>}
-      <PrimaryButton
-        type="button"
-        disabled={state.selected.length === 0}
-        onClick={() => dispatch({ type: "next", profiles })}
-      >
-        Next
-      </PrimaryButton>
-      <SecondaryButton type="button" onClick={onCancel}>
-        Cancel
-      </SecondaryButton>
+      <ScreenActions>
+        <PrimaryButton
+          type="button"
+          disabled={state.selected.length === 0}
+          onClick={() => dispatch({ type: "next", profiles })}
+        >
+          Next
+        </PrimaryButton>
+        <SecondaryButton type="button" onClick={onCancel}>
+          Cancel
+        </SecondaryButton>
+      </ScreenActions>
     </div>
   );
 }

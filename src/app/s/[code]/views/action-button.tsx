@@ -9,7 +9,7 @@ export function ActionButton({
       type="button"
       aria-label={kind === "like" ? "Like" : "Pass"}
       {...props}
-      className={`inline-flex size-16 items-center justify-center rounded-pill border-2 border-current bg-surface-raised text-3xl leading-none shadow-(--shadow-button) transition-transform duration-120 ease-out active:scale-90 disabled:opacity-40 disabled:active:scale-100 ${kind === "like" ? "text-like" : "text-pass"}`}
+      className={`inline-flex size-(--size-action) items-center justify-center rounded-pill bg-glass text-3xl leading-none shadow-(--shadow-float) backdrop-blur-glass backdrop-saturate-160 transition-transform duration-(--dur-press) ease-spring active:scale-90 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100 motion-reduce:active:scale-100 reduce-transparency:bg-surface-raised reduce-transparency:backdrop-filter-none ${kind === "like" ? "text-like" : "text-pass"}`}
     >
       {kind === "like" ? "♥" : "✕"}
     </button>

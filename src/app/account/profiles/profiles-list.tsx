@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useLayoutEffect, useReducer, useRef, useState, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { useSetupClosed, useSetupOpened } from "@/app/shell/landing-shell";
-import { DangerButton, PrimaryButton, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { DangerButton, PrimaryButton, ScreenActions, SecondaryButton } from "@/app/s/[code]/views/ui";
 import { guardSubmit } from "@/lib/core/account-client";
 import { PLAN_LIST, planReducer, showPlanButton } from "@/lib/core/friends-plan";
 import {
@@ -106,20 +106,6 @@ function List({ profiles, asks }: { profiles: ProfileRow[]; asks: AskRow[] }) {
   }
   return (
     <>
-      {showPlanButton(profiles) && (
-        <PrimaryButton
-          type="button"
-          onClick={() => {
-            setEditing(null);
-            setConfirming(null);
-            setNotice(null);
-            opened();
-            dispatch({ type: "start" });
-          }}
-        >
-          Plan for friends
-        </PrimaryButton>
-      )}
       <Section id="friends-heading" title="Friends" kind="friend" rows={friends} asks={asks} askFriend empty="No friends saved yet." add="Add a friend" {...props} />
       <Section id="groups-heading" title="Groups" kind="group" rows={groups} asks={[]} askFriend={false} empty="No groups saved yet." add="Add a group" {...props} />
       <p role="status" aria-live="polite" className="text-body-sm text-ink-muted">
@@ -129,6 +115,22 @@ function List({ profiles, asks }: { profiles: ProfileRow[]; asks: AskRow[] }) {
         <p role="alert" className="text-body-sm text-danger">
           That didn&apos;t save. Try again.
         </p>
+      )}
+      {showPlanButton(profiles) && (
+        <ScreenActions>
+          <PrimaryButton
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setConfirming(null);
+              setNotice(null);
+              opened();
+              dispatch({ type: "start" });
+            }}
+          >
+            Plan for friends
+          </PrimaryButton>
+        </ScreenActions>
       )}
     </>
   );
@@ -171,7 +173,7 @@ function Section(p: SectionProps) {
       {p.rows.length === 0 && p.asks.length === 0 ? (
         <p className="text-body-sm text-ink-muted">{p.empty}</p>
       ) : (
-        <ul className="flex w-full flex-col gap-2 text-left">
+        <ul className="flex w-full flex-col gap-3 text-left">
           {items.map((item) => {
             const row = item.row;
             return (

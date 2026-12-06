@@ -68,7 +68,9 @@ A daily GitHub Actions workflow (`.github/workflows/cleanup.yml`, repo secrets `
 
 The preferences feature (picks → 5-card shared deck) is shipped; its spec is in `.claude/features/preferences/`.
 
-The design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) is shipped (merged); its design snapshot is in `.claude/features/design-system/reference/`.
+The earlier design-system restyle ("Swipe it out": tokens, dark theme, Bricolage Grotesque) shipped and is superseded by Tide; the design snapshot is in `.claude/features/design-system/reference/`.
+
+The Tide port (the design system restyle, one PR of 14 commits; spec in `.claude/features/tide/`) is built on `feat/tide`. Deploy: merge only, then the production request check (spec AT14).
 
 The live match ("It's a match!" pop-up for whoever likes a card second, as the reply to their own swipe; no polling or storage) is shipped; its spec is in `.claude/features/live-match/`.
 
@@ -98,7 +100,7 @@ Group profiles PR 1 (Friends & groups at `/account/profiles`, the Friends tab) i
 
 Shared-link profiles (Ask a friend on Friends & groups: a 30-day friend link at `/f/<code>` where a friend taps their interests with no account; waiting and "Filled in by them" rows; New link, Stop link, Remove my answers; plans already made never change) is built on `feat/shared-link-profiles`; its spec and plan are in `.claude/features/shared-link-profiles/`. Deploy: `npx supabase db push` (before merge: the daily cleanup on `main` calls `purge_profile_links`) → `npm run auth:check` against hosted → merge.
 
-Later candidates: a celebratory results reveal (live-match D3), movies and events, deck/category choice, "pick one for us", plans that update when a friend changes their picks (shared-link-profiles Later).
+Later candidates: movies and events, deck/category choice, "pick one for us", plans that update when a friend changes their picks (shared-link-profiles Later).
 
 Out of scope until a spec says otherwise: account features beyond Google and owner-created password sign-in, sign-out, the account page and deletion (accounts spec), My interests, My Plans (my-plans spec), friend and group profiles (group-profiles spec), friend links (shared-link-profiles spec), Apple sign-in, any email sent by the app, >6 people, chat, notifications, booking, live APIs (except OpenAI in preferences and Google Places in real-places, Google Places Autocomplete for the area field (area-autocomplete), Google sign-in via Supabase Auth (accounts)), location beyond the typed area (real-places).
 
@@ -162,36 +164,67 @@ Out of scope until a spec says otherwise: account features beyond Google and own
   - Results-screen match rows in a places session with a time window and a stored day use `DETAILS_HOURS_FIELD_MASK` (today's mask plus `currentOpeningHours,regularOpeningHours`, same Enterprise SKU; planner V1) via `loadPlaceDetailsViews`. The hours are used only to place blocks in that response: never stored, cached, logged or sent to the browser. Only the per-block lists of fitting match ids derived from them reach the browser (plan swap). Every other details fetch keeps `DETAILS_FIELD_MASK`.
   - Attribution: the logo on cards, "Google Maps" text on result rows, the photo author and "View photo" wherever a photo shows, nothing in couldn't-load states.
 
-## Design system ("Swipe it out")
-- **Source of truth:** the snapshot in `.claude/features/design-system/reference/` (`brand-book.md`, `tokens.json`, `components/*.md`).
+## Design system (Tide)
+- **Source of truth:** the snapshot in `.claude/features/design-system/reference/` (`brand-book.md`, `tokens.json`, `components/*.md`). Tide (chosen 2026-12-03) is the look of Swipe it out: the product is still called Swipe it out, and the name is unchanged.
   - If it disagrees with the live claude.ai artifact, the committed snapshot wins for builds (the design-system decision).
   - Design changes arrive as a refreshed snapshot, committed in the PR that uses it.
   - `components/bundle.css` / `bundle.js` are a reference implementation: port them, never import or load them, because they pull Google Fonts and React from third parties.
-- **Tokens only:** every colour and shadow comes from a token in `src/app/globals.css`. Light values are in `@theme static`, and dark values in `@media (prefers-color-scheme: dark) { :root { … } }`.
+- **Tokens only:** every colour, shadow, type size, radius, size, blur, duration and easing comes from a token in `src/app/globals.css`.
+  - Light colours, type, radii, blur, easings and the `animate-*` names live in `@theme static`; dark colours are in `@media (prefers-color-scheme: dark) { :root { … } }`.
+  - Shadows, `--dur-*` and `--size-*` are plain `:root` properties, used as `shadow-(--shadow-x)`, `duration-(--dur-x)` and `min-h-(--size-x)`. Shadows stay out of `@theme` because Tailwind bakes `@theme` shadows into the utility, which breaks dark mode. Sizes stay out because Tailwind reads `--size-*` as the `size-*` namespace.
+  - Use `bg-surface` / `-raised` / `-sunken`, `text-ink`, `text-ink-muted`, `text-danger`, `rounded-card`, `text-title` and the like.
+  - Never use Tailwind palette colours, `white`/`black` (except `on-brand`), hex/rgb/oklch literals in components, opacity-faded text (`text-ink/70`) or `dark:` variants. Tailwind's default colour, radius and shadow scales are reset, so such classes produce no CSS.
+  - Spacing is Tailwind's 4px step, which equals Tide's `space-N`. Only the 11 steps are allowed, plus Google's fixed values and `calc(--spacing(N)+env(safe-area-inset-*,0px))`.
+  - Never use `duration-<number>`; the only arbitrary duration is the deck's reduced-motion `200ms`. `ease-out`, `ease-spring` and `ease-in-out` are Tide's curves.
+  - `globals.css` also holds `@custom-variant reduce-transparency` and `tall`, the `type-hero`, `tide-mark` and `art-*` utilities (token-only `color-mix()`) and the mark keyframes. Change `globals.css` only with a snapshot refresh.
+  - `src/app/design-tokens.test.ts` checks parity with `tokens.json`, and `src/app/design-system-scan.test.ts` scans `src/app/`.
+- **Roles** (enforced by `design-system-scan.test.ts`): one cobalt control per screen.
+  - `bg-brand` only on the primary button;
+  - the `brand` to `brand-end` gradient only on the Tide mark;
+  - glass (`bg-glass backdrop-blur-glass backdrop-saturate-160 shadow-(--shadow-float)` plus the two `reduce-transparency:` overrides) only on the bottom nav capsule and the Pass and Like buttons;
+  - `shadow-button` only on the primary button, `shadow-card` only on deck cards and the live-match sheet;
+  - `like` and `pass` only in the deck;
+  - `danger` never a fill;
+  - `attribution` only on "Google Maps"; `google-*` only on the Google button.
+  - At most one primary button per screen. Two exceptions keep today's roles: the Friends & groups editor's "Save" while "Plan for friends" shows, and more than one "Open here" on My Plans. Inline Google text links are exempt from the 48 × 48 tap-target rule.
+- **Font:** Figtree, variable (300–900), via `next/font/google` in `src/app/layout.tsx` (`--font-figtree`). It's self-hosted at build time, so the browser never requests it from Google. Bricolage Grotesque was removed. Never add a font `<link>` or `@import`.
+- **Motion:** spring press (`active:scale-96`, action buttons 0.90, nav icon 0.94) over `dur-press` on `ease-spring`.
+  - Every press scale needs the stacked `motion-reduce:active:scale-100` (or `motion-reduce:group-active:scale-100`), because `active:scale-*` outranks a bare `motion-reduce:scale-100`. `design-system-scan.test.ts` enforces it.
+  - The landing mark morphs. The results reveal is CSS on mount (`ScreenHeader mark="match"`), so re-renders don't replay it. The pop-up enters over `dur-instant`.
+  - The deck's motion is in `swipe-deck.tsx`: the top card's transition by state, and the next card's growth via the inline `--grow` variable under `motion-safe:`. Nothing reads reduced motion during render.
+- **Reduced transparency:** the glass becomes solid `surface-raised` through the `reduce-transparency:` variant.
+- **Theme:** follows the system `prefers-color-scheme`, with no toggle. `html` sets `color-scheme: light dark` and the `surface` background, so the first paint and overscroll match.
+- **Focus:** one global `:focus-visible` rule draws the 3px `focus` ring with a 2px offset. Don't add per-component focus classes or `outline-none`.
+- **Layout:** every page's `<main>` uses `SCREEN_MAIN` and its body `SCREEN_BODY` (`src/app/screen-column.ts`, outside the shell so the friend link page can use it): a 400px column, 28px gutter, 48px top and bottom, plus safe areas, with content from the top.
+  - A screen's trailing buttons go in `ScreenActions` (`ui.tsx`), the thumb-first bottom group. A root that holds one needs `flex-1`.
+  - `SetupLauncher` takes `before` and `after` around its button, inside that group.
+- **Exceptions:** Friends' Edit and Delete stay underlined text buttons (the one underline exception). The Who stepper's − and + sit side by side. The area dropdown is flat (solid, ring, no shadow, never glass).
+- **Components** (ported from the snapshot; no `className` prop; the caller owns every string, except the fixed place-card and Google-attribution copy the snapshot defines: "Loading…", "Couldn't load this place right now.", "Try again", "Open in Google Maps", "Photo:", "View photo", "Google Maps"), all under `src/app/s/[code]/views/`:
+  - `ui.tsx`: `PrimaryButton`, `PrimaryLink`, `SecondaryButton`, `DangerButton` (the `danger` Button variant, only for an irreversible action), `ScreenHeader` (takes `mark`: `"landing" | "match" | "still"`), `ScreenActions`;
+  - `tide-mark.tsx`: `TideMark` (decorative, CSS-only);
+  - If it disagrees with the live claude.ai artifact, the committed snapshot wins for builds (the design-system decision).
+  - Design changes arrive as a refreshed snapshot, committed in the PR that uses it.
+  - `components/bundle.css` / `bundle.js` are a reference implementation: port them, never import or load them, because they pull Google Fonts and React from third parties.
   - Use `bg-surface` / `-raised` / `-sunken`, `text-ink`, `text-ink-muted`, `text-danger`, `from-brand to-brand-end`, `rounded-card`, `text-title` and the like.
   - Never use Tailwind palette colours, `white`/`black` (except `on-brand`), hex/rgb/oklch literals in components, opacity-faded text (`text-ink/70`) or `dark:` variants.
   - Tailwind's default colour, radius and shadow scales are reset, so such classes produce no CSS.
   - `src/app/design-tokens.test.ts` checks parity with `tokens.json`, and `src/app/design-system-scan.test.ts` scans `src/app/`.
   - To change a token, refresh the snapshot first, then `globals.css`.
-- **Shadows** sit outside `@theme`, because Tailwind bakes `@theme` shadows into the utility, which breaks dark mode. Use `shadow-(--shadow-card)` and `shadow-(--shadow-button)`.
-- **Font:** Bricolage Grotesque via `next/font/google` in `src/app/layout.tsx`, with the `opsz` axis. It's self-hosted at build time, so the browser never requests it from Google. Geist was removed. Never add a font `<link>` or `@import`.
-- **Theme:** follows the system `prefers-color-scheme`, with no toggle. `html` sets `color-scheme: light dark` and the `surface` background, so the first paint and overscroll match.
-- **Focus:** one global `:focus-visible` rule draws the 3px `focus` ring with a 2px offset. Don't add per-component focus classes or `outline-none`.
-- **Components** (ported from the snapshot; no `className` prop; the caller owns every string, except the fixed place-card and Google-attribution copy the snapshot defines: "Loading…", "Couldn't load this place right now.", "Try again", "Open in Google Maps", "Photo:", "View photo", "Google Maps"), all under `src/app/s/[code]/views/`:
-  - `ui.tsx`: `PrimaryButton`, `PrimaryLink`, `SecondaryButton`, `DangerButton` (the `danger` Button variant, only for an irreversible action), `ScreenHeader`;
   - `activity-card.tsx`: `ActivityCard`, `Chip`, `categoryArt`;
   - `action-button.tsx`, `pick-tile.tsx`, `text-field.tsx`;
   - `share-controls.tsx` (the LinkBox);
   - `nudge-button.tsx` (`NudgeButton`: Web Share, falling back to clipboard; logs nothing);
   - the result rows in `results.tsx` (including the place rows);
-  - real-places: `place-card.tsx` (ok, couldn't-load and loading states) with `use-place-views.ts`, and the shared `place-photo.tsx` (a failed row photo stays failed for the page's life, so a moved row never retries) and `google-maps-attribution.tsx` (logo, `PhotoCredit`, `GoogleLink`). The attribution colour is a token (`--color-attribution`), the logo is self-hosted in `public/google-maps/` (plain logo at the bottom of every ok card). Photos are plain `<img>` from our photo route, never `next/image`.
+  - real-places: `place-card.tsx` (ok, couldn't-load and loading states) with `use-place-views.ts`, and the shared `place-photo.tsx` (a failed row photo stays failed for the page's life, so a moved row never retries) and `google-maps-attribution.tsx` (logo, `CardLogoPull` (the logo's 10px pull on place cards), `PhotoCredit`, `GoogleLink`). The attribution colour is a token (`--color-attribution`), the logo is self-hosted in `public/google-maps/` (plain logo at the bottom of every ok card). Photos are plain `<img>` from our photo route, never `next/image`.
   - `swappable-plan.tsx` (`SwappablePlan`, the plan section and "Also a match" on results; client, rows rendered once by `ResultsView` and moved by state).
-  - the app shell is in `src/app/shell/`, not `views/`, because session code never mentions accounts: `bottom-nav.tsx` (`BottomNav`, the app's only drawn icons, inline SVG; no `className`), `app-nav.tsx` (`AppNav`, `AppShell`), `landing-shell.tsx` (`LandingShell`, `useSetupOpened`; `SetupShell`, an alias of `LandingShell` with `useSetupClosed`, on Friends & groups) and `column.ts` (`SHELL_COLUMN`). Its items and current-tab rule are in `src/lib/core/nav.ts`. The nav has four tabs (Plans, Friends, Interests, Account; the My interests and My account screens keep their titles). The landing page has no separate "Account" link; the My account tab replaces it.
+  - the app shell is in `src/app/shell/`, not `views/`, because session code never mentions accounts: `bottom-nav.tsx` (`BottomNav`, the app's only drawn icons, inline SVG; no `className`), `app-nav.tsx` (`AppNav`, `AppShell`), `landing-shell.tsx` (`LandingShell`, `useSetupOpened`; `SetupShell`, an alias of `LandingShell` with `useSetupClosed`, on Friends & groups) and `column.ts` (`SHELL_COLUMN`, `SCREEN_MAIN`, `SCREEN_BODY`). Its items and current-tab rule are in `src/lib/core/nav.ts`. The nav has four tabs (Plans, Friends, Interests, Account; the My interests and My account screens keep their titles). The landing page has no separate "Account" link; the My account tab replaces it.
   - `src/app/area-combobox.tsx` (`AreaCombobox`, the landing area field with suggestions; the dropdown shows the plain `GoogleMapsLogo` at its bottom only while it has options) and `src/app/use-area-suggestions.ts`. `TextInput` has an optional `below` slot.
   - accounts refresh: `GoogleButton` (`src/app/account/views/google-button.tsx`, the `GoogleSignInButton` of the snapshot; Google's branding rules, logo in `public/google/`, source `assets/google/`) and the `danger` variant above.
   - `picks-copy.test.ts` reads `picks-form.tsx`, so picks strings stay in that file.
+  - `ChoiceScreen` takes `actions`, and `AccountActions` takes `lead`.
 
 ## Next 16 gotchas
+- **Tailwind emits `duration-<number>` even with no theme value, and `@utility` classes only when used.** Use `duration-(--dur-x)`, and confirm new arbitrary classes in the built CSS. Turbopack writes built CSS to `.next/static/chunks/*.css`, not `.next/static/css/`, and `next/font` urls in it are relative (`../media/…`).
 - **`cacheComponents: true`**: reading `cookies()` or `params` outside `<Suspense>` is a build error. `/s/[code]/page.tsx` is a static shell, and an async component inside `<Suspense>` does the cookie, DB and `resolveView` work at request time.
 - **Never `'use cache'` or `'use cache: private'` on per-person views.** Private caching keeps a result in the browser for about 5 minutes, which would show stale views. `next.config.ts` sets `Cache-Control: private, no-store` on `/s/:code` explicitly, on top of Next's default for request-time routes.
 - **Setup answers never go in a URL.** The setup lives in React state inside `SetupLauncher` (no router, history, search params, storage or title changes); Swipe again's pre-fill is rendered by the server into results for that participant only. `createSession` rejects invalid answers with `parseSetup` before any Google call and logs nothing for them.

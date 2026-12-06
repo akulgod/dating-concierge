@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 
 const base =
-  "relative flex min-h-22 w-full flex-col items-start justify-between gap-2 rounded-md border-2 px-4 py-3 text-left text-ink transition-transform duration-120 ease-out active:scale-95 disabled:opacity-50 disabled:active:scale-100";
+  "relative flex min-h-24 w-full flex-col items-start justify-between gap-3 rounded-md border-2 p-4 text-left text-ink transition-transform duration-(--dur-press) ease-spring active:scale-96 disabled:scale-100 disabled:opacity-60 motion-reduce:scale-100 motion-reduce:active:scale-100";
 const on = "border-ink bg-surface-raised";
 const off = "border-transparent bg-surface-sunken";
 

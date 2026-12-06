@@ -5,12 +5,12 @@ import { useActionState, useEffect, useRef, useState, type FormEvent, type React
 import { deleteAccount, signOut, signOutEverywhere } from "@/app/account/actions";
 import type { AccountActionState } from "@/lib/core/account";
 import { deleteFailureVisible, guardSubmit } from "@/lib/core/account-client";
-import { DangerButton, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
+import { DangerButton, ScreenActions, ScreenHeader, SecondaryButton } from "@/app/s/[code]/views/ui";
 import { DeletedView } from "./deleted";
 
 const idle: AccountActionState = { kind: "idle" };
 
-export function AccountActions({ children }: { google: boolean; children: ReactNode }) {
+export function AccountActions({ children, lead }: { google: boolean; lead?: ReactNode; children: ReactNode }) {
   const [outState, outAction, outPending] = useActionState(signOut, idle);
   const [allState, allAction, allPending] = useActionState(signOutEverywhere, idle);
   const [delState, delAction, delPending] = useActionState(deleteAccount, idle);
@@ -35,7 +35,7 @@ export function AccountActions({ children }: { google: boolean; children: ReactN
 
   if (confirming) {
     return (
-      <div className="flex w-full flex-col items-center gap-4">
+      <div className="flex w-full flex-1 flex-col items-center gap-6">
         <ScreenHeader
           level={2}
           title="Delete your account?"
@@ -46,40 +46,45 @@ export function AccountActions({ children }: { google: boolean; children: ReactN
             {"We couldn't delete your account. Nothing was removed. Please try again."}
           </p>
         )}
-        <form action={delAction} onSubmit={guard} className="w-full">
-          <DangerButton type="submit" disabled={delPending}>
-            {delPending ? "Deleting…" : "Delete account"}
-          </DangerButton>
-        </form>
-        <SecondaryButton onClick={() => setConfirming(false)} disabled={delPending}>
-          Keep my account
-        </SecondaryButton>
+        <ScreenActions>
+          <form action={delAction} onSubmit={guard} className="w-full">
+            <DangerButton type="submit" disabled={delPending}>
+              {delPending ? "Deleting…" : "Delete account"}
+            </DangerButton>
+          </form>
+          <SecondaryButton onClick={() => setConfirming(false)} disabled={delPending}>
+            Keep my account
+          </SecondaryButton>
+        </ScreenActions>
       </div>
     );
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-4">
+    <div className="flex w-full flex-1 flex-col items-center gap-6">
       {children}
       {(outState.kind === "failed" || allState.kind === "failed") && (
         <p role="alert" className="text-body text-danger">
           {"Couldn't sign out. Please try again."}
         </p>
       )}
-      <form action={outAction} onSubmit={guard} className="w-full">
-        <SecondaryButton type="submit" disabled={outPending || allPending}>
-          {outPending ? "Signing out…" : "Sign out"}
-        </SecondaryButton>
-      </form>
-      <form action={allAction} onSubmit={guard} className="w-full">
-        <SecondaryButton type="submit" disabled={outPending || allPending}>
-          {allPending ? "Signing out…" : "Sign out on all devices"}
-        </SecondaryButton>
-      </form>
-      <DangerButton onClick={openConfirm} disabled={outPending || allPending}>
-        Delete account
-      </DangerButton>
-      <BackToStart />
+      <ScreenActions>
+        {lead}
+        <form action={outAction} onSubmit={guard} className="w-full">
+          <SecondaryButton type="submit" disabled={outPending || allPending}>
+            {outPending ? "Signing out…" : "Sign out"}
+          </SecondaryButton>
+        </form>
+        <form action={allAction} onSubmit={guard} className="w-full">
+          <SecondaryButton type="submit" disabled={outPending || allPending}>
+            {allPending ? "Signing out…" : "Sign out on all devices"}
+          </SecondaryButton>
+        </form>
+        <DangerButton onClick={openConfirm} disabled={outPending || allPending}>
+          Delete account
+        </DangerButton>
+        <BackToStart />
+      </ScreenActions>
     </div>
   );
 }

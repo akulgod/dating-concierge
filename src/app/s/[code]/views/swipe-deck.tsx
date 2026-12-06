@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addMatch,
   currentMatch,
@@ -25,7 +25,8 @@ import { usePlaceViews, type PlaceDeck } from "./use-place-views";
 
 const THRESHOLD_PX = 100;
 const FLICK_PX_PER_MS = 0.5;
-const FLY_MS = 220;
+// Matches the dur-fly token; the timeout below needs it as a number.
+const FLY_MS = 260;
 const BACKOFF_MS = [500, 1000, 2000];
 
 type Pending = { activityId: string; liked: boolean };
@@ -261,6 +262,7 @@ export function SwipeDeck({
   const next = cards[index + 1];
   const offset = flying === "right" ? 600 : flying === "left" ? -600 : dx;
   const overlay = Math.min(Math.abs(dx) / THRESHOLD_PX, 1);
+  const grow = flying ? 1 : overlay;
   const found = popupId ? (cards.find((c) => c.id === popupId) ?? null) : null;
   const popupView = found && places ? pv.viewOf(found.id) : null;
   // A loaded place shows its name; otherwise the kind's label.
@@ -281,11 +283,18 @@ export function SwipeDeck({
         {Math.min(startIndex + index + 1, total)} of {total}
       </p>
 
-      <div className="relative h-[min(58vh,480px)] w-full">
+      <div className="relative h-[min(var(--size-deck),60vh)] w-full">
         {card ? (
           <>
             {next && (
-              <div key={next.id} aria-hidden className="pointer-events-none absolute inset-0 scale-95 opacity-80">
+              <div
+                key={next.id}
+                aria-hidden
+                style={{ "--grow": grow } as CSSProperties}
+                className={`pointer-events-none absolute inset-0 motion-safe:scale-[calc(0.95+0.05*var(--grow))] motion-safe:opacity-[calc(0.8+0.2*var(--grow))] ${
+                  dragging ? "" : "motion-safe:transition-[scale,opacity] motion-safe:duration-(--dur-settle) motion-safe:ease-spring"
+                }`}
+              >
                 <CardFace card={next} places={places} pv={pv} interactive={false} />
               </div>
             )}
@@ -296,25 +305,27 @@ export function SwipeDeck({
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
-              style={{
-                touchAction: "none",
-                transform: `translateX(${offset}px) rotate(${offset / 20}deg)`,
-                transition: dragging ? "none" : `transform ${FLY_MS}ms ease-out`,
-              }}
-              className="absolute inset-0 cursor-grab select-none"
+              style={{ touchAction: "none", transform: `translateX(${offset}px) rotate(${offset / 20}deg)` }}
+              className={`absolute inset-0 cursor-grab select-none ${
+                dragging
+                  ? "transition-none motion-safe:scale-102"
+                  : flying
+                    ? "transition-[transform,scale] duration-(--dur-fly) ease-out"
+                    : "transition-[transform,scale] duration-(--dur-settle) ease-spring motion-reduce:duration-[200ms] motion-reduce:ease-out"
+              }`}
             >
               <CardFace card={card} places={places} pv={pv} interactive />
               <span
                 aria-hidden
                 style={{ opacity: dx > 0 ? overlay : 0 }}
-                className="absolute left-4 top-4 -rotate-12 rounded-sm border-4 border-like bg-surface-raised px-2 py-0.5 text-stamp text-like"
+                className="pointer-events-none absolute left-4 top-4 -rotate-12 rounded-pill border-3 border-like bg-surface-raised px-4 py-1 text-stamp text-like"
               >
                 YES
               </span>
               <span
                 aria-hidden
                 style={{ opacity: dx < 0 ? overlay : 0 }}
-                className="absolute right-4 top-4 rotate-12 rounded-sm border-4 border-pass bg-surface-raised px-2 py-0.5 text-stamp text-pass"
+                className="pointer-events-none absolute right-4 top-4 rotate-12 rounded-pill border-3 border-pass bg-surface-raised px-4 py-1 text-stamp text-pass"
               >
                 NOPE
               </span>

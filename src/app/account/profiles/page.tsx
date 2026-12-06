@@ -8,6 +8,7 @@ import { UnavailableView } from "../views/unavailable";
 import { UnreachableView } from "../views/unreachable";
 import { ProfilesLoadFailedView } from "./load-failed";
 import { ProfilesView } from "./profiles-view";
+import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 export const metadata = { title: "Friends & groups · Swipe it out" };
 
@@ -16,8 +17,8 @@ export const metadata = { title: "Friends & groups · Swipe it out" };
 export default function ProfilesPage() {
   return (
     <SetupShell nav={<AppNav current="/account/profiles" />}>
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-        <div className="flex w-full max-w-sm flex-col items-center gap-6">
+      <main className={SCREEN_MAIN}>
+        <div className={SCREEN_BODY}>
           <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>
             <ProfilesScreen />
           </Suspense>

@@ -57,7 +57,7 @@ export function ShareControls({
     <div className="flex w-full flex-col items-center gap-3">
       <p
         data-testid="share-link"
-        className="min-h-12 w-full select-all break-all rounded-md bg-surface-sunken px-4 py-3 text-body-sm text-ink"
+        className="min-h-12 w-full select-all break-all rounded-md bg-surface-sunken p-4 text-body-sm text-ink"
       >
         {url ?? " "}
       </p>

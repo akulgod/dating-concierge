@@ -1,20 +1,23 @@
 # Design system reference (snapshot)
 
-A copy of the "Swipe it out" design system, so agents and cloud sessions can read it without access to claude.ai. The live source of truth is the design-system artifact (https://claude.ai/artifact/UjXfmdDYu1tmJjFYveQrG8, private to the owner). If the two disagree, ask the user which wins.
+A copy of the **Tide** design system, so agents and cloud sessions can read it without access to claude.ai. The live source is the Tide design-system artifact (https://claude.ai/artifact/VrGNcAZHyhwyS44hMziYAw, private to the owner). If the two disagree, this committed snapshot wins for builds (the design-system decision).
 
-Snapshot taken: 2026-11-12 (refreshed with PickTile and TextField, deck behaviour aligned with the app).
+Snapshot taken: 2026-12-03. Tide replaces "Swipe it out" (the previous system, artifact https://claude.ai/artifact/UjXfmdDYu1tmJjFYveQrG8, kept in git history before this commit). The product is still called Swipe it out; Tide is its look. Chosen from three directions on 2026-12-03 (comparison: https://claude.ai/artifact/7Uqjbw9Mj2eyrG8vESeuWU).
 
-Refreshed 2026-11-21 for `real-places`: the `attribution` colour token, the Google Maps logo files in `assets/google-maps/`, a "Google attribution and place cards" section in `brand-book.md`, and seven component docs: `PlaceCard` (ok, loading and couldn't-load states), `PlaceResultRow` (ok and couldn't-load), `PlacePhoto`, `GoogleMapsLogo`, `GoogleMapsText`, `PhotoCredit` and `GoogleLink`. These are docs only: the reference implementation (`bundle.*`, `index.d.ts`) doesn't include them.
+**The app doesn't match this snapshot yet.** Until the Tide port lands, `src/app/globals.css` and the components still follow the previous system, and `src/app/design-tokens.test.ts` fails against this `tokens.json`. The port brings them into line.
 
-Refreshed 2026-11-22 for `accounts`: the `google-fill`, `google-stroke` and `google-text` colour tokens (from Google's Sign in with Google branding guidelines), Google's standard-colour G logo files in `assets/google/`, an "Accounts" section in `brand-book.md`, a new `GoogleSignInButton` component doc (light and dark), a `danger` variant in `Button.md`, a password-field line in `TextField.md`, and a wider usage note on the `danger` token. These are docs and tokens only: the reference implementation (`bundle.*`, `index.d.ts`) doesn't include them.
+What changed from the previous system, in short:
+- **Colour:** cool blue-grey surfaces instead of warm cream; a solid cobalt `brand` for the primary button instead of the pink-to-tangerine gradient; the cobalt-to-coral gradient (`brand` → `brand-end`) only on the Tide mark (landing hero and match reveal); a `glass` colour for floating chrome; new `cat-neutral-*` art tokens; Google's `attribution` and `google-*` values unchanged.
+- **Type:** Figtree (variable 300–900, self-hosted through `next/font`) replaces Bricolage Grotesque; a fluid `display`; `title` at weight 750.
+- **Shape:** larger radii (`radius-card` 32, `radius-md` 24, `radius-tile` 18; `radius-sm` removed), pill stamps, a new `shadow-float`, cobalt-tinted shadows.
+- **Size and spacing:** `space-7` (28px gutter), `space-8` and `space-16` added; `size-column` 400, new `size-button` 58, `size-action` 68, `size-deck` 500 (60vh).
+- **Motion:** new `duration` and `easing` token families and a spring curve. The swipe thresholds are unchanged (100px, 0.5px/ms over 30px, 600px fly-off); the fly-away goes from 220ms to 260ms; the card lifts while dragged and the next card grows with the drag.
+- **Components:** `BottomNav` becomes a floating glass capsule; `ActionButton`s become glass; secondary buttons get a 1.5px ring; the landing 🎲 and results 🎉 are replaced by the Tide mark (`ScreenHeader` `mark`); the match results screen and the no-match screen are documented separately.
 
-Refreshed 2026-11-26 for `bottom-nav`: a new `BottomNav` component (the app shell's three tabs, with its three inline SVG icons), a *Navigation* section in `brand-book.md` and a line on nav icons under *Iconography and imagery*. No new tokens. Unlike the two refreshes above, the reference implementation includes it: `bundle.css`, `bundle.js` and `index.d.ts` have `BottomNav`.
-
-Refreshed 2026-11-28 for `group-profiles`: `BottomNav` gains a fourth tab, Friends (`/account/profiles`), with a new two-people icon (outline, and filled on the current tab), in the order Plans, Friends, Interests, Account. The My interests and My account tabs' labels become "Interests" and "Account" (the screens keep their "My interests" and "My account" titles). The bar's side gutter narrows to `space-2` with no gap between tabs, so all four labels fit on one line at 320px (76 × 54 tabs; "Interests", the longest, is about 56px). Updated `components/BottomNav.md`, the `BottomNav` parts of `bundle.css`, `bundle.js` and `index.d.ts`, and the nav lines in `brand-book.md` (*Navigation*, *Iconography and imagery*, *Components*). No new tokens.
-
-- `brand-book.md`: the usage rules (voice, colour, type, spacing, shape, motion, iconography, accessibility).
-- `tokens.json`: every token, with light and dark values and a usage note. Colour values are hex or oklch, and `{name}` is an alias of another token.
-- `components/<Name>.md`: guidelines for each of the nineteen components.
-- `assets/google-maps/`: Google's official Google Maps logo files, unmodified, with their source and hashes in its `README.md`.
-- `assets/google/`: Google's official standard-colour G logo for the Sign in with Google button, unmodified, with its source, hashes and Google's usage rules in its `README.md`.
-- `components/bundle.css`, `bundle.js`, `index.d.ts`: the reference implementation the previews run (plain CSS + React.createElement). Port it to the app's Tailwind/TSX conventions; don't load it at runtime.
+Files:
+- `brand-book.md`: the usage rules (principles, voice, colour, type, spacing, shape, motion, navigation, iconography, Google attribution, accounts, components, accessibility).
+- `tokens.json`: every token with light and dark values and a usage note. Colour values are hex or oklch; `{name}` is an alias. Families: color, type, spacing, radius, shadow, size, blur, duration, easing.
+- `tokens.css`: the same tokens compiled as CSS custom properties, switched by `[data-theme]` as the artifact's previews do. The app uses `@media (prefers-color-scheme: dark)` instead (see `brand-book.md`, *Using it in the app*).
+- `components/<Name>.md`: guidelines for the nineteen components, plus four whole screens (`LandingScreen`, `SwipeScreen`, `ResultsScreen`, `NoMatchScreen`).
+- `components/bundle.css`, `bundle.js`, `index.d.ts`: the reference implementation the previews run (plain CSS plus `React.createElement`, namespace `window.Tide`). `bundle.js` embeds Google's logo files byte for byte as data URIs. Port it to the app's Tailwind/TSX conventions; never load it, React or a font from a third party at runtime (`bundle.css` imports Figtree from Google Fonts for the previews only).
+- `assets/google-maps/` and `assets/google/`: Google's official files, unmodified, with their sources, hashes and Google's rules. Unchanged by this refresh; the app's `public/` copies are tested against them byte for byte.

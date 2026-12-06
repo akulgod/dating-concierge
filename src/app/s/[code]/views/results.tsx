@@ -18,7 +18,7 @@ import { ScreenHeader } from "./ui";
 
 export function ActivityRow({ a, as: Tag = "li" }: { a: DeckActivity; as?: "li" | "div" }) {
   return (
-    <Tag className="flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink">
+    <Tag className="flex items-start gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink">
       <span
         aria-hidden
         className={`flex size-14 shrink-0 items-center justify-center rounded-tile text-3xl leading-none ${categoryArt(a.category)}`}
@@ -44,7 +44,7 @@ function ActivityRows({ items }: { items: DeckActivity[] }) {
 }
 
 export function PlaceRow({ view, photos, as: Tag = "li" }: { view: PlaceView; photos: boolean; as?: "li" | "div" }) {
-  const frame = "flex items-center gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink";
+  const frame = "flex items-start gap-4 rounded-md bg-surface-sunken p-3 text-left text-ink";
   if (view.status === "unavailable") {
     return (
       <Tag className={frame}>
@@ -134,6 +134,19 @@ export function ResultsView({
   const hasNearMisses = places ? places.nearMisses.length > 0 : nearMisses.length > 0;
   const areaLine = area ? <p className="text-body text-ink-muted">Ideas around {area}</p> : null;
   if (hasMatches) {
+  const matchActions = (
+    <>
+      <SaveButton code={code} />
+      {nudge && (
+        <NudgeButton
+          code={code}
+          label={kind === "group" ? "Tell everyone the results are in" : "Tell them the results are in"}
+          message={NUDGE_RESULTS_MESSAGE}
+          variant="secondary"
+        />
+      )}
+    </>
+  );
     const rows: Record<string, ReactNode> = plan
       ? places
         // eslint-disable-next-line react/jsx-key -- tuple values, not array children
@@ -147,27 +160,31 @@ export function ResultsView({
         : Object.fromEntries(matches.map((a) => [a.id, a.title]))
       : {};
     return (
-      <SetupLauncher label="Start a new one" variant="secondary" fromCode={code} prefill={prefill}>
+      <SetupLauncher label="Start a new one" variant="secondary" fromCode={code} prefill={prefill} before={matchActions}>
         {summaryEl}
-        <ScreenHeader emoji="🎉" title={kind === "solo" ? "Your picks" : kind === "group" ? "Your group said yes to:" : "You both said yes to:"} />
+        <ScreenHeader mark="match" title={kind === "solo" ? "Your picks" : kind === "group" ? "Your group said yes to:" : "You both said yes to:"} />
         {areaLine}
         {plan ? (
           <SwappablePlan plan={plan} kind={kind} rows={rows} titles={titles} />
         ) : places ? <PlaceRows items={places.matches} photos={true} /> : <ActivityRows items={matches} />}
-        <SaveButton code={code} />
-        {nudge && (
-          <NudgeButton
-            code={code}
-            label={kind === "group" ? "Tell everyone the results are in" : "Tell them the results are in"}
-            message={NUDGE_RESULTS_MESSAGE}
-            variant="secondary"
-          />
-        )}
       </SetupLauncher>
     );
   }
+  const noMatchActions = (
+    <>
+      <SaveButton code={code} />
+      {nudge && (
+        <NudgeButton
+          code={code}
+          label={kind === "group" ? "Tell everyone the results are in" : "Tell them the results are in"}
+          message={NUDGE_RESULTS_MESSAGE}
+          variant="secondary"
+        />
+      )}
+    </>
+  );
   return (
-    <SetupLauncher label="Swipe again" variant="primary" fromCode={code} prefill={prefill}>
+    <SetupLauncher label="Swipe again" variant="primary" fromCode={code} prefill={prefill} before={noMatchActions}>
       {summaryEl}
       <ScreenHeader
         emoji="🤏"
@@ -188,15 +205,6 @@ export function ResultsView({
             {kind === "group" ? "Some of you liked each of these." : "One of you liked each of these."}
           </p>
         </>
-      )}
-      <SaveButton code={code} />
-      {nudge && (
-        <NudgeButton
-          code={code}
-          label={kind === "group" ? "Tell everyone the results are in" : "Tell them the results are in"}
-          message={NUDGE_RESULTS_MESSAGE}
-          variant="secondary"
-        />
       )}
     </SetupLauncher>
   );

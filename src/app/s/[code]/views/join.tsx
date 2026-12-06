@@ -1,5 +1,5 @@
 import { joinSession } from "../actions";
-import { PrimaryButton, ScreenHeader } from "./ui";
+import { PrimaryButton, ScreenActions, ScreenHeader } from "./ui";
 
 // one tap to become the guest.
 export function JoinView({
@@ -32,9 +32,11 @@ export function JoinView({
           </>
         }
       />
-      <form action={joinSession.bind(null, code)} className="w-full">
-        <PrimaryButton type="submit">Join</PrimaryButton>
-      </form>
+      <ScreenActions>
+        <form action={joinSession.bind(null, code)} className="w-full">
+          <PrimaryButton type="submit">Join</PrimaryButton>
+        </form>
+      </ScreenActions>
     </>
   );
 }

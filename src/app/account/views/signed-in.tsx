@@ -8,7 +8,10 @@ export function SignedInView({ account }: { account: AccountSummary }) {
   return (
     <>
       <ReloadOnRestore />
-      <AccountActions google={account.google}>
+      <AccountActions
+        google={account.google}
+        lead={<PrimaryLink href={INTERESTS_PATH} prefetch={false}>My interests</PrimaryLink>}
+      >
         <ScreenHeader title="Your account" />
         <dl className="flex w-full flex-col gap-3 text-left">
           <div>
@@ -34,7 +37,6 @@ export function SignedInView({ account }: { account: AccountSummary }) {
             Your password was set by the person who set up your account. Ask them if you need it reset.
           </p>
         )}
-        <PrimaryLink href={INTERESTS_PATH} prefetch={false}>My interests</PrimaryLink>
       </AccountActions>
     </>
   );

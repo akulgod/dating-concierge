@@ -1,0 +1,105 @@
+/* Tide — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface: #f3f6fb;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e8edf5;
+  --glass: #ffffffdb;
+  --ink: #0e1526;
+  --ink-muted: #525d75;
+  --line: #dbe2ee;
+  --line-strong: #7b869c;
+  --brand: oklch(50% 0.2 262);
+  --brand-end: oklch(56% 0.19 32);
+  --on-brand: #ffffff;
+  --focus: var(--brand);
+  --like: oklch(53% 0.13 155);
+  --pass: var(--ink-muted);
+  --danger: oklch(52% 0.2 27);
+  --attribution: #5e5e5e;
+  --google-fill: #ffffff;
+  --google-stroke: #747775;
+  --google-text: #1f1f1f;
+  --cat-food-from: oklch(86% 0.11 75);
+  --cat-food-to: oklch(68% 0.17 22);
+  --cat-entertainment-from: oklch(76% 0.13 305);
+  --cat-entertainment-to: oklch(56% 0.18 268);
+  --cat-active-from: oklch(90% 0.13 128);
+  --cat-active-to: oklch(70% 0.12 185);
+  --cat-outdoors-from: oklch(85% 0.1 205);
+  --cat-outdoors-to: oklch(62% 0.13 245);
+  --cat-culture-from: oklch(82% 0.09 340);
+  --cat-culture-to: oklch(57% 0.15 292);
+  --cat-chill-from: oklch(93% 0.1 95);
+  --cat-chill-to: oklch(76% 0.12 48);
+  --cat-neutral-from: #dfe5ef;
+  --cat-neutral-to: #c3cde0;
+  --shadow-card: 0 26px 50px -18px rgba(25, 87, 210, 0.26), 0 2px 6px rgba(25, 87, 210, 0.06), inset 0 0 0 1px rgba(14, 21, 38, 0.04);
+  --shadow-float: 0 14px 30px -12px rgba(25, 87, 210, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+  --shadow-button: 0 12px 28px -12px rgba(25, 87, 210, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+[data-theme="dark"] {
+  --surface: #0b1020;
+  --surface-raised: #151b2d;
+  --surface-sunken: #1e2539;
+  --glass: #151b2ddb;
+  --ink: #eef2fa;
+  --ink-muted: #a2acc1;
+  --line: #2a3247;
+  --line-strong: #6e7992;
+  --brand: oklch(55% 0.2 262);
+  --focus: oklch(76% 0.13 262);
+  --like: oklch(74% 0.14 155);
+  --pass: var(--ink-muted);
+  --danger: oklch(72% 0.16 27);
+  --attribution: #ffffff;
+  --google-fill: #131314;
+  --google-stroke: #8e918f;
+  --google-text: #e3e3e3;
+  --cat-neutral-from: #2a3247;
+  --cat-neutral-to: #1e2539;
+  --shadow-card: 0 26px 50px -18px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-float: 0 14px 30px -12px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-button: 0 12px 28px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-tile: 18px;
+  --radius-md: 24px;
+  --radius-card: 32px;
+  --radius-pill: 9999px;
+  --size-tap: 48px;
+  --size-button: 58px;
+  --size-action: 68px;
+  --size-column: 400px;
+  --size-deck: 500px;
+  --blur-glass: 20px;
+  --dur-instant: 120ms;
+  --dur-press: 280ms;
+  --dur-fly: 260ms;
+  --dur-settle: 560ms;
+  --dur-reveal: 720ms;
+  --dur-morph: 9000ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  --font-sans: "Figtree", ui-rounded, system-ui, sans-serif;
+}
+.display { font-family: var(--font-sans); font-size: 42px; line-height: 44px; font-weight: 800; letter-spacing: -0.03em; }
+.title { font-family: var(--font-sans); font-size: 28px; line-height: 32px; font-weight: 750; letter-spacing: -0.02em; }
+.card-title { font-family: var(--font-sans); font-size: 26px; line-height: 30px; font-weight: 700; letter-spacing: -0.015em; }
+.stamp { font-family: var(--font-sans); font-size: 22px; line-height: 26px; font-weight: 800; letter-spacing: 0.05em; }
+.body { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+.body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.row-title { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 700; }
+.button { font-family: var(--font-sans); font-size: 18px; line-height: 24px; font-weight: 700; }
+.caption { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 600; }
