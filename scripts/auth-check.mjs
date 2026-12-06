@@ -372,6 +372,69 @@ try {
     const after = await count();
     return after === 0 ? true : `rows ${after}`;
   });
+
+  await check("shared-link-profiles friend links are unreachable from the data API", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const s = await signIn(u.email, u.password);
+    if (!s.access) return `sign-in status ${s.status}`;
+    const zero = "0".repeat(64);
+    const statuses = [];
+    for (const h of [{ apikey: PUBLISHABLE }, { apikey: PUBLISHABLE, authorization: `Bearer ${s.access}` }]) {
+      const post = (fn, body) =>
+        fetch(`${rest}/rpc/${fn}`, {
+          method: "POST",
+          headers: { ...h, "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      const links = await fetch(`${rest}/profile_links?select=profile_id&limit=1`, { headers: h });
+      const taps = await fetch(`${rest}/profile_link_taps?select=id&limit=1`, { headers: h });
+      const ask = await post("create_profile_ask", { p_user: u.id, p_name: "Sam", p_name_key: "sam", p_code_hash: zero });
+      const checkLink = await post("check_profile_link", { p_code_hash: zero });
+      const save = await post("save_profile_link", { p_code_hash: zero, p_interests: ["eat"] });
+      const remove = await post("remove_profile_link", { p_code_hash: zero });
+      const list = await post("list_account_profiles", { p_user: u.id });
+      statuses.push(links.status, taps.status, ask.status, checkLink.status, save.status, remove.status, list.status);
+    }
+    return statuses.every((x) => denied(x) || x === 404) ? true : `statuses ${statuses.join(",")}`;
+  });
+
+  await check("shared-link-profiles friend links go with the account", async () => {
+    const rest = `${URL_BASE}/rest/v1`;
+    const h = { apikey: SECRET, authorization: `Bearer ${SECRET}`, "content-type": "application/json" };
+    const u = await createUser();
+    if (!u.id) return `status ${u.status}`;
+    const rpc = (fn, body) => fetch(`${rest}/rpc/${fn}`, { method: "POST", headers: h, body: JSON.stringify(body) });
+    const alexHash = randomBytes(32).toString("hex");
+    for (const [name, hash] of [["Sam", randomBytes(32).toString("hex")], ["Alex", alexHash]]) {
+      const r = await rpc("create_profile_ask", { p_user: u.id, p_name: name, p_name_key: name.toLowerCase(), p_code_hash: hash });
+      if (!ok(r)) return `ask status ${r.status}`;
+    }
+    const saved = await rpc("save_profile_link", { p_code_hash: alexHash, p_interests: ["eat"] });
+    if (!ok(saved)) return `save status ${saved.status}`;
+    const rows = async (path) => {
+      const r = await fetch(`${rest}/${path}`, { headers: h });
+      if (!ok(r)) return -1;
+      const body = await r.json();
+      return Array.isArray(body) ? body : -1;
+    };
+    const profiles = await rows(`account_profiles?select=id&user_id=eq.${u.id}`);
+    if (profiles === -1 || profiles.length !== 2) return "profiles not created";
+    const ids = profiles.map((p) => p.id).join(",");
+    const counts = async () => [
+      (await rows(`account_profiles?select=id&user_id=eq.${u.id}`)).length,
+      (await rows(`profile_links?select=profile_id&profile_id=in.(${ids})`)).length,
+      (await rows(`profile_link_taps?select=id&profile_id=in.(${ids})`)).length,
+    ];
+    const before = await counts();
+    if (before[1] !== 2 || before[2] !== 1) return `rows ${before.join(",")}`;
+    const del = await admin(`/admin/users/${u.id}`, { method: "DELETE" });
+    if (!ok(del)) return `delete status ${del.status}`;
+    created.splice(created.indexOf(u.id), 1);
+    const after = await counts();
+    return after.join() === "0,0,0" ? true : `rows ${after.join(",")}`;
+  });
 } finally {
   let cleanupFailed = false;
   for (const id of created) {

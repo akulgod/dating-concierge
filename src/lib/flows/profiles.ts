@@ -2,9 +2,12 @@ import { z } from "zod";
 import { summariseAccount, type UserCheck } from "@/lib/core/account";
 import type { LogEvent } from "@/lib/core/log-event";
 import {
+  friendItems,
   parseProfileSave,
   sortProfiles,
+  toAskRow,
   toProfileRow,
+  type AskRow,
   type ProfileActionState,
   type ProfileKind,
   type ProfileRow,
@@ -16,7 +19,7 @@ export type ProfilesView =
   | { kind: "unreachable" }
   | { kind: "load_failed" }
   | { kind: "signed_out"; googleFailed: boolean }
-  | { kind: "signed_in"; profiles: ProfileRow[] };
+  | { kind: "signed_in"; profiles: ProfileRow[]; asks: AskRow[] };
 
 type Auth = Pick<AuthPort, "getUser"> | null;
 
@@ -59,7 +62,11 @@ export async function loadProfiles(deps: {
     return { kind: "load_failed" };
   }
   const rows = raw.map(toProfileRow).filter((row): row is ProfileRow => row !== null);
-  return { kind: "signed_in", profiles: sortProfiles(rows) };
+  const asks = friendItems(
+    [],
+    raw.map(toAskRow).filter((a): a is AskRow => a !== null),
+  ).map((i) => i.row as AskRow);
+  return { kind: "signed_in", profiles: sortProfiles(rows), asks };
 }
 
 type Result = ProfileActionState | { kind: "signed_out" };

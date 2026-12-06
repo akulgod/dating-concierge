@@ -113,4 +113,24 @@ describe("friends plan reducer", () => {
     const setup = planReducer(select(["id-sam"]), { type: "next", profiles });
     expect(planReducer(setup, { type: "toggle", id: "id-alex" })).toBe(setup);
   });
+
+  it("AT20 sets are copied at Next", () => {
+    const linked = [row("id-sam", "friend", "Sam", ["eat"])].map((p) => ({ ...p, link: { valid: true } }));
+    const setup = planReducer(select(["id-sam"]), { type: "next", profiles: linked });
+    const later = linked.map((p) => ({ ...p, interests: ["parks" as const] }));
+    expect(later[0].interests).toEqual(["parks"]);
+    const back = planReducer(setup, { type: "back" });
+    expect(back.mode).toBe("select");
+    expect(setup).toMatchObject({ sets: [["eat"]] });
+  });
+
+  it("AT21 a new plan uses the latest picks", () => {
+    const latest = [{ ...row("id-sam", "friend", "Sam", ["parks"]), link: { valid: true } }];
+    const s = planReducer(select(["id-sam"]), { type: "next", profiles: latest });
+    expect(s).toMatchObject({ sets: [["parks"]] });
+  });
+
+  it("AT4 asks can't be selected", () => {
+    expect(toMixInSets(["ask-id"], profiles)).toEqual([]);
+  });
 });

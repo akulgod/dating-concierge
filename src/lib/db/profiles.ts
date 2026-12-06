@@ -6,10 +6,7 @@ import { db } from "./client";
 // Supabase error text (which can quote names) leaves this file.
 
 export async function listProfiles(userId: string): Promise<unknown[]> {
-  const { data, error } = await db()
-    .from("account_profiles")
-    .select("id, kind, name, interests")
-    .eq("user_id", userId);
+  const { data, error } = await db().rpc("list_account_profiles", { p_user: userId });
   if (error) throw new Error("account_profiles");
   return data;
 }

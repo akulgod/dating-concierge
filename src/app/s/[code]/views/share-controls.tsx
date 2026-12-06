@@ -9,10 +9,14 @@ export function ShareControls({
   code,
   showStart = true,
   startLabel = "Start swiping",
+  path,
+  shareText,
 }: {
   code: string;
   showStart?: boolean;
   startLabel?: string;
+  path?: string;
+  shareText?: string;
 }) {
   // Browser-only values, read after hydration so server and client HTML match.
   const origin = useSyncExternalStore(subscribe, () => window.location.origin, () => null);
@@ -25,7 +29,7 @@ export function ShareControls({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const url = origin === null ? null : `${origin}/s/${code}`;
+  const url = origin === null ? null : `${origin}${path ?? `/s/${code}`}`;
 
   async function copy() {
     if (!url) return;
@@ -42,7 +46,7 @@ export function ShareControls({
   async function share() {
     if (!url) return;
     try {
-      await navigator.share({ title: "Swipe it out", text: "Help me decide what we should do", url });
+      await navigator.share({ title: "Swipe it out", text: shareText ?? "Help me decide what we should do", url });
     } catch (err) {
       // AbortError: the user closed the share sheet.
       if (!(err instanceof DOMException && err.name === "AbortError")) console.error(err);
