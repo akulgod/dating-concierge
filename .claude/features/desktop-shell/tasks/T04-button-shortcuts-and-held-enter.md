@@ -1,7 +1,7 @@
 # T04: Pass/Like shortcuts and held-Enter guard
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T02
 Covers: AT21 (shortcut part), AT26

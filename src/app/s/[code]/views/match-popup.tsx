@@ -3,6 +3,7 @@
 // The match modal. Shown only to the person whose own like
 // completed the match; says nothing about the other person's progress.
 import { useEffect, useRef } from "react";
+import { isHeldEnter } from "@/lib/core/deck-keys";
 import type { DeckActivity } from "@/lib/db/swipes";
 import { categoryArt } from "./activity-card";
 import { PrimaryButton, ScreenHeader } from "./ui";
@@ -39,6 +40,9 @@ export function MatchPopup({
       onCancel={(e) => {
         e.preventDefault();
         onDismiss();
+      }}
+      onKeyDown={(e) => {
+        if (isHeldEnter(e)) e.preventDefault();
       }}
       className="m-auto w-[calc(100%-3rem)] max-w-(--size-column) rounded-card bg-surface-raised p-6 text-center text-ink shadow-(--shadow-card) backdrop:bg-surface motion-safe:transition-[opacity,scale] motion-safe:duration-(--dur-instant) motion-safe:ease-out motion-safe:starting:scale-95 motion-safe:starting:opacity-0"
     >
