@@ -1,7 +1,7 @@
 # T08: CLAUDE.md desktop wording and final manual checks
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T02, T03, T04, T05, T06, T07
 Covers: AT1, AT3 (manual), AT4, AT5, AT14, AT15, AT21, AT23, AT25 (docs part)
@@ -59,3 +59,4 @@ Manual checks for the PR (the user runs those a cloud session can't):
 - Opening the PR (the main session runs `/ship`). Editing the Tide snapshot or the spec.
 
 ## Notes / blocked reason
+Docs only (CLAUDE.md items 1-9). Owner decision: shortcuts via aria-keyshortcuts only; held-Enter guard also covers the live-match pop-up. Manual checks M1-M8 are listed in the Tests section, to go into the PR's AT table unticked.
