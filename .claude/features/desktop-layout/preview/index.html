@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tide · desktop draft (preview)</title>
 <meta name="claude:search" content="A design preview of the desktop layout for a playful group activity-swiping web app. It shows wide-screen mock-ups of the landing page, results with a plan, a plans list and a centred column screen, next to a phone frame for comparison. Toggles switch light and dark, measurements and reduced transparency.">
+<title>Tide · desktop layout (preview)</title>
 <style>
 /* Tide tokens, copied from the snapshot's tokens.css (including the two new desktop tokens). */
 /* Tide — generated from tokens.json */
@@ -231,6 +231,23 @@ ol, ul { padding: 0; list-style: none; }
 .plan-card { display: flex; flex-direction: column; gap: var(--space-3); border-radius: var(--radius-card); background: var(--surface-raised); padding: var(--space-6); text-align: center; }
 .plan-card .btns { display: flex; flex-direction: column; gap: var(--space-3); }
 
+/* Swipe screen */
+.deck { width: 100%; max-width: var(--size-column); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-5); }
+.deck-stack { position: relative; height: min(var(--size-deck), 60vh); }
+.card { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-raised); border-radius: var(--radius-card); box-shadow: var(--shadow-card); text-align: left; }
+.card.next { transform: scale(0.95); opacity: 0.8; box-shadow: none; }
+.card-art { flex: 1 1 auto; min-height: 120px; display: flex; align-items: center; justify-content: center; font-size: 96px; }
+.card-body { padding: var(--space-6); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.chip { display: inline-flex; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); }
+.deck-actions { display: flex; justify-content: center; gap: var(--space-10); }
+.action { width: var(--size-action); height: var(--size-action); border: 0; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; font-size: 30px; line-height: 1; cursor: pointer; transition: transform var(--dur-press) var(--ease-spring); }
+.action:active { transform: scale(0.9); }
+.action-pass { color: var(--pass); }
+.action-like { color: var(--like); }
+/* Keyboard hint: desktop only (display: none below 1024px in the app) */
+.key-hint { display: none; text-align: center; color: var(--ink-muted); }
+.desk .key-hint { display: block; }
+
 /* Glass (nav only, either form) */
 .glass { background: var(--glass); -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(1.6); backdrop-filter: blur(var(--blur-glass)) saturate(1.6); box-shadow: var(--shadow-float); }
 
@@ -277,15 +294,15 @@ h1, h2 { text-wrap: balance; }
 
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .rt .glass { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
-@media (prefers-reduced-motion: reduce) { .mark, .mark.sm, .reveal h1 { animation: none; } .btn:active, .pick:active, .ttab:active, .btab:active .btab-icon { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mark, .mark.sm, .reveal h1 { animation: none; } .action:active, .btn:active, .pick:active, .ttab:active, .btab:active .btab-icon { transform: none; } }
 </style>
 </head>
 <body>
 <div class="pv" id="pv">
   <header class="pv-top">
     <div>
-      <h1>Tide on desktop: draft for review</h1>
-      <p class="body-sm">The desktop-layout proposal at 1280 × 800 (each frame scrolls on its own; scroll to see the bar stay put). Below 1024px nothing changes, as the last frame shows. The app uses Figtree; this file makes no network requests, so it falls back to your system font.</p>
+      <h1>Tide on desktop</h1>
+      <p class="body-sm">The approved desktop layout at 1280 × 800 (each frame scrolls on its own; scroll to see the bar stay put). Below 1024px nothing changes, as the last frame shows. The app uses Figtree; this file makes no network requests, so it falls back to your system font.</p>
     </div>
     <div class="pv-controls body-sm">
       <div class="pv-seg" role="group" aria-label="Theme">
@@ -481,6 +498,34 @@ h1, h2 { text-wrap: balance; }
     </div>
   </section>
 
+  <!-- (f) Swipe -->
+  <section class="pv-section">
+    <div class="pv-label">
+      <h2>f · Swipe screen with the keyboard hint</h2>
+      <p class="body-sm">Today's column and deck size, no nav. The one desktop addition: "← Pass · Like →" in caption, ink-muted, 20px (space-5) under the buttons. Text, not a control; hidden from screen readers; not shown on phones. Press ← or → while this frame's page has focus, or click the buttons.</p>
+    </div>
+    <div class="pv-stage">
+      <div class="pv-frame">
+        <div class="pv-chrome caption"><i></i><i></i><i></i><span>swipe it out · /s/…</span></div>
+        <div class="pv-viewport">
+          <div class="app desk">
+            <main class="col" style="gap:var(--space-5)">
+              <div class="deck">
+                <p class="caption muted" id="deck-count">3 of 8</p>
+                <div class="deck-stack" id="deck-stack"></div>
+                <div class="deck-actions">
+                  <button type="button" class="action action-pass glass" aria-label="Pass" data-swipe="0">✕</button>
+                  <button type="button" class="action action-like glass" aria-label="Like" data-swipe="1">♥</button>
+                </div>
+                <p class="key-hint caption" aria-hidden="true">← Pass · Like →</p>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- (e) Phone -->
   <section class="pv-section">
     <div class="pv-label">
@@ -510,7 +555,7 @@ h1, h2 { text-wrap: balance; }
         <p><b>Breakpoint:</b> <code>breakpoint-desktop</code> = 1024px. Phones and portrait tablets get this; laptops, desktops and landscape tablets get the frames above. At 200% zoom a 1280px window is 640px wide, so it gets this too.</p>
         <p><b>One nav at a time:</b> the page carries both forms, the top bar first and the capsule last; CSS hides the one that doesn't fit, so there's always exactly one "Main" landmark, in the right reading order.</p>
         <p><b>Roles hold:</b> one cobalt button per screen; glass only on the nav and Pass/Like; the Tide mark only on the landing hero and the match reveal (so not in the bar); the name in the bar is plain text.</p>
-        <p><b>Not shown:</b> the swipe screen. On desktop it's the same column with the deck at today's size and no nav, no keyboard hint.</p>
+        <p><b>Swipe screen:</b> on desktop it's the same column, deck at today's size, no nav, plus the "← Pass · Like →" hint under the buttons (frame f). Phones don't show the hint.</p>
       </div>
     </div>
   </section>
@@ -616,6 +661,37 @@ h1, h2 { text-wrap: balance; }
     render();
   });
   render();
+
+  // Swipe deck demo
+  var CARDS = [
+    { t: "Pottery class", e: "🏺", art: "culture", c: "Culture", b: "Get your hands muddy and take home something lopsided." },
+    { t: "Sunset picnic", e: "🧺", art: "outdoors", c: "Outdoors", b: "Blanket, snacks, a good spot and nowhere to be." },
+    { t: "Karaoke booth", e: "🎤", art: "entertainment", c: "Entertainment", b: "One song each. No skipping the key change." },
+    { t: "Climbing wall", e: "🧗", art: "active", c: "Active", b: "Ropes on, chalk up, cheer each other to the top." },
+    { t: "Board game café", e: "🎲", art: "chill", c: "Chill", b: "Hundreds of games, endless coffee, friendly rivalry." },
+    { t: "Ramen tasting", e: "🍜", art: "food-drink", c: "Food & drink", b: "Three broths, one verdict." }
+  ];
+  var at = 0, TOTAL = 8, START = 2;
+  function card(c, next) {
+    return '<div class="card' + (next ? ' next' : '') + '"' + (next ? ' aria-hidden="true"' : '') + '><div class="card-art art art-' + c.art + ' emoji" aria-hidden="true">' + c.e + '</div><div class="card-body"><h2 class="card-title">' + c.t + '</h2><span class="chip caption">' + c.c + '</span><p class="body muted">' + c.b + '</p></div></div>';
+  }
+  function renderDeck() {
+    var st = document.getElementById("deck-stack");
+    var cur = CARDS[at % CARDS.length], nxt = CARDS[(at + 1) % CARDS.length];
+    st.innerHTML = card(nxt, true) + card(cur, false);
+    document.getElementById("deck-count").textContent = (((START + at) % TOTAL) + 1) + " of " + TOTAL;
+  }
+  function swipe() { at++; renderDeck(); }
+  document.querySelectorAll("[data-swipe]").forEach(function (b) { b.addEventListener("click", swipe); });
+  var held = false;
+  window.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat || held) return;
+    var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    held = true; swipe();
+  });
+  window.addEventListener("keyup", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") held = false; });
+  renderDeck();
 
   // Controls
   var root = document.documentElement;

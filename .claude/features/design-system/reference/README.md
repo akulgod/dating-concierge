@@ -14,10 +14,10 @@ What changed from the previous system, in short:
 - **Motion:** new `duration` and `easing` token families and a spring curve. The swipe thresholds are unchanged (100px, 0.5px/ms over 30px, 600px fly-off); the fly-away goes from 220ms to 260ms; the card lifts while dragged and the next card grows with the drag.
 - **Components:** `BottomNav` becomes a floating glass capsule; `ActionButton`s become glass; secondary buttons get a 1.5px ring; the landing 🎲 and results 🎉 are replaced by the Tide mark (`ScreenHeader` `mark`); the match results screen and the no-match screen are documented separately.
 
-**Desktop additions (draft, 2026-12-09, for the desktop-layout feature; awaiting the owner's review).** Drafted by an agent from the desktop-layout spec's recommended answers; not yet in the live artifact. They add:
+**Desktop additions (2026-12-09, for the desktop-layout feature; approved by the owner).** Not yet in the live artifact. They add:
 - tokens: `breakpoint-desktop` (1024px, a new `breakpoint` family) and `size-page` (864px);
 - `brand-book.md`: a *Desktop* section, and desktop pointers in *Principles*, *Colour* (glass), *Spacing and layout*, *Navigation*, *Components*, *Accessibility* and *Using it in the app*;
-- `components/TopNav.md` (new), `components/MyPlansScreen.md` (new), and *Desktop* notes in `LandingScreen.md`, `ResultsScreen.md`, `SwipeScreen.md`, `BottomNav.md` and `Button.md`.
+- `components/TopNav.md` (new), `components/MyPlansScreen.md` (new), and *Desktop* notes in `LandingScreen.md` (including the landing explainer), `ResultsScreen.md`, `SwipeScreen.md` (including the desktop keyboard hint), `BottomNav.md` and `Button.md`.
 - `bundle.css`, `bundle.js` and `index.d.ts` are **not** updated for desktop: the docs above are the reference. Phone values are unchanged.
 
 Files:

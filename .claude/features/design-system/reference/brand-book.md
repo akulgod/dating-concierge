@@ -84,10 +84,10 @@ Tide was born on a phone, and the phone is still the design. Desktop is the same
 - **Three screens go wide.** Landing (setup closed), Results with "Your plan", and My Plans use two `size-column` columns, `space-16` apart, centred: `size-page` (864px) in all. Columns are top-aligned (the landing's are centred on each other). The start column is always the one read first; nothing reads across. When a wide screen has only one column's worth of content, it's a column screen.
 - **The page width.** `size-page` caps the wide layouts and the top bar's capsule; on wider windows both are centred and the extra width is plain `surface`. The side gutter stays `space-7`. The top bar and the content share edges, so the page reads as one block.
 - **Roles hold at every width.** One primary (cobalt) button per screen, with the same two exceptions. `shadow-button` only on it, `shadow-card` only on deck cards and the live-match pop-up. Glass only on the nav (either form) and Pass and Like. `like` and `pass` only in the deck. The Tide mark only on the landing hero and the match reveal, never in the bar. One `display` heading at most.
-- **The deck doesn't grow.** The swipe screen stays a column, the deck at most `size-deck` and 60vh tall, Pass and Like below. Mouse drag, click and the arrow keys all work; there is no keyboard hint. A card never gets bigger to fill a desk-sized screen.
+- **The deck doesn't grow.** The swipe screen stays a column, the deck at most `size-deck` and 60vh tall, Pass and Like below. Mouse drag, click and the arrow keys all work. One quiet line, "← Pass · Like →" in `caption` `ink-muted`, sits `space-5` under the buttons on desktop only (see `SwipeScreen`). A card never gets bigger to fill a desk-sized screen.
 - **Touch still works.** Landscape tablets reach the breakpoint, so nothing appears only on hover, and every target stays at least `size-tap`. Hover may darken a nav tab's label to `ink`, nothing more.
 - **Zoom wins.** At 200% zoom a laptop window is phone-width and gets the phone layout, bottom nav and thumb-first actions included. That's intended.
-- **No new chrome.** No footer, sidebar, hero image, banner or second nav. The landing explainer is the only desktop-only content.
+- **No new chrome.** No footer, sidebar, hero image, banner or second nav. The landing explainer and the deck's keyboard hint are the only desktop-only content.
 
 ## Iconography and imagery
 
