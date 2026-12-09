@@ -12,3 +12,4 @@ The app shell's tab bar: a floating glass capsule with four tabs, **Plans**, **F
 - **Layout:** `position: sticky; bottom: 0` as the last element of a page at least `100dvh` tall, so content scrolls behind the glass and the capsule never covers the end of the page. Never `position: fixed`. At 320px each tab is about 70px wide and every label fits on one line; at 200% text zoom labels wrap and the capsule grows.
 - **Links:** plain `<a href>` to exactly those four paths, no query or fragment, rendered with `prefetch={false}` in the app. It never reads the sign-in or any cookie and sends no analytics.
 - Reduced transparency: the capsule is solid `surface-raised`. Reduced motion: no press scale.
+- **Phones only:** below `breakpoint-desktop`. At desktop width the same nav shows as `TopNav` (same props, tabs and rules, at the top), and this capsule is hidden with `display: none`, so there's only ever one "Main" landmark.
