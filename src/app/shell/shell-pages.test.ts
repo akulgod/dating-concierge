@@ -53,11 +53,20 @@ describe("account pages shell", () => {
 
   it("Friends & groups renders the shell around everything", () => {
     const src = read(PAGES[3].file);
-    expect(src.split('<SetupShell nav={<AppNav current="/account/profiles" />}>').length - 1).toBe(1);
+    expect(src.split('<SetupShell top={<AppTopNav current="/account/profiles" />} nav={<AppNav current="/account/profiles" />}>').length - 1).toBe(1);
     expect(src).toContain("</SetupShell>");
     expect(src).toContain('from "@/app/shell/app-nav"');
     expect(src).toContain(MAIN);
     expect(src).toContain(BODY);
+  });
+
+  it("both nav forms on the five nav screens", () => {
+    expect(read("src/app/page.tsx")).toContain(
+      '<LandingShell top={<AppTopNav current="/" />} nav={<AppNav current="/" />}>',
+    );
+    expect(read("src/app/account/profiles/page.tsx")).toContain(
+      '<SetupShell top={<AppTopNav current="/account/profiles" />} nav={<AppNav current="/account/profiles" />}>',
+    );
   });
 
   it("the Tide column", () => {
@@ -108,7 +117,7 @@ describe("account pages shell", () => {
     const pages = PAGES.map((p) => join(process.cwd(), p.file));
     for (const f of tsxFiles(join(process.cwd(), "src/app/account"))) {
       if (pages.includes(f)) continue;
-      expect(readFileSync(f, "utf8"), f).not.toMatch(/AppShell|AppNav|BottomNav/);
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/AppShell|AppNav|AppTopNav|BottomNav|TopNav/);
     }
   });
 

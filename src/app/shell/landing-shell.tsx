@@ -19,17 +19,17 @@ export function useSetupClosed(): () => void {
 
 // Next keeps a navigated-away page mounted (hidden by <Activity>) with its state. Re-key the shell
 // when it is hidden, so coming back shows the hero with the nav, never a half-filled setup.
-export function LandingShell({ nav, children }: { nav: ReactNode; children: ReactNode }) {
+export function LandingShell({ top, nav, children }: { top: ReactNode; nav: ReactNode; children: ReactNode }) {
   const [generation, setGeneration] = useState(0);
   useLayoutEffect(() => () => setGeneration((g) => g + 1), []);
   return (
-    <Shell key={generation} nav={nav}>
+    <Shell key={generation} top={top} nav={nav}>
       {children}
     </Shell>
   );
 }
 
-function Shell({ nav, children }: { nav: ReactNode; children: ReactNode }) {
+function Shell({ top, nav, children }: { top: ReactNode; nav: ReactNode; children: ReactNode }) {
   const [setupOpen, setSetupOpen] = useState(false);
   const opened = useCallback(() => setSetupOpen(true), []);
   const closed = useCallback(() => setSetupOpen(false), []);
@@ -37,6 +37,7 @@ function Shell({ nav, children }: { nav: ReactNode; children: ReactNode }) {
     <SetupOpenedContext value={opened}>
       <SetupClosedContext value={closed}>
         <div className={SHELL_COLUMN}>
+          {setupOpen ? null : top}
           {children}
           {setupOpen ? null : nav}
         </div>

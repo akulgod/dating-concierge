@@ -57,7 +57,7 @@ describe("plan for friends", () => {
   });
 
   it("the page resets when left", () => {
-    expect(page).toContain('<SetupShell nav={<AppNav current="/account/profiles" />}>');
+    expect(page).toContain('<SetupShell top={<AppTopNav current="/account/profiles" />} nav={<AppNav current="/account/profiles" />}>');
     expect(page).toContain("</SetupShell>");
     expect(page).not.toContain("AppShell");
   });

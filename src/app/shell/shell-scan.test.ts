@@ -72,8 +72,10 @@ describe("bottom nav source", () => {
     const app = read(APP);
     expect(app).toContain("className={SHELL_COLUMN}");
     expect(app).toContain("<AppNav current={current} />");
+    expect(app).toContain("<AppTopNav current={current} />");
     const body = app.slice(app.indexOf("function AppShell"));
-    expect(body.indexOf("{children}")).toBeGreaterThan(-1);
+    expect(body.indexOf("<AppTopNav current={current} />")).toBeGreaterThan(-1);
+    expect(body.indexOf("<AppTopNav current={current} />")).toBeLessThan(body.indexOf("{children}"));
     expect(body.indexOf("{children}")).toBeLessThan(body.indexOf("<AppNav current={current} />"));
     const layout = read("src/app/layout.tsx");
     expect(layout).toContain('viewportFit: "cover"');
@@ -142,9 +144,19 @@ describe("bottom nav source", () => {
     ]) expect(text).toContain(s);
   });
 
-  it("session screens and the root layout never render the nav", () => {
+  it("one nav form per width", () => {
+    expect(read(NAV)).toContain("desktop:hidden");
+    const top = read("src/app/shell/top-nav.tsx");
+    expect(top).toContain("hidden");
+    expect(top).toContain("desktop:block");
+    const app = read(APP);
+    expect(app.split('label="Main"').length - 1).toBe(2);
+    expect(app).toContain("home={NAV_HOME}");
+  });
+
+  it("session screens, the friend link page, the setup and the root layout never render either nav", () => {
     const files: string[] = [];
-    for (const d of ["src/app/s", "src/app/setup"]) {
+    for (const d of ["src/app/s", "src/app/f", "src/app/setup"]) {
       for (const f of readdirSync(join(process.cwd(), d), { recursive: true }) as string[]) {
         if (/\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && statSync(join(process.cwd(), d, f)).isFile())
           files.push(join(d, f));
@@ -154,7 +166,7 @@ describe("bottom nav source", () => {
     expect(files.length).toBeGreaterThan(20);
     for (const f of files) {
       const text = read(f);
-      for (const n of ["AppNav", "BottomNav", "AppShell", "LandingShell", "shell/app-nav", "shell/bottom-nav"])
+      for (const n of ["AppNav", "BottomNav", "AppShell", "LandingShell", "shell/app-nav", "shell/bottom-nav", "TopNav", "AppTopNav", "shell/top-nav"])
         expect(text, `${f} names ${n}`).not.toContain(n);
     }
   });

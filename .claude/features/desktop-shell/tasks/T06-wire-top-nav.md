@@ -1,7 +1,7 @@
 # T06: Wire TopNav into the shells and hide BottomNav on desktop
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T05
 Covers: AT2, AT6, AT7, AT8, AT9, AT10, AT11
@@ -79,3 +79,5 @@ Manual (list in the PR):
 - `ScreenActions` placement (T07). Wide landing, results or My Plans (later specs). The proxy matcher (unchanged: no new route).
 
 ## Notes / blocked reason
+- Also touched `src/app/account/profiles/profiles-plan.test.ts` (exact-string assertion of the SetupShell form).
+- Built CSS has `@media (min-width:1024px)` (minified form), not the literal `width>=1024px`.
