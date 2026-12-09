@@ -259,11 +259,22 @@ describe("design tokens", () => {
     expect(realCss).not.toMatch(/--space-/);
   });
 
+  it("the desktop breakpoint", () => {
+    const tokens = realTokens.breakpoint.tokens as { name: string; value: string }[];
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0].name).toBe("breakpoint-desktop");
+    expect(tokens[0].value).toBe("1024px");
+    expect(readScopes(realCss).light.get("--breakpoint-desktop")).toBe("1024px");
+    const theme = findBlocks(realCss, /@theme\s+static\s*\{/).join("\n");
+    expect(theme).toContain("--breakpoint-desktop: 1024px");
+    expect(theme).not.toContain("--breakpoint-*: initial");
+  });
+
   it("sizes, blur, durations and easings", () => {
     const { light } = readScopes(realCss);
     type Simple = { name: string; value: string };
     const sizes = realTokens.size.tokens as Simple[];
-    expect(sizes).toHaveLength(5);
+    expect(sizes).toHaveLength(6);
     for (const s of sizes) expect(light.get(`--${s.name}`), s.name).toBe(norm(s.value));
     const blur = realTokens.blur.tokens as Simple[];
     expect(blur).toHaveLength(1);

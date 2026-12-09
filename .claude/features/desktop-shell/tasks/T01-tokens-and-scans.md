@@ -1,7 +1,7 @@
 # T01: Desktop tokens, breakpoint scan and width-privacy scan
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT3 (source scan), AT22 (partly), AT24, AT25 (scan part)
