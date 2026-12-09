@@ -1,7 +1,7 @@
 # T03: Deck arrow keys and desktop hint
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01, T02
 Covers: AT12 (keyboard part), AT16, AT17, AT18, AT19, AT20, AT21 (hint part)
@@ -63,3 +63,5 @@ Manual (list in the PR):
 - Any change to deck motion, thresholds or the save queue.
 
 ## Notes / blocked reason
+Built CSS emits the breakpoint as `@media (min-width:1024px)` (`desktop\:block` is present), not the `width>=1024px` form the Done-when grep expects; the rule is there.
+Manual checks 1-5 not run (no browser in this session).
