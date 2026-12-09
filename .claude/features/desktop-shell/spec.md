@@ -20,6 +20,7 @@ Depends on: tide (tokens, components, `design-system-scan.test.ts`), bottom-nav 
 - **D8** (product manager, delegated by the owner in D5) The hint is hidden from assistive technology. Reason: Pass and Like are already named buttons, so the hint repeats them; a screen reader in browse mode uses the arrow keys itself, so "← Pass · Like →" read out would describe keys that don't do what it says; and the arrows as characters read badly ("left arrow Pass dot Like right arrow"). Screen-reader users get the shortcut from the buttons themselves instead (R15, D9).
 - **D9** (owner, open question 1) Pass and Like announce their arrow-key shortcuts to screen readers at every width (R15).
 - **D10** (owner, open question 2) A held Enter on a focused Pass or Like button records one swipe until released, at every width, in this PR (R19).
+- **D11** (owner, at planning) The held-Enter guard also covers the live-match pop-up's button, and the shortcuts are announced with `aria-keyshortcuts` only, with no spoken description (R15, R19).
 
 ## Summary
 PR 1 of the desktop work. It adds one breakpoint (1024px) and one page width (864px) to Tide and `globals.css`, shows the nav as a floating top capsule on desktop, puts a column screen's buttons 32px under its content on desktop, adds a desktop-only keyboard hint under Pass and Like, and fixes three deck keyboard bugs at every width (modifier keys, held arrow keys and a held Enter on Pass or Like). After this PR every screen works on desktop as a centred column; the wide landing and the wide results and My Plans come in PRs 2 and 3. Layout only: no new data, route, cookie or third party, and the server never learns the width.
@@ -73,7 +74,7 @@ PR 1 of the desktop work. It adds one breakpoint (1024px) and one page width (86
 - **R13** At every width, holding an arrow key down must record at most one swipe until the key is released and pressed again.
 - **R14** At desktop width, every swipe screen (round 1 and round 2) must show the line "← Pass · Like →" under the Pass and Like buttons, styled as in `SwipeScreen.md`. It is text, not a control. Below the breakpoint it is not visible. At every width it is hidden from assistive technology (D8).
 - **R15** At every width, the Pass and Like buttons must expose their keyboard shortcuts (left arrow, right arrow) to assistive technology, with no visual change (D9), so hiding the hint (D8) costs screen-reader users nothing.
-- **R19** At every width, holding Enter (or Space) on a focused Pass or Like button must record at most one swipe until the key is released and pressed again (D10). A single press, a mouse click and a tap still record one swipe each, as today.
+- **R19** At every width, holding Enter (or Space) on a focused Pass or Like button must record at most one swipe until the key is released and pressed again (D10). A single press, a mouse click and a tap still record one swipe each, as today. The same held Enter must not dismiss the live-match pop-up ("It's a match!") that its swipe opened (D11).
 
 **Design system and docs**
 - **R16** Every Tide role must hold at every width: at most one primary button per screen (with its two existing exceptions); `shadow-button` only on the primary button; `shadow-card` only on deck cards and the live-match pop-up; glass only on the nav (bottom capsule or desktop top bar) and on Pass and Like; `like`/`pass` only in the deck; the Tide mark never in the nav; tokens only; the global focus ring; reduced motion (no press scale) and reduced transparency (solid `surface-raised` capsule) honoured in both nav forms.
@@ -179,3 +180,4 @@ None. Answered by the owner on 2026-12-09: open question 1 (D9, R15) and open qu
 ## History
 - 2026-12-09 draft written, split from the desktop-layout draft after the owner answered every open question (D1 to D7).
 - 2026-12-09 owner answered open questions 1 (D9: Pass and Like announce their arrow keys) and 2 (D10: a held Enter records one swipe, new R19, AT26); approved.
+- 2026-12-09 owner answered the planning questions (D11): `aria-keyshortcuts` only; the held-Enter guard also covers the live-match pop-up (R19 widened).

@@ -149,5 +149,6 @@ None: no dependency, env var, job, service or dashboard step. Deploy: merge (no 
 Parallelism: A (T01, T02) touch disjoint files. In B, T03, T04, T05 and T07 touch disjoint files (T03: `swipe-deck.tsx`; T04: `action-button.tsx`, `match-popup.tsx`; T05: `top-nav.tsx`, `bottom-nav.tsx` export, `nav.ts`, `shell-scan.test.ts`, `design-system-scan.test.ts` glass list; T07: `ui.tsx`). T01 and T05 both edit `design-system-scan.test.ts`, so T05 runs after T01. Per CLAUDE.md, parallel only in separate worktrees; one at a time per checkout.
 
 ## Questions for the user
-1. How should Pass and Like announce their arrow keys to screen readers? (a) `aria-keyshortcuts` only, recommended (the standard attribute, nothing extra read on phones; support varies, AT21 verifies it); (b) `aria-keyshortcuts` plus a description such as "Shortcut: left arrow key" (always announced, also on phone screen readers where there's no keyboard); (c) description only.
-2. Should a held Enter also be stopped from dismissing the "It's a match!" pop-up? (a) Yes, recommended (otherwise the Enter that made the match can close the pop-up before it's seen); (b) No, limit the guard to Pass and Like as R19 says.
+Answered by the owner on 2026-12-09:
+1. Pass and Like announce their arrow keys with `aria-keyshortcuts` only (option a). No spoken description.
+2. A held Enter is also stopped from dismissing the "It's a match!" pop-up (option a, D6 above). The spec's R19 now says so.
