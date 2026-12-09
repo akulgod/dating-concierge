@@ -1,6 +1,6 @@
 # Desktop shell: breakpoint, top nav, desktop actions, deck keyboard
 
-Status: approved <!-- draft → approved (user only) → building → shipped -->
+Status: building <!-- draft → approved (user only) → building → shipped -->
 Slug: desktop-shell
 Build order: new; PR 1 of 3 (desktop-shell → desktop-landing, desktop-wide-screens)
 Depends on: tide (tokens, components, `design-system-scan.test.ts`), bottom-nav (tabs and rules), live-match (pop-up blocks keys), every screen that uses `ScreenActions`. Followed by desktop-landing and desktop-wide-screens, which both depend on this spec.

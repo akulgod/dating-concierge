@@ -1,7 +1,7 @@
 # Desktop shell: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: draft <!-- draft → approved (user only) → building → done -->
+Status: building <!-- draft → approved (user only) → building → done -->
 Branch: `feat/desktop-shell`
 
 ## Design summary
