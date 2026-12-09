@@ -1,7 +1,7 @@
 # T02: Deck key rules in core
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: none
 Covers: AT16, AT17, AT18, AT19, AT26 (unit parts)
