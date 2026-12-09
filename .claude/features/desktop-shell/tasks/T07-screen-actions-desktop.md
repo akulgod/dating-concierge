@@ -1,7 +1,7 @@
 # T07: ScreenActions follow the content on desktop
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done
 Model: sonnet
 Depends on: T01
 Covers: AT12 (column part), AT13

@@ -64,11 +64,14 @@ describe("Tide buttons and header", () => {
     for (const s of [primary, secondary, danger]) expect(s).not.toContain("underline");
   });
 
-  it("ScreenActions is the bottom group", () => {
+  it("ScreenActions sits at the bottom on phones and under the content on desktop", () => {
     const sig = "export function ScreenActions({ children }: { children: ReactNode })";
     expect(src).toContain(sig);
-    expect(src).toContain('"mt-auto flex w-full flex-col gap-3 pt-2"');
+    const cls = '"mt-auto flex w-full flex-col gap-3 pt-2 desktop:mt-0"';
+    expect(src).toContain(cls);
     expect(sig).not.toContain("className");
+    expect(cls.match(/desktop:[^\s"]+/g)).toEqual(["desktop:mt-0"]);
+    expect(cls).not.toMatch(/\b(sm|md|lg):/);
   });
 
   it("header lead and type", () => {
