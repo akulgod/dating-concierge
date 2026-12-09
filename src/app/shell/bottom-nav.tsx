@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { markCurrent, type NavIcon as NavIconName, type NavItem } from "@/lib/core/nav";
 
-function NavIcon({ name, filled }: { name: NavIconName; filled: boolean }) {
+export function NavIcon({ name, filled }: { name: NavIconName; filled: boolean }) {
   const fill = filled ? "currentColor" : "none";
   const pip = filled ? "fill-surface-sunken" : "fill-current";
   return (

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ACCOUNT_PATH } from "./account";
 import { PROFILES_PATH } from "./my-plans";
 import { INTERESTS_PATH } from "./interests";
-import { NAV_ITEMS, markCurrent } from "./nav";
+import { NAV_HOME, NAV_ITEMS, markCurrent } from "./nav";
 
 const currents = (path: string) => markCurrent(NAV_ITEMS, path).map((i) => i.current);
 
@@ -67,5 +67,11 @@ describe("bottom nav items", () => {
       expect(r).not.toBe(NAV_ITEMS[i]);
     });
     for (const item of NAV_ITEMS) expect("current" in item).toBe(false);
+  });
+
+  it("home link", () => {
+    expect(NAV_HOME).toEqual({ href: "/", label: "Swipe it out" });
+    expect(NAV_HOME.href).toBe(NAV_ITEMS[0].href);
+    expect(currents(NAV_HOME.href)).toEqual([true, false, false, false]);
   });
 });

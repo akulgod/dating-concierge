@@ -345,8 +345,8 @@ describe("brand roles", () => {
     expect(onlyIn(MARK, [`${V}tide-mark.tsx`])).toEqual([]);
   });
 
-  it("glass only on the nav and action buttons, with reduced transparency", () => {
-    const allowed = [`${V}action-button.tsx`, "shell/bottom-nav.tsx"];
+  it("glass only on the nav (bottom capsule or desktop top bar) and the action buttons, with reduced transparency", () => {
+    const allowed = [`${V}action-button.tsx`, "shell/bottom-nav.tsx", "shell/top-nav.tsx"];
     expect(onlyIn(GLASS, allowed)).toEqual([]);
     for (const rel of allowed) {
       const text = codeFiles.find((f) => f.rel === rel)?.text ?? "";

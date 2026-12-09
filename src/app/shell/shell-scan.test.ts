@@ -8,6 +8,7 @@ const NAV_FILES = [
   "src/app/shell/column.ts",
   "src/app/shell/bottom-nav.tsx",
   "src/app/shell/app-nav.tsx",
+  "src/app/shell/top-nav.tsx",
 ];
 const NAV = "src/app/shell/bottom-nav.tsx";
 const APP = "src/app/shell/app-nav.tsx";
@@ -156,5 +157,91 @@ describe("bottom nav source", () => {
       for (const n of ["AppNav", "BottomNav", "AppShell", "LandingShell", "shell/app-nav", "shell/bottom-nav"])
         expect(text, `${f} names ${n}`).not.toContain(n);
     }
+  });
+});
+
+describe("top nav source", () => {
+  const TOP = read("src/app/shell/top-nav.tsx");
+  const count = (text: string, s: string) => text.split(s).length - 1;
+
+  it("a server component with no handlers", () => {
+    expect(TOP).not.toMatch(/^\s*["']use client["']/m);
+    expect(TOP).not.toMatch(/\son[A-Z][A-Za-z]*=\{/);
+    expect(TOP).not.toMatch(/\buse[A-Z]\w*\(/);
+  });
+
+  it("plain links, never prefetched", () => {
+    expect(count(TOP, "<Link")).toBe(2);
+    expect(count(TOP, "prefetch={false}")).toBe(2);
+    expect(TOP).toContain("href={home.href}");
+    expect(TOP).toContain("href={item.href}");
+    expect(TOP).not.toContain("<a ");
+    expect(TOP).not.toContain("href={`");
+    expect(TOP).not.toMatch(/href=\{?["'][^"']*\?/);
+  });
+
+  it("landmark, current page, tap size", () => {
+    for (const s of [
+      "<nav aria-label={label}", "<ul", "<li key={item.href}>",
+      'aria-current={item.current ? "page" : undefined}',
+    ]) expect(TOP).toContain(s);
+    expect(count(TOP, "aria-current")).toBe(1);
+    expect(count(TOP, "min-h-(--size-tap)")).toBe(2);
+    for (const s of ["outline-none", "focus:", "focus-visible:"]) expect(TOP).not.toContain(s);
+  });
+
+  it("desktop only, sticky at the top", () => {
+    for (const s of [
+      "hidden", "desktop:block", "sticky", "top-0",
+      "pt-[calc(--spacing(3)+env(safe-area-inset-top,0px))]",
+      "pl-[calc(--spacing(7)+env(safe-area-inset-left,0px))]",
+      "pr-[calc(--spacing(7)+env(safe-area-inset-right,0px))]",
+      "max-w-(--size-page)", "pointer-events-none", "pointer-events-auto",
+    ]) expect(TOP).toContain(s);
+    expect(TOP).not.toMatch(/(?<![\w-])fixed(?![\w-])/);
+    expect(TOP).not.toContain("bottom-0");
+  });
+
+  it("a glass capsule like the bottom nav", () => {
+    for (const s of [
+      "rounded-pill bg-glass p-2 shadow-(--shadow-float) backdrop-blur-glass backdrop-saturate-160",
+      "reduce-transparency:bg-surface-raised", "reduce-transparency:backdrop-filter-none",
+    ]) expect(TOP).toContain(s);
+    expect(TOP.match(/shadow-[^\s"`]*/g)).toEqual(["shadow-(--shadow-float)"]);
+  });
+
+  it("quiet colours and no mark", () => {
+    expect(TOP).not.toMatch(
+      /(?<![\w-])(?:text|bg|from|to|via|fill|stroke|border|ring|outline)-(?:brand|brand-end|focus|on-brand)(?![\w-])/,
+    );
+    for (const s of ["bg-linear", "TideMark", "tide-mark"]) expect(TOP).not.toContain(s);
+    for (const s of ["bg-surface-sunken", "text-ink-muted", "text-ink"]) expect(TOP).toContain(s);
+    for (const m of TOP.match(/hover:[^\s"`]*/g) ?? []) expect(m).toBe("hover:text-ink");
+  });
+
+  it("press on the spring, not under reduced motion", () => {
+    for (const s of ["active:scale-94", "motion-reduce:active:scale-100", "duration-(--dur-press) ease-spring"])
+      expect(TOP).toContain(s);
+    expect(TOP).not.toMatch(/duration-\d/);
+  });
+
+  it("labels never truncated", () => {
+    for (const s of ["text-caption", "hyphens-auto"]) expect(TOP).toContain(s);
+    for (const s of ["truncate", "whitespace-nowrap", "line-clamp", "overflow-hidden"])
+      expect(TOP).not.toContain(s);
+  });
+
+  it("shares the bottom nav's icons and owns no copy", () => {
+    expect(TOP).toContain('import { NavIcon } from "./bottom-nav";');
+    expect(TOP).toContain("<NavIcon name={item.icon} filled={item.current} />");
+    expect(TOP).not.toContain("<svg");
+    for (const s of ['"Plans"', '"Friends"', '"Interests"', '"Account"', '"Main"', "Swipe it out"])
+      expect(TOP).not.toContain(s);
+    const props = TOP.slice(TOP.indexOf("export function TopNav"), TOP.indexOf("return ("));
+    expect(props).not.toMatch(/className\??\s*:/);
+  });
+
+  it("nothing interactive but links", () => {
+    for (const s of ["<button", "<form", "<input", "<select", "<details"]) expect(TOP).not.toContain(s);
   });
 });

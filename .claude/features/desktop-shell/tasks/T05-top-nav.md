@@ -1,7 +1,7 @@
 # T05: TopNav component
 
 Feature: desktop-shell
-Status: todo <!-- todo → in-progress → done | blocked -->
+Status: done <!-- todo → in-progress → done | blocked -->
 Model: sonnet
 Depends on: T01
 Covers: AT9 (source part), AT11 (source part), AT22 (glass and mark roles)
@@ -78,3 +78,4 @@ Covers: AT9 (source part), AT11 (source part), AT22 (glass and mark roles)
 - Moving `NavIcon` to its own file.
 
 ## Notes / blocked reason
+Done as designed; no deviations. `TopNav` is not rendered anywhere yet (T06).
