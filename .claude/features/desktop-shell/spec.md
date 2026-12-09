@@ -1,6 +1,6 @@
 # Desktop shell: breakpoint, top nav, desktop actions, deck keyboard
 
-Status: draft <!-- draft → approved (user only) → building → shipped -->
+Status: approved <!-- draft → approved (user only) → building → shipped -->
 Slug: desktop-shell
 Build order: new; PR 1 of 3 (desktop-shell → desktop-landing, desktop-wide-screens)
 Depends on: tide (tokens, components, `design-system-scan.test.ts`), bottom-nav (tabs and rules), live-match (pop-up blocks keys), every screen that uses `ScreenActions`. Followed by desktop-landing and desktop-wide-screens, which both depend on this spec.
@@ -17,10 +17,12 @@ Depends on: tide (tokens, components, `design-system-scan.test.ts`), bottom-nav 
 - **D5** Keyboard hint: yes. A small "← Pass · Like →" line under Pass and Like, at desktop width only.
 - **D6** Keyboard fixes at every width: no swipe on an arrow key held with Alt, Ctrl, Meta or Shift, and no swipe on auto-repeat.
 - **D7** Three PRs, one spec each: this one (shell), desktop-landing, desktop-wide-screens.
-- **D8** (product manager, delegated by the owner in D5) The hint is hidden from assistive technology. Reason: Pass and Like are already named buttons, so the hint repeats them; a screen reader in browse mode uses the arrow keys itself, so "← Pass · Like →" read out would describe keys that don't do what it says; and the arrows as characters read badly ("left arrow Pass dot Like right arrow"). Screen-reader users get the shortcut from the buttons themselves instead (R15, Assumption A1).
+- **D8** (product manager, delegated by the owner in D5) The hint is hidden from assistive technology. Reason: Pass and Like are already named buttons, so the hint repeats them; a screen reader in browse mode uses the arrow keys itself, so "← Pass · Like →" read out would describe keys that don't do what it says; and the arrows as characters read badly ("left arrow Pass dot Like right arrow"). Screen-reader users get the shortcut from the buttons themselves instead (R15, D9).
+- **D9** (owner, open question 1) Pass and Like announce their arrow-key shortcuts to screen readers at every width (R15).
+- **D10** (owner, open question 2) A held Enter on a focused Pass or Like button records one swipe until released, at every width, in this PR (R19).
 
 ## Summary
-PR 1 of the desktop work. It adds one breakpoint (1024px) and one page width (864px) to Tide and `globals.css`, shows the nav as a floating top capsule on desktop, puts a column screen's buttons 32px under its content on desktop, adds a desktop-only keyboard hint under Pass and Like, and fixes two deck keyboard bugs at every width (modifier keys and held keys). After this PR every screen works on desktop as a centred column; the wide landing and the wide results and My Plans come in PRs 2 and 3. Layout only: no new data, route, cookie or third party, and the server never learns the width.
+PR 1 of the desktop work. It adds one breakpoint (1024px) and one page width (864px) to Tide and `globals.css`, shows the nav as a floating top capsule on desktop, puts a column screen's buttons 32px under its content on desktop, adds a desktop-only keyboard hint under Pass and Like, and fixes three deck keyboard bugs at every width (modifier keys, held arrow keys and a held Enter on Pass or Like). After this PR every screen works on desktop as a centred column; the wide landing and the wide results and My Plans come in PRs 2 and 3. Layout only: no new data, route, cookie or third party, and the server never learns the width.
 
 ## Problem & users
 - **Anyone on a laptop or desktop** (creator, guest, visitor, account holder, friend): today a 400px phone column floats in a wide window, the nav capsule sits at the window's bottom edge, and buttons are pushed to the bottom, far from what they act on.
@@ -31,7 +33,7 @@ PR 1 of the desktop work. It adds one breakpoint (1024px) and one page width (86
 **In scope**
 - The refreshed Tide snapshot (desktop additions), committed in this PR, and the two tokens in `globals.css`.
 - The 1024px breakpoint; the desktop top nav (`TopNav`); desktop action placement on column screens.
-- The two deck keyboard fixes (every width) and the desktop-only keyboard hint.
+- The three deck keyboard fixes (every width) and the desktop-only keyboard hint.
 - CLAUDE.md and scan-test wording changes (R18).
 
 **Out of scope** (this feature)
@@ -50,7 +52,7 @@ PR 1 of the desktop work. It adds one breakpoint (1024px) and one page width (86
 
 ## Requirements
 **Breakpoint and parity**
-- **R1** At viewport widths below 1024 CSS px, every screen must look and behave exactly as on `main` (layout, nav, spacing, content, order, motion). The only differences allowed below the breakpoint are non-visual: the keyboard fixes (R12, R13) and the shortcut names on Pass and Like (R15).
+- **R1** At viewport widths below 1024 CSS px, every screen must look and behave exactly as on `main` (layout, nav, spacing, content, order, motion). The only differences allowed below the breakpoint are non-visual: the keyboard fixes (R12, R13, R19) and the shortcut names on Pass and Like (R15).
 - **R2** At viewport widths of 1024 CSS px and above, the desktop rules in this spec must apply. There must be exactly one width breakpoint for desktop rules, defined once from the `breakpoint-desktop` token.
 - **R3** The layout must be decided only by CSS in the browser. The server must return the same HTML for every width and must never read the user agent, client hints, screen size or a stored layout preference. No cookie, storage entry, URL, query string, header or analytics event may carry the width or layout.
 - **R4** A breakpoint must never change what a screen reveals: at every width a screen shows the same information, in the same reading order, with the same accessible names. The only differences allowed are the nav's form and position (R6) and the keyboard hint (R14, hidden from assistive technology).
@@ -70,7 +72,8 @@ PR 1 of the desktop work. It adds one breakpoint (1024px) and one page width (86
 - **R12** At every width, an arrow key pressed with Alt, Ctrl, Meta or Shift held must not record a swipe, and the browser's own action for that combination (for example Alt+Left, Back) must still happen.
 - **R13** At every width, holding an arrow key down must record at most one swipe until the key is released and pressed again.
 - **R14** At desktop width, every swipe screen (round 1 and round 2) must show the line "← Pass · Like →" under the Pass and Like buttons, styled as in `SwipeScreen.md`. It is text, not a control. Below the breakpoint it is not visible. At every width it is hidden from assistive technology (D8).
-- **R15** At every width, the Pass and Like buttons must expose their keyboard shortcuts (left arrow, right arrow) to assistive technology, with no visual change. **Assumption A1** (open question 1).
+- **R15** At every width, the Pass and Like buttons must expose their keyboard shortcuts (left arrow, right arrow) to assistive technology, with no visual change (D9), so hiding the hint (D8) costs screen-reader users nothing.
+- **R19** At every width, holding Enter (or Space) on a focused Pass or Like button must record at most one swipe until the key is released and pressed again (D10). A single press, a mouse click and a tap still record one swipe each, as today.
 
 **Design system and docs**
 - **R16** Every Tide role must hold at every width: at most one primary button per screen (with its two existing exceptions); `shadow-button` only on the primary button; `shadow-card` only on deck cards and the live-match pop-up; glass only on the nav (bottom capsule or desktop top bar) and on Pass and Like; `like`/`pass` only in the deck; the Tide mark never in the nav; tokens only; the global focus ring; reduced motion (no press scale) and reduced transparency (solid `surface-raised` capsule) honoured in both nav forms.
@@ -100,7 +103,7 @@ Abuse scenarios considered:
 - **Device fingerprinting:** the server never learns the width and nothing stores it (R3).
 - **A bigger screen leaking more** (who liked what, the occasion plus more on the join screen): forbidden by R4, checked at both widths (AT4, AT5).
 - **Shoulder-surfing on a large or shared screen:** the deck stays phone-sized (R8); nothing new is shown. The session cookie on a shared computer is existing behaviour.
-- **Accidental mass pass or pass on Back:** fixed by R12, R13; a pass can't be undone.
+- **Accidental mass pass or pass on Back:** fixed by R12, R13, R19; a pass can't be undone.
 - **Account presence leaking into a session through the top bar:** R5, R7 keep it off `/s` and free of sign-in state.
 - **Harassment, stalking, catfishing, retaliation:** no communication, identity, location or reporting surface added; no new risk.
 
@@ -132,6 +135,7 @@ Widths: 375px (phone), 1023px (just below), 1024px (at), 1440px and 2560px (desk
 - **AT23** (R16) *Manual.* Given reduced motion and reduced transparency on (macOS and Windows), at 1440px, When the top bar and deck are used, Then the bar is solid `surface-raised` with no blur and no press scale or fly-away plays.
 - **AT24** (R17) Given PR 1, When reviewed, Then it contains the refreshed snapshot (tokens, `TopNav.md`, the desktop notes, the hint in `SwipeScreen.md` and `brand-book.md`), `globals.css` has `size-page` and `breakpoint-desktop`, and `design-tokens.test.ts` passes.
 - **AT25** (R18) Given the design-system scan with a test fixture using `md:`, `lg:` or `sm:` outside the four tile grids, When it runs, Then it fails; with the four `sm:grid-cols-3` grids and the desktop breakpoint, it passes. CLAUDE.md carries the new glass wording, tokens and `TopNav`.
+- **AT26** (R19) Given a swipe screen with 5 cards left and focus on Pass, When Enter is held for 2 seconds with auto-repeat on, Then exactly one pass is recorded; When released and pressed again, Then a second pass is recorded; the same holds for Like and for Space; a single click on Pass records one pass as today (unit test of the key rule plus manual check).
 
 ### Traceability
 | Requirement | Acceptance tests |
@@ -154,28 +158,24 @@ Widths: 375px (phone), 1023px (just below), 1024px (at), 1440px and 2560px (desk
 | R16 | AT22, AT23 |
 | R17 | AT24 |
 | R18 | AT7, AT25 |
+| R19 | AT26 |
 
 ## Proposed copy
 - Keyboard hint (desktop only, hidden from assistive technology): "← Pass · Like →".
 - Top bar name: "Swipe it out".
 
 ## Assumptions
-- **A1:** Pass and Like announce their arrow keys to assistive technology (an accessible keyboard-shortcut property) at every width, so hiding the hint (D8) costs screen-reader users nothing. No visual change, so R1 holds.
-- **A2:** Holding Enter on a focused Pass or Like button is left as today (open question 2).
+None open.
 
 ## Open questions
-1. **Should Pass and Like announce their arrow-key shortcuts to screen readers (R15, A1)?**
-   - (a) **Recommended:** yes, at every width; invisible, and it replaces the hidden hint for screen-reader users.
-   - (b) No; drop R15 and rely on the visible hint only (screen-reader users aren't told the arrows work).
-2. **Holding Enter on a focused Pass or Like button** most likely fires repeated clicks in Chromium (to be confirmed in the build), the same mass-pass risk R13 fixes for arrows.
-   - (a) **Recommended:** include it in this PR: a held Enter on Pass or Like records one swipe until released.
-   - (b) Leave it as today (A2) and track it as a bug.
+None. Answered by the owner on 2026-12-09: open question 1 (D9, R15) and open question 2 (D10, R19).
 
 ## Conflicts with existing principles, docs and code
 - **Privacy & safety principles:** none, provided R3 and R4 hold.
-- **Snapshot vs. D5:** `brand-book.md` *Desktop* ("there is no keyboard hint") and `SwipeScreen.md` ("No keyboard hint") contradict the owner's D5. `SwipeScreen.md` is being updated in parallel; the brand-book line must change too before the snapshot is committed (R17). The snapshot README also still marks the desktop additions as a draft awaiting the owner's review.
+- **Snapshot vs. D5:** resolved. `brand-book.md` and `SwipeScreen.md` now carry the keyboard hint, and the snapshot README marks the desktop additions as approved by the owner.
 - **CLAUDE.md:** "glass … only on the bottom nav capsule", "Never render it under `/s` or in the root layout" (bottom nav only), `ScreenActions` as "the thumb-first bottom group", and `BottomNav` as "the app's only drawn icons" all need desktop wording (R18).
-- **Code:** `swipe-deck.tsx`'s window `keydown` listener ignores modifiers and auto-repeat (R12, R13). `ScreenActions` uses `mt-auto` (bottom of the column). `design-system-scan.test.ts` allows glass only in `bottom-nav.tsx` and the action buttons; `shell-scan.test.ts` names only `bottom-nav.tsx`.
+- **Code:** `swipe-deck.tsx`'s window `keydown` listener ignores modifiers and auto-repeat (R12, R13); Pass and Like record a swipe on every click, including the repeated clicks a held Enter or Space can fire (R19). `ScreenActions` uses `mt-auto` (bottom of the column). `design-system-scan.test.ts` allows glass only in `bottom-nav.tsx` and the action buttons; `shell-scan.test.ts` names only `bottom-nav.tsx`.
 
 ## History
 - 2026-12-09 draft written, split from the desktop-layout draft after the owner answered every open question (D1 to D7).
+- 2026-12-09 owner answered open questions 1 (D9: Pass and Like announce their arrow keys) and 2 (D10: a held Enter records one swipe, new R19, AT26); approved.
