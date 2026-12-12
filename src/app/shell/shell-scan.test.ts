@@ -214,6 +214,12 @@ describe("top nav source", () => {
     expect(TOP).not.toContain("bottom-0");
   });
 
+  it("the page's scroll padding clears the bar, so focus never lands underneath it", () => {
+    expect(read("src/app/layout.tsx")).toContain(
+      "desktop:scroll-pt-[calc(--spacing(16)+--spacing(6)+env(safe-area-inset-top,0px))]",
+    );
+  });
+
   it("a glass capsule like the bottom nav", () => {
     for (const s of [
       "rounded-pill bg-glass p-2 shadow-(--shadow-float) backdrop-blur-glass backdrop-saturate-160",
