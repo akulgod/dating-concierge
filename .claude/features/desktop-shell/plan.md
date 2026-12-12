@@ -1,7 +1,7 @@
 # Desktop shell: implementation plan
 
 Spec: ./spec.md (must be `Status: approved`)
-Status: building <!-- draft → approved (user only) → building → done -->
+Status: done <!-- draft → approved (user only) → building → done -->
 Branch: `feat/desktop-shell`
 
 ## Design summary
@@ -137,14 +137,14 @@ None: no dependency, env var, job, service or dashboard step. Deploy: merge (no 
 ## Tasks
 | ID | Title | Model | Depends on | Parallel group | Status |
 |----|-------|-------|------------|----------------|--------|
-| T01 | Desktop tokens, breakpoint scan and width-privacy scan | sonnet | none | A | todo |
-| T02 | Deck key rules in core | sonnet | none | A | todo |
-| T03 | Deck arrow keys and desktop hint | sonnet | T01, T02 | B | todo |
-| T04 | Pass/Like shortcuts and held-Enter guard | sonnet | T02 | B | todo |
-| T05 | TopNav component | sonnet | T01 | B | todo |
-| T06 | Wire TopNav into the shells and hide BottomNav on desktop | sonnet | T05 | C | todo |
-| T07 | ScreenActions follow the content on desktop | sonnet | T01 | B | todo |
-| T08 | CLAUDE.md desktop wording and final manual checks | sonnet | T01–T07 | D | todo |
+| T01 | Desktop tokens, breakpoint scan and width-privacy scan | sonnet | none | A | done |
+| T02 | Deck key rules in core | sonnet | none | A | done |
+| T03 | Deck arrow keys and desktop hint | sonnet | T01, T02 | B | done |
+| T04 | Pass/Like shortcuts and held-Enter guard | sonnet | T02 | B | done |
+| T05 | TopNav component | sonnet | T01 | B | done |
+| T06 | Wire TopNav into the shells and hide BottomNav on desktop | sonnet | T05 | C | done |
+| T07 | ScreenActions follow the content on desktop | sonnet | T01 | B | done |
+| T08 | CLAUDE.md desktop wording and final manual checks | sonnet | T01–T07 | D | done |
 
 Parallelism: A (T01, T02) touch disjoint files. In B, T03, T04, T05 and T07 touch disjoint files (T03: `swipe-deck.tsx`; T04: `action-button.tsx`, `match-popup.tsx`; T05: `top-nav.tsx`, `bottom-nav.tsx` export, `nav.ts`, `shell-scan.test.ts`, `design-system-scan.test.ts` glass list; T07: `ui.tsx`). T01 and T05 both edit `design-system-scan.test.ts`, so T05 runs after T01. Per CLAUDE.md, parallel only in separate worktrees; one at a time per checkout.
 
