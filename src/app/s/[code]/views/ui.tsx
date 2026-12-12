@@ -32,9 +32,9 @@ export function DangerButton(props: Omit<ComponentProps<"button">, "className">)
   return <button type="button" {...props} className={dangerButton} />;
 }
 
-// The bottom group of a screen's buttons: mt-auto pushes it down in a full-height column, and pt-2 plus the column's 24px gap puts 32px above it.
+// The group of a screen's buttons. On phones mt-auto pushes it to the bottom of the full-height column (thumb-first); on desktop it follows the content. Either way pt-2 plus the column's 24px gap puts 32px above it.
 export function ScreenActions({ children }: { children: ReactNode }) {
-  return <div className="mt-auto flex w-full flex-col gap-3 pt-2">{children}</div>;
+  return <div className="mt-auto flex w-full flex-col gap-3 pt-2 desktop:mt-0">{children}</div>;
 }
 
 export function ScreenHeader({

@@ -1,13 +1,13 @@
 import { SetupLauncher } from "./setup/setup-flow";
 import { ScreenHeader } from "./s/[code]/views/ui";
-import { AppNav } from "./shell/app-nav";
+import { AppNav, AppTopNav } from "./shell/app-nav";
 import { LandingShell } from "./shell/landing-shell";
 import { MyPlansLink } from "./shell/my-plans-link";
 import { SCREEN_BODY, SCREEN_MAIN } from "@/app/screen-column";
 
 export default function Home() {
   return (
-    <LandingShell nav={<AppNav current="/" />}>
+    <LandingShell top={<AppTopNav current="/" />} nav={<AppNav current="/" />}>
       <main className={SCREEN_MAIN}>
         <div className={SCREEN_BODY}>
           <SetupLauncher label="Start" variant="primary" after={<MyPlansLink />}>

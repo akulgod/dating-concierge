@@ -82,6 +82,8 @@
   --size-action: 68px;
   --size-column: 400px;
   --size-deck: 500px;
+  --size-page: 864px;
+  --breakpoint-desktop: 1024px; /* custom properties can't be read by @media: write the width in the query, e.g. @media (min-width: 1024px) */
   --blur-glass: 20px;
   --dur-instant: 120ms;
   --dur-press: 280ms;

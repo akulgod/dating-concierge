@@ -10,7 +10,7 @@ const flow = read("src/app/setup/setup-flow.tsx");
 describe("landing shell", () => {
   it("landing renders the nav and keeps the hero", () => {
     for (const n of [
-      '<LandingShell nav={<AppNav current="/" />}>',
+      '<LandingShell top={<AppTopNav current="/" />} nav={<AppNav current="/" />}>',
       "</LandingShell>",
       '<SetupLauncher label="Start" variant="primary" after={<MyPlansLink />}>',
       'mark="landing"',
@@ -47,7 +47,11 @@ describe("landing shell", () => {
   });
 
   it("Start hides the nav", () => {
-    for (const n of ["{setupOpen ? null : nav}", "useState(false)", "setSetupOpen(true)"]) expect(shell).toContain(n);
+    for (const n of ["{setupOpen ? null : nav}", "{setupOpen ? null : top}", "useState(false)", "setSetupOpen(true)"])
+      expect(shell).toContain(n);
+    const body = shell.slice(shell.indexOf("function Shell"));
+    expect(body.indexOf("{setupOpen ? null : top}")).toBeLessThan(body.indexOf("{children}"));
+    expect(body.indexOf("{children}")).toBeLessThan(body.indexOf("{setupOpen ? null : nav}"));
     expect(flow).toContain("const opened = useSetupOpened();");
     expect(flow).toMatch(/onClick=\{\(\) => \{\s*setOpen\(true\);\s*opened\(\);\s*\}\}/);
   });

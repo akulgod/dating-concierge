@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { markCurrent, type NavIcon as NavIconName, type NavItem } from "@/lib/core/nav";
 
-function NavIcon({ name, filled }: { name: NavIconName; filled: boolean }) {
+export function NavIcon({ name, filled }: { name: NavIconName; filled: boolean }) {
   const fill = filled ? "currentColor" : "none";
   const pip = filled ? "fill-surface-sunken" : "fill-current";
   return (
@@ -60,7 +60,7 @@ export function BottomNav({
   return (
     // Sticky, not pinned to the viewport: as the last child of a full-height column it never covers the last item, whatever its height.
     <nav aria-label={label}
-      className="sticky bottom-0 z-10 w-full px-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom,0px))]"
+      className="sticky bottom-0 z-10 w-full px-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom,0px))] desktop:hidden"
     >
       <div className="mx-auto max-w-(--size-column) rounded-pill bg-glass p-2 shadow-(--shadow-float) backdrop-blur-glass backdrop-saturate-160 reduce-transparency:bg-surface-raised reduce-transparency:backdrop-filter-none">
         <ul className="grid grid-cols-4">

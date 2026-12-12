@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AppNav } from "@/app/shell/app-nav";
+import { AppNav, AppTopNav } from "@/app/shell/app-nav";
 import { SetupShell } from "@/app/shell/landing-shell";
 import { loadProfilesView } from "@/lib/auth/profiles";
 import { PROFILES_PATH } from "@/lib/core/profiles";
@@ -16,7 +16,7 @@ export const metadata = { title: "Friends & groups · Swipe it out" };
 // Deliberately no cache directive: every view is per-person.
 export default function ProfilesPage() {
   return (
-    <SetupShell nav={<AppNav current="/account/profiles" />}>
+    <SetupShell top={<AppTopNav current="/account/profiles" />} nav={<AppNav current="/account/profiles" />}>
       <main className={SCREEN_MAIN}>
         <div className={SCREEN_BODY}>
           <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}>

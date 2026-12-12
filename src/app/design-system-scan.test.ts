@@ -345,8 +345,8 @@ describe("brand roles", () => {
     expect(onlyIn(MARK, [`${V}tide-mark.tsx`])).toEqual([]);
   });
 
-  it("glass only on the nav and action buttons, with reduced transparency", () => {
-    const allowed = [`${V}action-button.tsx`, "shell/bottom-nav.tsx"];
+  it("glass only on the nav (bottom capsule or desktop top bar) and the action buttons, with reduced transparency", () => {
+    const allowed = [`${V}action-button.tsx`, "shell/bottom-nav.tsx", "shell/top-nav.tsx"];
     expect(onlyIn(GLASS, allowed)).toEqual([]);
     for (const rel of allowed) {
       const text = codeFiles.find((f) => f.rel === rel)?.text ?? "";
@@ -391,5 +391,96 @@ describe("brand roles", () => {
     expect(css.match(/@utility tide-mark/g)).toHaveLength(1);
     expect(cssWithoutMarkAndColours(css)).not.toContain("brand-end");
     expect(css).toMatch(/@custom-variant reduce-transparency[^\n]*prefers-reduced-transparency/);
+  });
+});
+
+const WIDTH_VARIANT =
+  /(?<![\w-])@?(?:[2-7]?xl|[23]?xs|sm|md|lg|(?:max|min)-(?:\w+|\[[^\]]*\])|desktop):/g;
+const TILE_GRID_FILES = [
+  "s/[code]/views/picks-form.tsx",
+  "account/interests/interests-form.tsx",
+  "account/profiles/profile-editor.tsx",
+  "f/[code]/friend-link-form.tsx",
+];
+
+function breakpointFindings(files: { rel: string; text: string }[]): string[] {
+  const out: string[] = [];
+  for (const { rel, text } of files) {
+    text.split("\n").forEach((line, i) => {
+      const at = `${rel}:${i + 1}`;
+      for (const m of line.matchAll(WIDTH_VARIANT)) {
+        if (m[0] === "desktop:") continue;
+        if (m[0] === "sm:" && TILE_GRID_FILES.includes(rel)) {
+          if (line.startsWith("sm:grid-cols-3", m.index) && !/[\w-]/.test(line[m.index + 14] ?? " "))
+            continue;
+        }
+        out.push(`${at}: ${m[0]}`);
+      }
+      if (/(?<![\w-])sm:/.test(line) && /(?<![\w@-])desktop:/.test(line)) {
+        out.push(`${at}: sm: with desktop:`);
+      }
+    });
+  }
+  return out;
+}
+
+describe("width breakpoints", () => {
+  it("only the desktop breakpoint and the four tile grids", () => {
+    expect(breakpointFindings(codeFiles)).toEqual([]);
+    for (const rel of TILE_GRID_FILES) {
+      const text = codeFiles.find((f) => f.rel === rel)?.text ?? "";
+      expect(text.match(/sm:grid-cols-3/g) ?? [], rel).toHaveLength(1);
+    }
+  });
+
+  it("breakpoint scan catches bad samples", () => {
+    const bad = [
+      "md:flex",
+      "lg:grid-cols-2",
+      "xl:p-4",
+      "2xl:p-4",
+      "max-desktop:hidden",
+      "min-[900px]:flex",
+      "max-[900px]:flex",
+      "@md:flex",
+      "sm:flex",
+      "sm:grid-cols-3",
+    ];
+    for (const text of bad) {
+      expect(breakpointFindings([{ rel: "x.tsx", text }]), text).toHaveLength(1);
+    }
+    expect(
+      breakpointFindings([
+        { rel: TILE_GRID_FILES[0], text: "sm:grid-cols-3 desktop:grid-cols-4" },
+      ]),
+    ).toHaveLength(1);
+  });
+
+  it("breakpoint scan skips lookalikes", () => {
+    const fine = [
+      "desktop:block",
+      "desktop:mt-0",
+      "hidden desktop:block",
+      "items-center",
+      "min-h-12",
+      "max-w-(--size-column)",
+      "https://example.com",
+      "tall:pt-4",
+      "motion-reduce:active:scale-100",
+      "reduce-transparency:bg-surface-raised",
+      'aria-hidden="true"',
+    ];
+    for (const text of fine) {
+      expect(breakpointFindings([{ rel: "x.tsx", text }]), text).toEqual([]);
+    }
+    expect(
+      breakpointFindings([{ rel: TILE_GRID_FILES[0], text: "sm:grid-cols-3" }]),
+    ).toEqual([]);
+  });
+
+  it("globals.css defines one breakpoint and no width media query", () => {
+    const css = appFiles.find((f) => f.rel === "globals.css")?.text ?? "";
+    expect(css.match(/--breakpoint-[\w-]+\s*:/g)).toHaveLength(1);
+    expect(css).not.toMatch(/@media[^{]*\b(?:min-|max-)?width/);
   });
 });

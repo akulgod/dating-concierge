@@ -14,10 +14,16 @@ What changed from the previous system, in short:
 - **Motion:** new `duration` and `easing` token families and a spring curve. The swipe thresholds are unchanged (100px, 0.5px/ms over 30px, 600px fly-off); the fly-away goes from 220ms to 260ms; the card lifts while dragged and the next card grows with the drag.
 - **Components:** `BottomNav` becomes a floating glass capsule; `ActionButton`s become glass; secondary buttons get a 1.5px ring; the landing 🎲 and results 🎉 are replaced by the Tide mark (`ScreenHeader` `mark`); the match results screen and the no-match screen are documented separately.
 
+**Desktop additions (2026-12-09, for the desktop-layout feature; approved by the owner).** Not yet in the live artifact. They add:
+- tokens: `breakpoint-desktop` (1024px, a new `breakpoint` family) and `size-page` (864px);
+- `brand-book.md`: a *Desktop* section, and desktop pointers in *Principles*, *Colour* (glass), *Spacing and layout*, *Navigation*, *Components*, *Accessibility* and *Using it in the app*;
+- `components/TopNav.md` (new), `components/MyPlansScreen.md` (new), and *Desktop* notes in `LandingScreen.md` (including the landing explainer), `ResultsScreen.md`, `SwipeScreen.md` (including the desktop keyboard hint), `BottomNav.md` and `Button.md`.
+- `bundle.css`, `bundle.js` and `index.d.ts` are **not** updated for desktop: the docs above are the reference. Phone values are unchanged.
+
 Files:
 - `brand-book.md`: the usage rules (principles, voice, colour, type, spacing, shape, motion, navigation, iconography, Google attribution, accounts, components, accessibility).
-- `tokens.json`: every token with light and dark values and a usage note. Colour values are hex or oklch; `{name}` is an alias. Families: color, type, spacing, radius, shadow, size, blur, duration, easing.
+- `tokens.json`: every token with light and dark values and a usage note. Colour values are hex or oklch; `{name}` is an alias. Families: color, type, spacing, radius, shadow, size, breakpoint, blur, duration, easing.
 - `tokens.css`: the same tokens compiled as CSS custom properties, switched by `[data-theme]` as the artifact's previews do. The app uses `@media (prefers-color-scheme: dark)` instead (see `brand-book.md`, *Using it in the app*).
-- `components/<Name>.md`: guidelines for the nineteen components, plus four whole screens (`LandingScreen`, `SwipeScreen`, `ResultsScreen`, `NoMatchScreen`).
+- `components/<Name>.md`: guidelines for the twenty components (including `TopNav`, the desktop form of `BottomNav`), plus five whole screens (`LandingScreen`, `SwipeScreen`, `ResultsScreen`, `NoMatchScreen`, `MyPlansScreen`). Screens with a desktop layout carry a *Desktop* section.
 - `components/bundle.css`, `bundle.js`, `index.d.ts`: the reference implementation the previews run (plain CSS plus `React.createElement`, namespace `window.Tide`). `bundle.js` embeds Google's logo files byte for byte as data URIs. Port it to the app's Tailwind/TSX conventions; never load it, React or a font from a third party at runtime (`bundle.css` imports Figtree from Google Fonts for the previews only).
 - `assets/google-maps/` and `assets/google/`: Google's official files, unmodified, with their sources, hashes and Google's rules. Unchanged by this refresh; the app's `public/` copies are tested against them byte for byte.

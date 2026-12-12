@@ -7,7 +7,7 @@ Tide is the look of **Swipe it out**, the app that helps 1 to 6 people decide wh
 - **Calm, then warm.** Surfaces stay cool and quiet. The warm coral appears only inside the match gradient, so the moment of overlap is the only warm thing you see.
 - **One cobalt control per screen.** `brand` fills the screen's single primary button, and some screens (results with a match) have none. No other control is cobalt; the focus ring and the Tide mark are the only other places it appears.
 - **Fluid, not busy.** Things move like water: they follow the finger, settle with a small spring and never jump. One orchestrated moment per screen at most.
-- **Thumb-first.** Primary actions sit at the bottom of the column, full width, `size-button` tall.
+- **Thumb-first.** Primary actions sit at the bottom of the column, full width, `size-button` tall. On desktop there's no thumb, so they follow the content instead (see *Desktop*).
 
 ## Voice and copy
 
@@ -26,7 +26,7 @@ Tide is the look of **Swipe it out**, the app that helps 1 to 6 people decide wh
 - **The match gradient** runs from `brand` to `brand-end` (cobalt to coral), at 135°. It appears only on the Tide mark (landing and the match reveal) and the cover. Never on buttons, never behind text.
 - `like` draws the Like button and the YES stamp, `pass` the Pass button and the NOPE stamp. Nowhere else, so they always mean yes and no.
 - `danger` is for error text (with words that say what went wrong and what to do) and the `danger` button's outline and label. Always text or outline, never a fill, so it can't be mistaken for the coral of the gradient.
-- **Glass** (`glass` with `blur-glass`) is for floating chrome only: the bottom nav capsule and the Pass and Like buttons. Never cards, rows, sheets or anything that holds paragraphs. When the system asks for reduced transparency, glass becomes `surface-raised` with no blur.
+- **Glass** (`glass` with `blur-glass`) is for floating chrome only: the nav (the bottom capsule on phones, the top bar on desktop) and the Pass and Like buttons. Never cards, rows, sheets or anything that holds paragraphs. When the system asks for reduced transparency, glass becomes `surface-raised` with no blur.
 - **Category art** is two soft lights: `cat-<category>-from` glowing from the top-left and `cat-<category>-to` from the bottom-right, over a 135° blend of the two. Six categories (food, entertainment, active, outdoors, culture, chill) plus `cat-neutral-*` for unknown ones and loading cards. Art only: never text on it.
 - Dark mode follows the system setting. Every colour has a dark value, so never hard-code white or black (except `on-brand`).
 
@@ -40,7 +40,7 @@ Tide is the look of **Swipe it out**, the app that helps 1 to 6 people decide wh
 
 ## Spacing and layout
 
-- One centred column, at most `size-column` wide, with a `space-7` side gutter and `space-12` top and bottom padding (plus the safe-area insets).
+- One centred column, at most `size-column` wide, with a `space-7` side gutter and `space-12` top and bottom padding (plus the safe-area insets). On desktop, three screens go wide (see *Desktop*); every other screen keeps this column.
 - Sections are `space-6` apart, buttons and rows `space-3`. Card bodies are padded `space-6`. Put `space-8` above the primary actions.
 - The deck is at most `size-deck` tall (and 60vh), so the Pass and Like buttons always fit below it, `space-5` from the deck and `space-10` apart.
 - Spacing steps are 4, 8, 12, 16, 20, 24, 28, 32, 40, 48 and 64px. Don't invent values between them.
@@ -68,10 +68,26 @@ Tide moves like water: it follows, overshoots a little and settles. All motion u
 
 ## Navigation
 
-- **Four places, one capsule.** Plans, Friends, Interests and Account are joined by `BottomNav`, a floating glass capsule at the bottom of those four screens only. Session screens and the setup flow never show it: inside a session, the card is the whole screen.
+- **Four places, one capsule.** Plans, Friends, Interests and Account are joined by `BottomNav`, a floating glass capsule at the bottom of those four screens only. On desktop the same capsule becomes `TopNav`, at the top. Session screens and the setup flow never show it: inside a session, the card is the whole screen.
 - **It stays quiet.** `glass`, `ink` and `ink-muted` only, never `brand`, the gradient or `focus` colours, so the screen's cobalt button is still the loudest thing on it. The current tab is a filled icon on a `surface-sunken` pill, not colour alone.
 - **Primary actions stay above it**, at the bottom of the column, never in the capsule.
 - **Plain links.** No badges, counts, names or sign-in state, ever.
+
+## Desktop
+
+Tide was born on a phone, and the phone is still the design. Desktop is the same screens with more room, never a second UI: same components, same copy, same reading order, same roles. Only placement changes.
+
+- **One breakpoint.** At `breakpoint-desktop` (1024px) and wider, the rules below apply. Below it, every screen is exactly the phone layout, nav and spacing included. Nothing else switches on width (the picks-style tile grids keep their existing three-across step at 640px, inside the column). The width is read only by CSS in the browser: the server sends the same page to everyone, and nothing stores or reports it.
+- **The nav moves to the top.** On the four app screens, `TopNav` replaces `BottomNav`: the same glass capsule, laid out in a row, sticky at the top of the window, at most `size-page` wide. Same tabs, labels, icons, order and current-tab rule; same "never on a session screen, the friend link page or while setup is open". It's still the quietest thing on the screen.
+- **Columns stay columns.** Every screen except three keeps the phone column: `size-column` wide, centred under the bar (or in the window, where there's no nav), content from the top, `space-12` padding. Nothing stretches: a row, card, field or button is never wider than `size-column`.
+- **Actions follow the content.** With no thumb to reach for, a column's `Button`s sit `space-8` under the last of its content instead of at the bottom of the window. They stay full column width and stacked, in the same order.
+- **Three screens go wide.** Landing (setup closed), Results with "Your plan", and My Plans use two `size-column` columns, `space-16` apart, centred: `size-page` (864px) in all. Columns are top-aligned (the landing's are centred on each other). The start column is always the one read first; nothing reads across. When a wide screen has only one column's worth of content, it's a column screen.
+- **The page width.** `size-page` caps the wide layouts and the top bar's capsule; on wider windows both are centred and the extra width is plain `surface`. The side gutter stays `space-7`. The top bar and the content share edges, so the page reads as one block.
+- **Roles hold at every width.** One primary (cobalt) button per screen, with the same two exceptions. `shadow-button` only on it, `shadow-card` only on deck cards and the live-match pop-up. Glass only on the nav (either form) and Pass and Like. `like` and `pass` only in the deck. The Tide mark only on the landing hero and the match reveal, never in the bar. One `display` heading at most.
+- **The deck doesn't grow.** The swipe screen stays a column, the deck at most `size-deck` and 60vh tall, Pass and Like below. Mouse drag, click and the arrow keys all work. One quiet line, "← Pass · Like →" in `caption` `ink-muted`, sits `space-5` under the buttons on desktop only (see `SwipeScreen`). A card never gets bigger to fill a desk-sized screen.
+- **Touch still works.** Landscape tablets reach the breakpoint, so nothing appears only on hover, and every target stays at least `size-tap`. Hover may darken a nav tab's label to `ink`, nothing more.
+- **Zoom wins.** At 200% zoom a laptop window is phone-width and gets the phone layout, bottom nav and thumb-first actions included. That's intended.
+- **No new chrome.** No footer, sidebar, hero image, banner or second nav. The landing explainer and the deck's keyboard hint are the only desktop-only content.
 
 ## Iconography and imagery
 
@@ -103,7 +119,7 @@ Place cards and rows show Google's content (photo, name, area, rating, price), s
 
 ## Components
 
-- **Screen layout:** a `ScreenHeader` at the top, then the content (`SwipeDeck`, a list of `ResultRow`s or `PlaceResultRow`s, a `LinkBox`, a grid of `PickTile`s), then `Button`s at the bottom of the column, then `BottomNav` on the four app screens only.
+- **Screen layout:** a `ScreenHeader` at the top, then the content (`SwipeDeck`, a list of `ResultRow`s or `PlaceResultRow`s, a `LinkBox`, a grid of `PickTile`s), then `Button`s at the bottom of the column, then `BottomNav` on the four app screens only. On desktop: `TopNav` first, then the same column (or a wide layout), with the `Button`s `space-8` under the content.
 - `ActivityCard`, `PlaceCard`, `Chip` and `ActionButton` are the deck's parts. Use them directly only for a custom deck.
 - The picks screen is a grid of `PickTile`s, a `TextField` and a primary `Button`. Selection is never cobalt: a raised tile with a 2px `ink` ring and a ✓.
 - States without their own component (Loading…, Saving…, retry prompts, inline errors) use what's here: `body-sm` in `ink-muted` for status, `danger` for errors, a `secondary` Button for Retry.
@@ -117,7 +133,7 @@ Place cards and rows show Google's content (photo, name, area, rating, price), s
 - `like` and `pass` are never the only signal: stamps carry words, buttons carry glyphs and labels.
 - One global 3px solid `focus` ring with a 2px offset on every focusable element. No per-component focus styles, no `outline: none`.
 - Tap targets are at least `size-tap`; buttons are `size-button` and the action buttons `size-action`.
-- Landmarks are named: the bottom nav is a `nav` labelled "Main", its current tab has `aria-current="page"`.
+- Landmarks are named: the nav is a `nav` labelled "Main" in both forms, its current tab has `aria-current="page"`. Exactly one is in the accessibility tree at any width.
 - Respect `prefers-reduced-motion` (see *Motion*) and `prefers-reduced-transparency` (glass becomes solid).
 - Disabled controls (only while pending) drop to 60% opacity and keep their pending label, so the state is in the words.
 
@@ -125,5 +141,6 @@ Place cards and rows show Google's content (photo, name, area, rating, price), s
 
 - Tokens become CSS custom properties in `globals.css`: light values in `@theme static`, dark values under `@media (prefers-color-scheme: dark)`. The previews here switch themes with `data-theme` instead; the values are the same.
 - Shadows, `duration` and `easing` tokens live outside `@theme`, as plain custom properties, so dark overrides apply.
+- `breakpoint-desktop` becomes `--breakpoint-desktop` in `@theme static`, which gives Tailwind a `desktop:` variant; use only that variant for desktop rules. `size-page` is a plain `:root` property like the other sizes (`max-w-(--size-page)`).
 - `components/bundle.js` and `bundle.css` are a reference implementation. Port them to the app's components; never load them, React or a font from a third party at runtime.
 - Google's logo files come from the repository's own copies, byte for byte. The copies in this system's Assets are for viewing only (the store rewrites SVG markup), and the previews here embed the original bytes.

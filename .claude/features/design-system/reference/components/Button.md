@@ -11,3 +11,4 @@ A full-width pill for the one or two actions a screen offers.
 - Labels are two or three words, verb first, sentence case, in `button` type. While pending, the label ends in "…" ("Starting…") and the button drops to 60% opacity. Never a spinner. Disable only while pending.
 - Pass `href` to render a link that looks like the button.
 - Press: scales to 0.96 over `dur-press` on `ease-spring`, so it bounces back a little on release. No press scale with reduced motion.
+- **Desktop:** same size and shape, never wider than `size-column`. A screen's trailing Buttons sit `space-8` under its content instead of at the bottom of the window; still stacked, in the same order.

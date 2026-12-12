@@ -12,6 +12,10 @@ export const NAV_ITEMS = [
   { href: "/account", label: "Account", icon: "account" },
 ] as const satisfies readonly NavItem[];
 
+export type NavHome = { readonly href: string; readonly label: string };
+
+export const NAV_HOME = { href: "/", label: "Swipe it out" } as const satisfies NavHome;
+
 export type NavHref = (typeof NAV_ITEMS)[number]["href"];
 
 // Exact string match: no prefix, trailing-slash or query handling. When no

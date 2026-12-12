@@ -11,6 +11,7 @@ import {
   type AfterPopups,
   type MatchQueue,
 } from "@/lib/core/match-queue";
+import { swipeForKey } from "@/lib/core/deck-keys";
 import type { DeckActivity } from "@/lib/db/swipes";
 import { saveWithRetry } from "@/lib/flows/save-swipe";
 import { recordSwipe } from "../actions";
@@ -221,8 +222,8 @@ export function SwipeDeck({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "ArrowRight") commit(true);
-      else if (e.key === "ArrowLeft") commit(false);
+      const action = swipeForKey(e, e.target instanceof HTMLElement ? e.target : null);
+      if (action) commit(action === "like");
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -340,6 +341,7 @@ export function SwipeDeck({
         <ActionButton kind="pass" onClick={() => commit(false)} disabled={!card} />
         <ActionButton kind="like" ref={likeRef} onClick={() => commit(true)} disabled={!card} />
       </div>
+      <p aria-hidden="true" className="hidden text-caption text-ink-muted desktop:block">← Pass · Like →</p>
 
       {saveFailed && (
         <div role="alert" className="flex w-full flex-col items-center gap-3">

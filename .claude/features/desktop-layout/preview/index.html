@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="A design preview of the desktop layout for a playful group activity-swiping web app. It shows wide-screen mock-ups of the landing page, results with a plan, a plans list and a centred column screen, next to a phone frame for comparison. Toggles switch light and dark, measurements and reduced transparency.">
+<title>Tide · desktop layout (preview)</title>
+<style>
+/* Tide tokens, copied from the snapshot's tokens.css (including the two new desktop tokens). */
+/* Tide — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface: #f3f6fb;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e8edf5;
+  --glass: #ffffffdb;
+  --ink: #0e1526;
+  --ink-muted: #525d75;
+  --line: #dbe2ee;
+  --line-strong: #7b869c;
+  --brand: oklch(50% 0.2 262);
+  --brand-end: oklch(56% 0.19 32);
+  --on-brand: #ffffff;
+  --focus: var(--brand);
+  --like: oklch(53% 0.13 155);
+  --pass: var(--ink-muted);
+  --danger: oklch(52% 0.2 27);
+  --attribution: #5e5e5e;
+  --google-fill: #ffffff;
+  --google-stroke: #747775;
+  --google-text: #1f1f1f;
+  --cat-food-from: oklch(86% 0.11 75);
+  --cat-food-to: oklch(68% 0.17 22);
+  --cat-entertainment-from: oklch(76% 0.13 305);
+  --cat-entertainment-to: oklch(56% 0.18 268);
+  --cat-active-from: oklch(90% 0.13 128);
+  --cat-active-to: oklch(70% 0.12 185);
+  --cat-outdoors-from: oklch(85% 0.1 205);
+  --cat-outdoors-to: oklch(62% 0.13 245);
+  --cat-culture-from: oklch(82% 0.09 340);
+  --cat-culture-to: oklch(57% 0.15 292);
+  --cat-chill-from: oklch(93% 0.1 95);
+  --cat-chill-to: oklch(76% 0.12 48);
+  --cat-neutral-from: #dfe5ef;
+  --cat-neutral-to: #c3cde0;
+  --shadow-card: 0 26px 50px -18px rgba(25, 87, 210, 0.26), 0 2px 6px rgba(25, 87, 210, 0.06), inset 0 0 0 1px rgba(14, 21, 38, 0.04);
+  --shadow-float: 0 14px 30px -12px rgba(25, 87, 210, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+  --shadow-button: 0 12px 28px -12px rgba(25, 87, 210, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+[data-theme="dark"] {
+  --surface: #0b1020;
+  --surface-raised: #151b2d;
+  --surface-sunken: #1e2539;
+  --glass: #151b2ddb;
+  --ink: #eef2fa;
+  --ink-muted: #a2acc1;
+  --line: #2a3247;
+  --line-strong: #6e7992;
+  --brand: oklch(55% 0.2 262);
+  --focus: oklch(76% 0.13 262);
+  --like: oklch(74% 0.14 155);
+  --pass: var(--ink-muted);
+  --danger: oklch(72% 0.16 27);
+  --attribution: #ffffff;
+  --google-fill: #131314;
+  --google-stroke: #8e918f;
+  --google-text: #e3e3e3;
+  --cat-neutral-from: #2a3247;
+  --cat-neutral-to: #1e2539;
+  --shadow-card: 0 26px 50px -18px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-float: 0 14px 30px -12px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-button: 0 12px 28px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-tile: 18px;
+  --radius-md: 24px;
+  --radius-card: 32px;
+  --radius-pill: 9999px;
+  --size-tap: 48px;
+  --size-button: 58px;
+  --size-action: 68px;
+  --size-column: 400px;
+  --size-deck: 500px;
+  --size-page: 864px;
+  --breakpoint-desktop: 1024px; /* custom properties can't be read by @media: write the width in the query, e.g. @media (min-width: 1024px) */
+  --blur-glass: 20px;
+  --dur-instant: 120ms;
+  --dur-press: 280ms;
+  --dur-fly: 260ms;
+  --dur-settle: 560ms;
+  --dur-reveal: 720ms;
+  --dur-morph: 9000ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  --font-sans: "Figtree", ui-rounded, system-ui, sans-serif;
+}
+.display { font-family: var(--font-sans); font-size: 42px; line-height: 44px; font-weight: 800; letter-spacing: -0.03em; }
+.title { font-family: var(--font-sans); font-size: 28px; line-height: 32px; font-weight: 750; letter-spacing: -0.02em; }
+.card-title { font-family: var(--font-sans); font-size: 26px; line-height: 30px; font-weight: 700; letter-spacing: -0.015em; }
+.stamp { font-family: var(--font-sans); font-size: 22px; line-height: 26px; font-weight: 800; letter-spacing: 0.05em; }
+.body { font-family: var(--font-sans); font-size: 17px; line-height: 26px; font-weight: 400; }
+.body-sm { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.row-title { font-family: var(--font-sans); font-size: 17px; line-height: 22px; font-weight: 700; }
+.button { font-family: var(--font-sans); font-size: 18px; line-height: 24px; font-weight: 700; }
+.caption { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 600; }
+
+
+/* ---------- Preview chrome (not part of the app) ---------- */
+* { box-sizing: border-box; }
+html { color-scheme: light; background: var(--surface-sunken); }
+[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pv { max-width: 1360px; margin: 0 auto; padding: var(--space-8) var(--space-7) var(--space-16); display: flex; flex-direction: column; gap: var(--space-12); }
+.pv-top { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; justify-content: space-between; }
+.pv-top h1 { font-size: 28px; line-height: 32px; font-weight: 750; letter-spacing: -0.02em; }
+.pv-top p { color: var(--ink-muted); max-width: 760px; margin-top: var(--space-2); }
+.pv-controls { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.pv-seg { display: inline-flex; padding: var(--space-1); border-radius: var(--radius-pill); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.pv-seg button { font: inherit; border: 0; background: transparent; color: var(--ink-muted); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); cursor: pointer; }
+.pv-seg button[aria-pressed="true"] { background: var(--surface-raised); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+.pv-section { display: flex; flex-direction: column; gap: var(--space-4); }
+.pv-label { display: flex; flex-direction: column; gap: var(--space-1); }
+.pv-label h2 { font-size: 17px; line-height: 22px; font-weight: 700; }
+.pv-label p { color: var(--ink-muted); max-width: 900px; }
+.pv-stage { width: 100%; }
+.pv-frame { width: 1280px; height: 800px; zoom: var(--fit, 1); border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -24px rgba(14,21,38,0.35); background: var(--surface); position: relative; }
+.pv-frame.tall { height: 960px; }
+.pv-chrome { height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+.pv-chrome i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); opacity: 0.5; display: block; }
+.pv-chrome span { margin-left: 12px; color: var(--ink-muted); }
+.pv-viewport { height: calc(100% - 32px); overflow: auto; background: var(--surface); }
+.pv-phone { width: 390px; height: 844px; border-radius: 40px; overflow: hidden; box-shadow: 0 0 0 10px var(--ink), 0 30px 60px -30px rgba(14,21,38,0.45); background: var(--surface); }
+.pv-phone .pv-viewport { height: 100%; }
+.pv-pair { display: flex; gap: var(--space-16); align-items: flex-start; flex-wrap: wrap; padding: var(--space-4) 10px 10px; }
+.pv-notes { max-width: 460px; display: flex; flex-direction: column; gap: var(--space-3); color: var(--ink-muted); }
+.pv-notes b { color: var(--ink); }
+/* measurement overlays, toggled */
+.m { display: none; }
+.show-m .m { display: flex; }
+.m-gap { position: relative; justify-content: center; align-items: center; color: var(--focus); font: 600 12px/1 var(--font-sans); border-left: 1px dashed var(--focus); border-right: 1px dashed var(--focus); background: color-mix(in oklch, var(--focus) 10%, transparent); }
+.m-tag { position: absolute; z-index: 3; color: var(--focus); font: 600 12px/1 var(--font-sans); background: var(--surface-raised); padding: 3px 6px; border-radius: 6px; box-shadow: 0 0 0 1px var(--focus); white-space: nowrap; }
+.show-m .m-outline { outline: 1px dashed var(--focus); outline-offset: 0; }
+
+/* ---------- The app, ported from bundle.css, plus the desktop rules ---------- */
+.app { min-height: 100%; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); }
+.muted { color: var(--ink-muted); }
+.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; line-height: 1; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Phone column (today) */
+.col { flex: 1; width: 100%; max-width: var(--size-column); margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: var(--space-6); padding: var(--space-12) var(--space-7); text-align: center; }
+.actions { width: 100%; margin-top: auto; padding-top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); }
+/* Desktop: actions follow the content, space-8 below (gap-6 + 8px top padding = 32px, the same as the phone's minimum) */
+.desk .actions { margin-top: 0; }
+.desk .col { flex: none; }
+.textlink { display: inline-flex; align-items: center; justify-content: center; min-height: var(--size-tap); padding: 0 var(--space-4); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.textlink.sm { font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+
+/* Buttons */
+.btn { width: 100%; min-height: var(--size-button); padding: 0 var(--space-6); display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-pill); text-decoration: none; cursor: pointer; font: 700 18px/24px var(--font-sans); transition: transform var(--dur-press) var(--ease-spring); }
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--brand); color: var(--on-brand); box-shadow: var(--shadow-button); }
+.btn-secondary { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+
+/* Header + mark */
+.header { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
+.header.hero { gap: var(--space-4); }
+.hero .display { font-size: clamp(36px, 11vw, 48px); line-height: 1.05; }
+.desk .hero .display { font-size: 48px; }
+.mark { width: 148px; aspect-ratio: 1; margin-bottom: var(--space-2);
+  background: radial-gradient(55% 55% at 30% 26%, color-mix(in oklch, var(--brand) 50%, var(--on-brand)) 0%, transparent 70%), linear-gradient(135deg, var(--brand), var(--brand-end));
+  border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; animation: morph var(--dur-morph) var(--ease-in-out) infinite alternate; }
+.mark.sm { width: 88px; margin-bottom: 0; animation: mark-in var(--dur-reveal) var(--ease-spring) both; }
+.reveal h1 { animation: rise var(--dur-reveal) var(--ease-spring) both; }
+@keyframes morph { 0% { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; transform: rotate(0deg); } 50% { border-radius: 60% 40% 38% 62% / 55% 62% 38% 45%; } 100% { border-radius: 38% 62% 55% 45% / 40% 52% 48% 60%; transform: rotate(40deg); } }
+@keyframes mark-in { from { transform: scale(0.6); opacity: 0.4; } }
+@keyframes rise { from { transform: translateY(12px); opacity: 0.4; } }
+.summary { border-radius: var(--radius-pill); background: var(--surface-sunken); padding: var(--space-1) var(--space-3); }
+
+/* Rows and art */
+.rows { width: 100%; display: flex; flex-direction: column; gap: var(--space-3); }
+.row { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--ink); text-align: left; }
+.tile { flex: none; width: 56px; height: 56px; border-radius: var(--radius-tile); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.row-text { min-width: 0; display: flex; flex-direction: column; }
+.art { --a: var(--cat-neutral-from); --b: var(--cat-neutral-to);
+  background: radial-gradient(70% 70% at 18% 20%, var(--a) 0%, transparent 70%), radial-gradient(80% 80% at 86% 86%, var(--b) 0%, transparent 72%), linear-gradient(135deg, color-mix(in oklch, var(--a) 55%, var(--b)), color-mix(in oklch, var(--b) 70%, var(--a))); }
+.art-food-drink { --a: var(--cat-food-from); --b: var(--cat-food-to); }
+.art-entertainment { --a: var(--cat-entertainment-from); --b: var(--cat-entertainment-to); }
+.art-active { --a: var(--cat-active-from); --b: var(--cat-active-to); }
+.art-outdoors { --a: var(--cat-outdoors-from); --b: var(--cat-outdoors-to); }
+.art-culture { --a: var(--cat-culture-from); --b: var(--cat-culture-to); }
+.art-chill { --a: var(--cat-chill-from); --b: var(--cat-chill-to); }
+
+/* Explainer steps (desktop only) */
+.explainer { width: 100%; display: flex; flex-direction: column; gap: var(--space-3); text-align: left; }
+.step-num { background: var(--surface-raised); color: var(--ink); }
+
+/* Plan */
+.plan { width: 100%; display: flex; flex-direction: column; gap: var(--space-3); text-align: left; }
+.plan ol { display: flex; flex-direction: column; gap: var(--space-4); }
+.plan li.block { display: flex; flex-direction: column; gap: var(--space-2); }
+.block-line { display: flex; min-height: var(--size-tap); width: 100%; align-items: center; justify-content: space-between; gap: var(--space-3); border: 0; background: transparent; color: var(--ink); text-align: left; font: 400 14px/20px var(--font-sans); padding: 0; cursor: pointer; }
+.block-line.static { cursor: default; }
+.swap { display: flex; flex-direction: column; gap: var(--space-2); }
+.swap ul { display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* Pick tiles */
+.picks { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.desk .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* the existing 640px step, already reached */
+.pick { position: relative; min-height: 96px; padding: var(--space-4); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: var(--space-3); border: 0; border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--ink); text-align: left; font: 700 17px/22px var(--font-sans); cursor: pointer; transition: transform var(--dur-press) var(--ease-spring); }
+.pick:active { transform: scale(0.96); }
+.pick[aria-pressed="true"] { background: var(--surface-raised); box-shadow: inset 0 0 0 2px var(--ink); }
+.pick-check { position: absolute; top: var(--space-3); right: var(--space-3); width: 24px; height: 24px; border-radius: var(--radius-pill); display: none; align-items: center; justify-content: center; background: var(--ink); color: var(--surface); font: 800 14px/1 var(--font-sans); }
+.pick[aria-pressed="true"] .pick-check { display: flex; }
+
+/* My Plans cards */
+.plan-card { display: flex; flex-direction: column; gap: var(--space-3); border-radius: var(--radius-card); background: var(--surface-raised); padding: var(--space-6); text-align: center; }
+.plan-card .btns { display: flex; flex-direction: column; gap: var(--space-3); }
+
+/* Swipe screen */
+.deck { width: 100%; max-width: var(--size-column); margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-5); }
+.deck-stack { position: relative; height: min(var(--size-deck), 60vh); }
+.card { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-raised); border-radius: var(--radius-card); box-shadow: var(--shadow-card); text-align: left; }
+.card.next { transform: scale(0.95); opacity: 0.8; box-shadow: none; }
+.card-art { flex: 1 1 auto; min-height: 120px; display: flex; align-items: center; justify-content: center; font-size: 96px; }
+.card-body { padding: var(--space-6); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.chip { display: inline-flex; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--ink); }
+.deck-actions { display: flex; justify-content: center; gap: var(--space-10); }
+.action { width: var(--size-action); height: var(--size-action); border: 0; border-radius: var(--radius-pill); display: inline-flex; align-items: center; justify-content: center; font-size: 30px; line-height: 1; cursor: pointer; transition: transform var(--dur-press) var(--ease-spring); }
+.action:active { transform: scale(0.9); }
+.action-pass { color: var(--pass); }
+.action-like { color: var(--like); }
+/* Keyboard hint: desktop only (display: none below 1024px in the app) */
+.key-hint { display: none; text-align: center; color: var(--ink-muted); }
+.desk .key-hint { display: block; }
+
+/* Glass (nav only, either form) */
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(1.6); backdrop-filter: blur(var(--blur-glass)) saturate(1.6); box-shadow: var(--shadow-float); }
+
+/* BottomNav (phones, unchanged) */
+.bnav { position: sticky; bottom: 0; z-index: 2; padding: 0 var(--space-3) var(--space-3); width: 100%; }
+.bnav-bar { max-width: var(--size-column); margin: 0 auto; padding: var(--space-2); border-radius: var(--radius-pill); }
+.bnav ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.btab { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); color: var(--ink-muted); text-decoration: none; }
+.btab-icon { width: 56px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-pill); transition: transform var(--dur-press) var(--ease-spring); }
+.btab:active .btab-icon { transform: scale(0.94); }
+.btab[aria-current="page"] { color: var(--ink); }
+.btab[aria-current="page"] .btab-icon { background: var(--surface-sunken); }
+
+/* TopNav (desktop, new) */
+.tnav { position: sticky; top: 0; z-index: 5; padding: var(--space-3) var(--space-7) 0; }
+.tnav-bar { max-width: var(--size-page); margin: 0 auto; padding: var(--space-2); border-radius: var(--radius-pill); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.tnav-home { min-height: var(--size-tap); display: flex; align-items: center; padding: 0 var(--space-4); border-radius: var(--radius-pill); color: var(--ink); text-decoration: none; font: 700 18px/24px var(--font-sans); }
+.tnav ul { display: flex; gap: var(--space-1); }
+.ttab { min-height: var(--size-tap); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); border-radius: var(--radius-pill); color: var(--ink-muted); text-decoration: none; white-space: nowrap; transition: transform var(--dur-press) var(--ease-spring); }
+.ttab:active { transform: scale(0.94); }
+.ttab[aria-current="page"] { color: var(--ink); background: var(--surface-sunken); }
+@media (hover: hover) { .btab:hover, .ttab:hover { color: var(--ink); } }
+.icut { fill: var(--surface-sunken); }
+svg.ico { display: block; width: 24px; height: 24px; flex: none; }
+
+/* Desktop page */
+.page { width: 100%; padding: var(--space-12) var(--space-7); }
+.page.tall-top { padding-top: var(--space-16); }
+.wide { max-width: var(--size-page); margin: 0 auto; display: grid; grid-template-columns: var(--size-column) var(--size-column); column-gap: var(--space-16); justify-content: center; align-items: start; }
+.wide.centered { align-items: center; }
+.wide > * { min-width: 0; }
+.stack { display: flex; flex-direction: column; align-items: center; gap: var(--space-6); text-align: center; }
+.center-col { max-width: var(--size-column); margin: 0 auto; }
+
+/* Type */
+.display { font-size: 42px; line-height: 44px; font-weight: 800; letter-spacing: -0.03em; }
+.title { font-size: 28px; line-height: 32px; font-weight: 750; letter-spacing: -0.02em; }
+.card-title { font-size: 26px; line-height: 30px; font-weight: 700; letter-spacing: -0.015em; }
+.body { font-size: 17px; line-height: 26px; font-weight: 400; }
+.body-sm { font-size: 14px; line-height: 20px; font-weight: 400; }
+.row-title { font-size: 17px; line-height: 22px; font-weight: 700; }
+.caption { font-size: 13px; line-height: 18px; font-weight: 600; }
+h1, h2 { text-wrap: balance; }
+
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.rt .glass { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-motion: reduce) { .mark, .mark.sm, .reveal h1 { animation: none; } .action:active, .btn:active, .pick:active, .ttab:active, .btab:active .btab-icon { transform: none; } }
+</style>
+</head>
+<body>
+<div class="pv" id="pv">
+  <header class="pv-top">
+    <div>
+      <h1>Tide on desktop</h1>
+      <p class="body-sm">The approved desktop layout at 1280 × 800 (each frame scrolls on its own; scroll to see the bar stay put). Below 1024px nothing changes, as the last frame shows. The app uses Figtree; this file makes no network requests, so it falls back to your system font.</p>
+    </div>
+    <div class="pv-controls body-sm">
+      <div class="pv-seg" role="group" aria-label="Theme">
+        <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+      <div class="pv-seg" role="group" aria-label="Options">
+        <button type="button" id="t-m" aria-pressed="false">Measurements</button>
+        <button type="button" id="t-rt" aria-pressed="false">Reduced transparency</button>
+        <button type="button" id="t-fit" aria-pressed="true">Fit to window</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- (a) Landing -->
+  <section class="pv-section">
+    <div class="pv-label">
+      <h2>a · Landing (Plans), setup closed</h2>
+      <p class="body-sm">Top bar with the name and four tabs. The phone hero in the start column; "How it works" in the end column, desktop only. "Start" is still the only cobalt control. Two 400px columns, 64px apart: 864px in all, the same width as the bar.</p>
+    </div>
+    <div class="pv-stage">
+      <div class="pv-frame">
+        <div class="pv-chrome caption"><i></i><i></i><i></i><span>swipe it out · /</span></div>
+        <div class="pv-viewport">
+          <div class="app desk" data-nav="/">
+            <div data-topnav="/"></div>
+            <main class="page tall-top">
+              <div class="wide centered m-outline" style="position:relative">
+                <span class="m m-tag" style="top:-22px;left:0">size-page · 864</span>
+                <div class="stack m-outline">
+                  <div class="header hero">
+                    <div class="mark" aria-hidden="true"></div>
+                    <h1 class="display">Can't decide what to do?</h1>
+                    <p class="body muted">Swipe it out.</p>
+                  </div>
+                  <div class="actions" style="padding-top:var(--space-2)">
+                    <a class="btn btn-primary" href="#">Start</a>
+                    <a class="textlink body" href="#">My Plans</a>
+                  </div>
+                </div>
+                <span class="m m-tag" style="top:50%;left:calc(50% - 30px)">space-16</span>
+                <section class="explainer m-outline" aria-labelledby="how">
+                  <h2 id="how" class="row-title">How it works</h2>
+                  <ol class="rows">
+                    <li class="row"><span class="tile step-num card-title" aria-hidden="true">1</span><div class="row-text"><p class="row-title">Create</p><p class="body-sm muted">Say who's coming, when and where. Takes a minute.</p></div></li>
+                    <li class="row"><span class="tile step-num card-title" aria-hidden="true">2</span><div class="row-text"><p class="row-title">Share</p><p class="body-sm muted">Send the link. Friends join in their browser, no app or account.</p></div></li>
+                    <li class="row"><span class="tile step-num card-title" aria-hidden="true">3</span><div class="row-text"><p class="row-title">Swipe</p><p class="body-sm muted">Everyone swipes their own deck, in their own time.</p></div></li>
+                    <li class="row"><span class="tile step-num card-title" aria-hidden="true">4</span><div class="row-text"><p class="row-title">Match</p><p class="body-sm muted">See what most of you said yes to. Nobody sees who swiped what.</p></div></li>
+                  </ol>
+                </section>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- (b) Results -->
+  <section class="pv-section">
+    <div class="pv-label">
+      <h2>b · Results with "Your plan" (a group of 4)</h2>
+      <p class="body-sm">The phone header, centred. "Your plan" in the start column, "Also a match" beside it. Tap a block's "Swap" to try it: rows move between the two columns, and the layout never switches. No nav in a session. Actions centred under both, all secondary as today.</p>
+    </div>
+    <div class="pv-stage">
+      <div class="pv-frame tall" style="height:1140px">
+        <div class="pv-chrome caption"><i></i><i></i><i></i><span>swipe it out · /s/…</span></div>
+        <div class="pv-viewport">
+          <div class="app desk">
+            <main class="page">
+              <div class="stack center-col reveal">
+                <p class="summary body-sm">🎂 Birthday · 4 people · Sat 13 Dec · 6 PM – 11 PM</p>
+                <div class="header">
+                  <div class="mark sm" aria-hidden="true"></div>
+                  <h1 class="title">Your group said yes to:</h1>
+                </div>
+                <p class="body muted">Ideas around Riverside</p>
+              </div>
+              <div class="wide" style="margin-top:var(--space-8);position:relative" id="results-grid">
+                <span class="m m-tag" style="top:-26px;left:calc(50% - 32px)">space-8</span>
+                <span class="m m-tag" style="top:40%;left:calc(50% - 32px)">space-16</span>
+                <section class="plan" aria-labelledby="plan-h">
+                  <h2 id="plan-h" class="row-title">Your plan</h2>
+                  <p class="body-sm muted">Made from what your group said yes to. Tap a block to swap it. Swaps are just on your screen.</p>
+                  <ol id="plan-blocks"></ol>
+                  <p class="body-sm muted">Just a suggestion. Check opening times before you go.</p>
+                  <p class="sr" role="status" aria-live="polite" id="plan-said"></p>
+                </section>
+                <div class="plan" id="also-col"></div>
+              </div>
+              <div class="center-col actions" style="margin-top:var(--space-8);padding-top:0;position:relative">
+                <span class="m m-tag" style="top:-26px;left:calc(50% - 32px)">space-8</span>
+                <button class="btn btn-secondary" type="button">Save to My Plans</button>
+                <button class="btn btn-secondary" type="button">Start a new one</button>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- (c) My Plans -->
+  <section class="pv-section">
+    <div class="pv-label">
+      <h2>c · My Plans, Upcoming beside Past</h2>
+      <p class="body-sm">Plans is the current tab. Cards keep their phone width; an opened card grows down its own column. With only one group, or none, the screen is a centred column as on the phone.</p>
+    </div>
+    <div class="pv-stage">
+      <div class="pv-frame tall">
+        <div class="pv-chrome caption"><i></i><i></i><i></i><span>swipe it out · /account/plans</span></div>
+        <div class="pv-viewport">
+          <div class="app desk">
+            <div data-topnav="/"></div>
+            <main class="page">
+              <div class="stack center-col">
+                <div class="header"><h1 class="title">My Plans</h1></div>
+                <p class="body-sm muted">Only you can see this list. Nobody in a plan can tell you saved it. After a plan ends, we keep its day, time and matches here until you remove it or delete your account.</p>
+              </div>
+              <div class="wide" style="margin-top:var(--space-8);position:relative">
+                <span class="m m-tag" style="top:-26px;left:calc(50% - 32px)">space-8</span>
+                <span class="m m-tag" style="top:30%;left:calc(50% - 32px)">space-16</span>
+                <section class="plan" style="gap:var(--space-3)">
+                  <h2 class="row-title">Upcoming</h2>
+                  <ul class="rows">
+                    <li class="plan-card">
+                      <p class="row-title">🎂 Birthday · 4 people · Sat 13 Dec · 6 PM – 11 PM</p>
+                      <p class="body-sm muted">Riverside</p>
+                      <p class="body-sm muted">Results are in</p>
+                      <div class="btns"><button class="btn btn-secondary">Invite</button><button class="btn btn-secondary">Open</button><button class="btn btn-secondary">Remove</button></div>
+                    </li>
+                    <li class="plan-card">
+                      <p class="row-title">💘 Date · 2 people · Fri 19 Dec · 7 PM – 1 AM</p>
+                      <p class="body-sm muted">Old Town</p>
+                      <p class="body-sm muted">Your turn</p>
+                      <div class="btns"><button class="btn btn-secondary">Open</button><button class="btn btn-secondary">Remove</button></div>
+                    </li>
+                  </ul>
+                </section>
+                <section class="plan" style="gap:var(--space-3)">
+                  <h2 class="row-title">Past</h2>
+                  <ul class="rows">
+                    <li class="plan-card">
+                      <p class="row-title">🍻 Night out with friends · 5 people · Sat 29 Nov</p>
+                      <button class="btn btn-secondary">Show matches</button>
+                      <button class="btn btn-secondary">Remove</button>
+                    </li>
+                    <li class="plan-card">
+                      <p class="row-title">🏡 Family time · 3 people · Sun 23 Nov</p>
+                      <p class="body-sm muted">No matches this time.</p>
+                      <button class="btn btn-secondary">Remove</button>
+                    </li>
+                    <li class="plan-card">
+                      <p class="row-title">🛋️ Just hanging out · 2 people</p>
+                      <p class="body-sm muted">This plan ended before everyone finished.</p>
+                      <button class="btn btn-secondary">Remove</button>
+                    </li>
+                  </ul>
+                </section>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- (d) Column screen -->
+  <section class="pv-section">
+    <div class="pv-label">
+      <h2>d · A column screen: My interests</h2>
+      <p class="body-sm">Every other screen stays today's 400px column, centred under the bar. The difference: "Save" sits 32px (space-8) under the tiles instead of at the bottom of the window. Tap the tiles; they work.</p>
+    </div>
+    <div class="pv-stage">
+      <div class="pv-frame">
+        <div class="pv-chrome caption"><i></i><i></i><i></i><span>swipe it out · /account/interests</span></div>
+        <div class="pv-viewport">
+          <div class="app desk">
+            <div data-topnav="/account/interests"></div>
+            <main class="col m-outline" style="position:relative">
+              <span class="m m-tag" style="top:12px;right:-118px">size-column · 400</span>
+              <div class="header"><h1 class="title">My interests</h1><p class="body muted">Tap what you're into. We'll use it for quick plans later.</p></div>
+              <div class="picks" role="group" aria-label="Interests" id="picks"></div>
+              <div class="actions" style="position:relative">
+                <span class="m m-tag" style="top:-22px;left:calc(50% - 50px)">space-8 · 32px</span>
+                <button class="btn btn-primary" type="button">Save</button>
+              </div>
+              <a class="textlink sm" href="#">Back to your account</a>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- (f) Swipe -->
+  <section class="pv-section">
+    <div class="pv-label">
+      <h2>f · Swipe screen with the keyboard hint</h2>
+      <p class="body-sm">Today's column and deck size, no nav. The one desktop addition: "← Pass · Like →" in caption, ink-muted, 20px (space-5) under the buttons. Text, not a control; hidden from screen readers; not shown on phones. Press ← or → while this frame's page has focus, or click the buttons.</p>
+    </div>
+    <div class="pv-stage">
+      <div class="pv-frame">
+        <div class="pv-chrome caption"><i></i><i></i><i></i><span>swipe it out · /s/…</span></div>
+        <div class="pv-viewport">
+          <div class="app desk">
+            <main class="col" style="gap:var(--space-5)">
+              <div class="deck">
+                <p class="caption muted" id="deck-count">3 of 8</p>
+                <div class="deck-stack" id="deck-stack"></div>
+                <div class="deck-actions">
+                  <button type="button" class="action action-pass glass" aria-label="Pass" data-swipe="0">✕</button>
+                  <button type="button" class="action action-like glass" aria-label="Like" data-swipe="1">♥</button>
+                </div>
+                <p class="key-hint caption" aria-hidden="true">← Pass · Like →</p>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- (e) Phone -->
+  <section class="pv-section">
+    <div class="pv-label">
+      <h2>e · Phone (390px): exactly as today</h2>
+      <p class="body-sm">Below 1024px nothing changes: the bottom capsule, the thumb-first "Start", no explainer. Same page, same HTML; only CSS decides.</p>
+    </div>
+    <div class="pv-pair">
+      <div class="pv-phone">
+        <div class="pv-viewport">
+          <div class="app" style="min-height:100%">
+            <main class="col">
+              <div class="header hero" style="padding-top:var(--space-4)">
+                <div class="mark" aria-hidden="true"></div>
+                <h1 class="display">Can't decide what to do?</h1>
+                <p class="body muted">Swipe it out.</p>
+              </div>
+              <div class="actions">
+                <a class="btn btn-primary" href="#">Start</a>
+                <a class="textlink body" href="#">My Plans</a>
+              </div>
+            </main>
+            <div data-bottomnav="/"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pv-notes body-sm">
+        <p><b>Breakpoint:</b> <code>breakpoint-desktop</code> = 1024px. Phones and portrait tablets get this; laptops, desktops and landscape tablets get the frames above. At 200% zoom a 1280px window is 640px wide, so it gets this too.</p>
+        <p><b>One nav at a time:</b> the page carries both forms, the top bar first and the capsule last; CSS hides the one that doesn't fit, so there's always exactly one "Main" landmark, in the right reading order.</p>
+        <p><b>Roles hold:</b> one cobalt button per screen; glass only on the nav and Pass/Like; the Tide mark only on the landing hero and the match reveal (so not in the bar); the name in the bar is plain text.</p>
+        <p><b>Swipe screen:</b> on desktop it's the same column, deck at today's size, no nav, plus the "← Pass · Like →" hint under the buttons (frame f). Phones don't show the hint.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var NAV = [
+    { href: "/", label: "Plans", icon: "plans" },
+    { href: "/account/profiles", label: "Friends", icon: "friends" },
+    { href: "/account/interests", label: "Interests", icon: "interests" },
+    { href: "/account", label: "Account", icon: "account" }
+  ];
+  function icon(name, filled) {
+    var f = filled ? "currentColor" : "none";
+    var pip = filled ? 'class="icut"' : 'fill="currentColor"';
+    var body;
+    if (name === "plans") body = '<rect x="4" y="4" width="16" height="16" rx="4" fill="' + f + '"/><circle cx="9" cy="9" r="1.5" stroke="none" ' + pip + '/><circle cx="12" cy="12" r="1.5" stroke="none" ' + pip + '/><circle cx="15" cy="15" r="1.5" stroke="none" ' + pip + '/>';
+    else if (name === "friends") body = '<circle cx="8.5" cy="8.5" r="3.5" fill="' + f + '"/><path d="M2 20.5c.5-3.4 3-5.5 6.5-5.5s6 2.1 6.5 5.5z" fill="' + f + '"/><circle cx="17.5" cy="7.5" r="2.5" fill="' + f + '"/><path d="M16 13.2c.5-.1 1-.2 1.5-.2 2.5 0 4.2 1.9 4.5 5h-3.6c-.4-1.9-1.2-3.5-2.4-4.8z" fill="' + f + '"/>';
+    else if (name === "interests") body = '<path d="M12 3c.6 4.9 4.1 8.4 9 9-4.9.6-8.4 4.1-9 9-.6-4.9-4.1-8.4-9-9 4.9-.6 8.4-4.1 9-9z" fill="' + f + '"/>';
+    else body = '<circle cx="12" cy="8" r="4" fill="' + f + '"/><path d="M4.5 20.5c.6-3.9 3.6-6.5 7.5-6.5s6.9 2.6 7.5 6.5z" fill="' + f + '"/>';
+    return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + '</svg>';
+  }
+  document.querySelectorAll("[data-topnav]").forEach(function (el) {
+    var cur = el.getAttribute("data-topnav");
+    var tabs = NAV.map(function (n) {
+      var c = n.href === cur;
+      return '<li><a class="ttab caption" href="#"' + (c ? ' aria-current="page"' : "") + ">" + icon(n.icon, c) + "<span>" + n.label + "</span></a></li>";
+    }).join("");
+    el.outerHTML = '<nav class="tnav" aria-label="Main"><div class="tnav-bar glass"><a class="tnav-home" href="#">Swipe it out</a><ul>' + tabs + "</ul></div></nav>";
+  });
+  document.querySelectorAll("[data-bottomnav]").forEach(function (el) {
+    var cur = el.getAttribute("data-bottomnav");
+    var tabs = NAV.map(function (n) {
+      var c = n.href === cur;
+      return '<li><a class="btab" href="#"' + (c ? ' aria-current="page"' : "") + '><span class="btab-icon">' + icon(n.icon, c) + '</span><span class="caption">' + n.label + "</span></a></li>";
+    }).join("");
+    el.outerHTML = '<nav class="bnav" aria-label="Main"><div class="bnav-bar glass"><ul>' + tabs + "</ul></div></nav>";
+  });
+
+  // Interests tiles
+  var TILES = [["🍜","Eat",true],["🍸","Drinks",false],["☕","Coffee",true],["🎳","Games",true],["🌳","Parks",false],["🖼️","Museums",false]];
+  var picks = document.getElementById("picks");
+  picks.innerHTML = TILES.map(function (t) {
+    return '<button type="button" class="pick" aria-pressed="' + t[2] + '"><span class="emoji" style="font-size:30px" aria-hidden="true">' + t[0] + '</span><span>' + t[1] + '</span><span class="pick-check" aria-hidden="true">✓</span></button>';
+  }).join("");
+  picks.addEventListener("click", function (e) {
+    var b = e.target.closest(".pick"); if (!b) return;
+    b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+  });
+
+  // Results: a small swap model, like the app's
+  var M = {
+    golf: { t: "Mini golf", e: "⛳", art: "active", b: "Nine holes, one windmill, endless trash talk.", role: "Something fun" },
+    food: { t: "Street food crawl", e: "🥟", art: "food-drink", b: "Three stalls, shared plates, no plan B needed.", role: "Dinner" },
+    drinks: { t: "Rooftop drinks", e: "🍹", art: "food-drink", b: "Golden hour, tall glasses, a view to argue about.", role: "Drinks" },
+    arcade: { t: "Arcade night", e: "🕹️", art: "entertainment", b: "Tokens, high scores and one claw machine grudge.", role: "Something fun" },
+    dessert: { t: "Late-night dessert", e: "🍨", art: "chill", b: "Something sweet to end on.", role: "Coffee & sweets" }
+  };
+  var ORDER = ["golf", "food", "drinks", "arcade", "dessert"];
+  var BLOCKS = [{ lead: "6 PM", fits: ["golf", "arcade"] }, { lead: "7:30 PM", fits: ["food"] }, { lead: "9 PM", fits: ["drinks", "dessert", "arcade"] }];
+  var placed = ["golf", "food", "drinks"];
+  var open = null;
+  function row(id) {
+    var m = M[id];
+    return '<div class="row"><span class="tile art art-' + m.art + ' emoji" aria-hidden="true">' + m.e + '</span><div class="row-text"><p class="row-title">' + m.t + '</p><p class="body-sm muted">' + m.b + "</p></div></div>";
+  }
+  function options(b) {
+    var opts = BLOCKS[b].fits.filter(function (id) { return placed.indexOf(id) === -1; });
+    if (placed[b] !== null) opts.push(null);
+    return opts;
+  }
+  function render() {
+    var ol = document.getElementById("plan-blocks");
+    ol.innerHTML = BLOCKS.map(function (bl, b) {
+      var id = placed[b];
+      var line = bl.lead + " · " + (id === null ? "Free time" : M[id].role);
+      var opts = options(b);
+      var head = opts.length
+        ? '<button type="button" class="block-line" data-b="' + b + '" aria-expanded="' + (open === b) + '"><span>' + line + '</span><span class="muted">Swap</span></button>'
+        : '<p class="block-line static">' + line + "</p>";
+      var body = id === null ? '<p class="body-sm muted">Nothing you matched fits here. Wander, rest or improvise.</p>' : row(id);
+      var swap = open === b
+        ? '<div class="swap"><p class="body-sm muted">Swap in:</p><ul>' + opts.map(function (o) {
+            return '<li><button type="button" class="btn btn-secondary" data-pick="' + (o === null ? "" : o) + '" data-b="' + b + '">' + (o === null ? "Free time" : M[o].t) + "</button></li>";
+          }).join("") + '<li><button type="button" class="btn btn-secondary" data-keep="1">Keep this</button></li></ul></div>'
+        : "";
+      return '<li class="block">' + head + body + swap + "</li>";
+    }).join("");
+    var also = ORDER.filter(function (id) { return placed.indexOf(id) === -1; });
+    document.getElementById("also-col").innerHTML = also.length
+      ? '<h2 class="row-title">Also a match</h2><ul class="rows">' + also.map(function (id) { return "<li>" + row(id) + "</li>"; }).join("") + "</ul>"
+      : "";
+  }
+  document.getElementById("plan-blocks").addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t) return;
+    if (t.hasAttribute("data-keep")) { open = null; }
+    else if (t.hasAttribute("data-pick")) {
+      var b = +t.getAttribute("data-b"); var p = t.getAttribute("data-pick") || null;
+      placed[b] = p; open = null;
+      document.getElementById("plan-said").textContent = BLOCKS[b].lead + " is now " + (p ? M[p].t : "Free time");
+    } else { var bb = +t.getAttribute("data-b"); open = open === bb ? null : bb; }
+    render();
+  });
+  render();
+
+  // Swipe deck demo
+  var CARDS = [
+    { t: "Pottery class", e: "🏺", art: "culture", c: "Culture", b: "Get your hands muddy and take home something lopsided." },
+    { t: "Sunset picnic", e: "🧺", art: "outdoors", c: "Outdoors", b: "Blanket, snacks, a good spot and nowhere to be." },
+    { t: "Karaoke booth", e: "🎤", art: "entertainment", c: "Entertainment", b: "One song each. No skipping the key change." },
+    { t: "Climbing wall", e: "🧗", art: "active", c: "Active", b: "Ropes on, chalk up, cheer each other to the top." },
+    { t: "Board game café", e: "🎲", art: "chill", c: "Chill", b: "Hundreds of games, endless coffee, friendly rivalry." },
+    { t: "Ramen tasting", e: "🍜", art: "food-drink", c: "Food & drink", b: "Three broths, one verdict." }
+  ];
+  var at = 0, TOTAL = 8, START = 2;
+  function card(c, next) {
+    return '<div class="card' + (next ? ' next' : '') + '"' + (next ? ' aria-hidden="true"' : '') + '><div class="card-art art art-' + c.art + ' emoji" aria-hidden="true">' + c.e + '</div><div class="card-body"><h2 class="card-title">' + c.t + '</h2><span class="chip caption">' + c.c + '</span><p class="body muted">' + c.b + '</p></div></div>';
+  }
+  function renderDeck() {
+    var st = document.getElementById("deck-stack");
+    var cur = CARDS[at % CARDS.length], nxt = CARDS[(at + 1) % CARDS.length];
+    st.innerHTML = card(nxt, true) + card(cur, false);
+    document.getElementById("deck-count").textContent = (((START + at) % TOTAL) + 1) + " of " + TOTAL;
+  }
+  function swipe() { at++; renderDeck(); }
+  document.querySelectorAll("[data-swipe]").forEach(function (b) { b.addEventListener("click", swipe); });
+  var held = false;
+  window.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat || held) return;
+    var t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    held = true; swipe();
+  });
+  window.addEventListener("keyup", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") held = false; });
+  renderDeck();
+
+  // Controls
+  var root = document.documentElement;
+  if (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
+  function setTheme(t) {
+    root.setAttribute("data-theme", t);
+    document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-set") === t)); });
+  }
+  document.querySelectorAll("[data-theme-set]").forEach(function (b) { b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme-set")); }); });
+  function toggle(id, fn) {
+    var b = document.getElementById(id);
+    b.addEventListener("click", function () { var on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); fn(on); });
+  }
+  var pv = document.getElementById("pv");
+  toggle("t-m", function (on) { pv.classList.toggle("show-m", on); });
+  toggle("t-rt", function (on) { pv.classList.toggle("rt", on); });
+  var fit = true;
+  function applyFit() {
+    var w = document.querySelector(".pv-stage").clientWidth;
+    root.style.setProperty("--fit", fit ? String(Math.min(1, w / 1280)) : "1");
+    document.querySelectorAll(".pv-stage").forEach(function (s) { s.style.overflowX = fit ? "visible" : "auto"; });
+  }
+  toggle("t-fit", function (on) { fit = on; applyFit(); });
+  window.addEventListener("resize", applyFit);
+  applyFit();
+})();
+</script>
+</body>
+</html>

@@ -14,7 +14,8 @@ export const viewport: Viewport = { colorScheme: "light dark", viewportFit: "cov
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${figtree.variable} h-full antialiased`}>
+    // The desktop scroll padding clears the sticky top bar, so a control reached with the keyboard never stops underneath it.
+    <html lang="en" className={`${figtree.variable} h-full antialiased desktop:scroll-pt-[calc(--spacing(16)+--spacing(6)+env(safe-area-inset-top,0px))]`}>
       <body className="min-h-full flex flex-col">
         {children}
         <MaskedAnalytics />
